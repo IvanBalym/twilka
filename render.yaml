@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: twilka
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: ALLOW_GUEST
+        value: "true"
+      - key: BOT_TOKEN
+        sync: false

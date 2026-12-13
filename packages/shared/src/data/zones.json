@@ -1,0 +1,84 @@
+{
+  "village": {
+    "id": "village", "name": "Деревня выживших", "safe": true,
+    "width": 40, "depth": 40, "ground": "#5d8a3c", "groundAlt": "#7a6a4a", "sky": "#9fc5e8",
+    "ambient": 0.75, "sun": 1.2,
+    "spawnPoints": { "default": { "x": 0, "z": 5 }, "fromForest": { "x": 0, "z": -13 } },
+    "checkpoint": { "x": 0, "z": 3 },
+    "interactables": [
+      { "id": "v_fire", "type": "campfire", "name": "Костёр", "action": "Отдохнуть у костра", "x": 0, "z": 0, "radius": 2.6 },
+      { "id": "v_merchant", "type": "merchant", "name": "Торговец", "action": "Торговать", "x": -7, "z": -3, "radius": 2.6,
+        "shop": ["health_potion", "mana_potion", "iron_sword", "great_axe", "oak_staff", "wooden_shield", "leather_cap", "leather_armor", "leather_pauldrons", "leather_boots"] },
+      { "id": "v_stash", "type": "stash", "name": "Общий сундук", "action": "Открыть сундук", "x": 7, "z": -3, "radius": 2.2 },
+      { "id": "v_altar", "type": "altar", "name": "Алтарь Отражений", "action": "Алтарь Отражений", "x": -7, "z": 7, "radius": 2.6 },
+      { "id": "v_gate", "type": "portal", "name": "Врата в Лес Сатиров", "action": "Войти в Лес", "x": 0, "z": -17, "radius": 2.6,
+        "targetZone": "forest", "targetSpawn": "default" }
+    ],
+    "mobSpawns": [],
+    "buildings": [
+      { "x": -13, "z": -9, "w": 6, "d": 5, "h": 3, "color": "#a58a62", "roof": "#7a3b2e" },
+      { "x": 13, "z": -9, "w": 6, "d": 5, "h": 3, "color": "#a58a62", "roof": "#5a4a3a" },
+      { "x": -13, "z": 9, "w": 5, "d": 6, "h": 3, "color": "#9c8058", "roof": "#7a3b2e" },
+      { "x": 13, "z": 9, "w": 5, "d": 6, "h": 3.5, "color": "#9c8058", "roof": "#5a4a3a" }
+    ],
+    "props": { "seed": 11, "trees": 0, "rocks": 6, "mushrooms": 0, "borderTrees": 70, "borderKind": "tree",
+      "clearings": [{ "x": 0, "z": 0, "r": 16 }] },
+    "cameraZones": []
+  },
+  "forest": {
+    "id": "forest", "name": "Окраина Леса Сатиров", "safe": false,
+    "width": 70, "depth": 70, "ground": "#3f7a2a", "groundAlt": "#5a4a30", "sky": "#6f8f7a",
+    "fog": { "color": "#4a6a55", "near": 22, "far": 55 },
+    "ambient": 0.55, "sun": 1.0,
+    "spawnPoints": { "default": { "x": 0, "z": 29 }, "fromDungeon": { "x": 0, "z": -26 } },
+    "checkpoint": { "x": 3, "z": 27 },
+    "interactables": [
+      { "id": "f_gate", "type": "portal", "name": "Дорога в деревню", "action": "В деревню", "x": 0, "z": 33, "radius": 2.6,
+        "targetZone": "village", "targetSpawn": "fromForest" },
+      { "id": "f_fire", "type": "campfire", "name": "Костёр", "action": "Отдохнуть у костра", "x": 4, "z": 25, "radius": 2.4 },
+      { "id": "f_cave", "type": "dungeon_entrance", "name": "Пещера Сатиров", "action": "Войти в пещеру", "x": 0, "z": -31, "radius": 3,
+        "targetZone": "dungeon", "targetSpawn": "default" }
+    ],
+    "mobSpawns": [
+      { "mobId": "satyr_scout", "x": -8, "z": 18, "count": 3, "radius": 3, "level": [1, 2], "respawnMs": 20000 },
+      { "mobId": "satyr_scout", "x": 9, "z": 15, "count": 3, "radius": 3, "level": [1, 2], "respawnMs": 20000 },
+      { "mobId": "satyr_scout", "x": -12, "z": 3, "count": 3, "radius": 3, "level": [2, 3], "respawnMs": 20000 },
+      { "mobId": "satyr_scout", "x": 11, "z": 0, "count": 3, "radius": 3, "level": [3, 4], "respawnMs": 20000 },
+      { "mobId": "satyr_scout", "x": 0, "z": -5, "count": 2, "radius": 2, "level": [3, 4], "respawnMs": 20000 },
+      { "mobId": "satyr_scout", "x": -8, "z": -13, "count": 3, "radius": 3, "level": [4, 5], "respawnMs": 20000 },
+      { "mobId": "satyr_scout", "x": 9, "z": -17, "count": 3, "radius": 3, "level": [5, 5], "respawnMs": 20000 }
+    ],
+    "props": { "seed": 42, "trees": 170, "rocks": 25, "mushrooms": 0, "borderTrees": 110, "borderKind": "tree",
+      "clearings": [
+        { "x": 0, "z": 29, "r": 7 }, { "x": 0, "z": 18, "r": 5 }, { "x": 0, "z": 8, "r": 5 }, { "x": 0, "z": -2, "r": 6 },
+        { "x": 0, "z": -12, "r": 5 }, { "x": 0, "z": -22, "r": 5 }, { "x": 0, "z": -30, "r": 6 }
+      ] },
+    "cameraZones": [{ "x": 0, "z": -27, "radius": 7, "distance": 19, "pitchDeg": 30 }],
+    "expRules": { "softCapLevel": 7, "reducedMult": 0.5 }
+  },
+  "dungeon": {
+    "id": "dungeon", "name": "Пещера Сатиров", "safe": false, "instanced": true,
+    "width": 24, "depth": 64, "ground": "#2b2633", "groundAlt": "#3a2f2a", "sky": "#0b0a10",
+    "fog": { "color": "#120e18", "near": 14, "far": 34 },
+    "ambient": 0.35, "sun": 0.45,
+    "spawnPoints": { "default": { "x": 0, "z": 27 } },
+    "checkpoint": { "x": 0, "z": 26 },
+    "interactables": [
+      { "id": "d_exit", "type": "portal", "name": "Выход из пещеры", "action": "Покинуть пещеру", "x": 0, "z": 30.5, "radius": 2.4,
+        "targetZone": "forest", "targetSpawn": "fromDungeon" },
+      { "id": "d_fire", "type": "campfire", "name": "Алтарь-чекпоинт", "action": "Коснуться алтаря", "x": 4, "z": 26, "radius": 2.2 }
+    ],
+    "mobSpawns": [
+      { "mobId": "satyr_elite", "x": -4, "z": 15, "count": 2, "radius": 2, "level": [6, 6], "respawnMs": null },
+      { "mobId": "satyr_elite", "x": 4, "z": 4, "count": 2, "radius": 2, "level": [6, 7], "respawnMs": null },
+      { "mobId": "satyr_elite", "x": -3, "z": -8, "count": 3, "radius": 2.5, "level": [7, 7], "respawnMs": null },
+      { "mobId": "satyr_boss", "x": 0, "z": -22, "count": 1, "radius": 0, "level": [10, 10], "respawnMs": null }
+    ],
+    "props": { "seed": 7, "trees": 0, "rocks": 30, "mushrooms": 40, "borderTrees": 90, "borderKind": "rock",
+      "clearings": [
+        { "x": 0, "z": 26, "r": 5 }, { "x": 0, "z": 16, "r": 4 }, { "x": 0, "z": 6, "r": 4 }, { "x": 0, "z": -4, "r": 4 },
+        { "x": 0, "z": -21, "r": 9 }
+      ] },
+    "cameraZones": [{ "x": 0, "z": -20, "radius": 11, "distance": 21, "pitchDeg": 52 }]
+  }
+}

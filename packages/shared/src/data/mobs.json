@@ -1,0 +1,25 @@
+{
+  "satyr_scout": {
+    "id": "satyr_scout", "name": "Сатир-разведчик", "model": "satyr", "color": "#8b5a2b", "scale": 1,
+    "baseLevel": 1, "hp": 45, "hpPerLevel": 15, "atk": 4, "atkPerLevel": 2, "def": 1, "defPerLevel": 1,
+    "attackRange": 1.6, "attackIntervalMs": 1700, "moveSpeed": 3.2, "aggroRadius": 6, "leashRadius": 16,
+    "exp": 10, "expPerLevel": 5, "lootTable": "satyr_common"
+  },
+  "satyr_elite": {
+    "id": "satyr_elite", "name": "Элитный сатир", "model": "satyr", "color": "#5a2e5e", "scale": 1.3,
+    "baseLevel": 6, "hp": 160, "hpPerLevel": 30, "atk": 12, "atkPerLevel": 3, "def": 5, "defPerLevel": 1,
+    "attackRange": 1.9, "attackIntervalMs": 1600, "moveSpeed": 3.4, "aggroRadius": 7, "leashRadius": 14,
+    "exp": 45, "expPerLevel": 10, "lootTable": "satyr_elite", "elite": true
+  },
+  "satyr_boss": {
+    "id": "satyr_boss", "name": "Древний Осквернённый Сатир", "model": "satyr", "color": "#8a1f1f", "scale": 2.1,
+    "baseLevel": 10, "hp": 1400, "hpPerLevel": 0, "atk": 22, "atkPerLevel": 0, "def": 10, "defPerLevel": 0,
+    "attackRange": 2.8, "attackIntervalMs": 2000, "moveSpeed": 3.0, "aggroRadius": 9, "leashRadius": 20,
+    "exp": 400, "expPerLevel": 0, "lootTable": "satyr_boss", "boss": true,
+    "abilities": [
+      { "id": "ground_slam", "type": "aoe_telegraph", "name": "Удар копытом", "radius": 4, "windupMs": 1600, "cooldownMs": 8000, "damageMult": 2.2, "at": "self" },
+      { "id": "corrupt_pool", "type": "aoe_telegraph", "name": "Осквернённая лужа", "radius": 2.5, "windupMs": 1400, "cooldownMs": 11000, "damageMult": 1.6, "at": "target", "hpBelowPct": 0.75 },
+      { "id": "call_pack", "type": "summon", "name": "Зов стаи", "mobId": "satyr_scout", "count": 2, "cooldownMs": 22000, "hpBelowPct": 0.6 }
+    ]
+  }
+}

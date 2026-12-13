@@ -1,0 +1,311 @@
+import { useMemo, useRef, useEffect, type ReactElement } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
+import * as THREE from "three";
+import { generateProps, type Building, type Interactable, type ZoneDef, type ZoneProp } from "@twilka/shared";
+
+/** Общие геометрии/материалы — переиспользуются, чтобы не плодить draw calls и память */
+const geo = {
+  trunk: new THREE.CylinderGeometry(0.12, 0.18, 1, 6),
+  crown: new THREE.IcosahedronGeometry(0.9, 0),
+  pine: new THREE.ConeGeometry(0.8, 2.2, 7),
+  rock: new THREE.DodecahedronGeometry(0.7, 0),
+  stem: new THREE.CylinderGeometry(0.05, 0.07, 0.35, 5),
+  cap: new THREE.SphereGeometry(0.2, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2),
+};
+
+interface InstItem {
+  x: number;
+  y: number;
+  z: number;
+  s: number;
+  sy?: number;
+  rot: number;
+}
+
+function Instanced({ geometry, material, items }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: InstItem[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const p = new THREE.Vector3();
+    const s = new THREE.Vector3();
+    items.forEach((it, i) => {
+      e.set(0, it.rot, 0);
+      q.setFromEuler(e);
+      p.set(it.x, it.y, it.z);
+      s.set(it.s, it.sy ?? it.s, it.s);
+      m.compose(p, q, s);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [items]);
+  if (!items.length) return null;
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} frustumCulled={false} />;
+}
+
+function Props({ zone }: { zone: ZoneDef }) {
+  const dark = zone.id === "dungeon";
+  const mats = useMemo(
+    () => ({
+      trunk: new THREE.MeshLambertMaterial({ color: "#5a3d24" }),
+      crown: new THREE.MeshLambertMaterial({ color: dark ? "#2a3a2a" : "#4f9a34", flatShading: true }),
+      pine: new THREE.MeshLambertMaterial({ color: dark ? "#1e2a22" : "#2f6b2a", flatShading: true }),
+      rock: new THREE.MeshLambertMaterial({ color: dark ? "#4a4452" : "#7d7a72", flatShading: true }),
+      stem: new THREE.MeshLambertMaterial({ color: "#d8d0c0" }),
+      cap: new THREE.MeshLambertMaterial({ color: "#3fd6c8", emissive: "#1fa89c", emissiveIntensity: 1.2 }),
+    }),
+    [dark],
+  );
+  const groups = useMemo(() => {
+    const props: ZoneProp[] = generateProps(zone);
+    const g = { trunk: [] as InstItem[], crown: [] as InstItem[], pine: [] as InstItem[], rock: [] as InstItem[], stem: [] as InstItem[], cap: [] as InstItem[] };
+    for (const p of props) {
+      if (p.kind === "tree") {
+        g.trunk.push({ x: p.x, y: 0.6 * p.s, z: p.z, s: p.s, sy: 1.2 * p.s, rot: p.rot });
+        g.crown.push({ x: p.x, y: 1.9 * p.s, z: p.z, s: p.s, rot: p.rot });
+      } else if (p.kind === "pine") {
+        g.trunk.push({ x: p.x, y: 0.4 * p.s, z: p.z, s: p.s, sy: 0.8 * p.s, rot: p.rot });
+        g.pine.push({ x: p.x, y: 1.8 * p.s, z: p.z, s: p.s, rot: p.rot });
+      } else if (p.kind === "rock") {
+        g.rock.push({ x: p.x, y: 0.25 * p.s, z: p.z, s: p.s, sy: 0.75 * p.s, rot: p.rot });
+      } else {
+        g.stem.push({ x: p.x, y: 0.17 * p.s, z: p.z, s: p.s, rot: p.rot });
+        g.cap.push({ x: p.x, y: 0.34 * p.s, z: p.z, s: p.s, rot: p.rot });
+      }
+    }
+    return g;
+  }, [zone]);
+  return (
+    <>
+      <Instanced geometry={geo.trunk} material={mats.trunk} items={groups.trunk} />
+      <Instanced geometry={geo.crown} material={mats.crown} items={groups.crown} />
+      <Instanced geometry={geo.pine} material={mats.pine} items={groups.pine} />
+      <Instanced geometry={geo.rock} material={mats.rock} items={groups.rock} />
+      <Instanced geometry={geo.stem} material={mats.stem} items={groups.stem} />
+      <Instanced geometry={geo.cap} material={mats.cap} items={groups.cap} />
+    </>
+  );
+}
+
+function House({ b }: { b: Building }) {
+  return (
+    <group position={[b.x, 0, b.z]} rotation={[0, b.rot || 0, 0]}>
+      <mesh position={[0, b.h / 2, 0]}>
+        <boxGeometry args={[b.w, b.h, b.d]} />
+        <meshLambertMaterial color={b.color} />
+      </mesh>
+      <mesh position={[0, b.h + 1.1, 0]} rotation={[0, Math.PI / 4, 0]} scale={[b.w * 0.78, 1, b.d * 0.78]}>
+        <coneGeometry args={[1, 2.2, 4]} />
+        <meshLambertMaterial color={b.roof || "#6b3a2a"} flatShading />
+      </mesh>
+      <mesh position={[0, 0.8, b.d / 2 + 0.01]}>
+        <planeGeometry args={[0.9, 1.6]} />
+        <meshLambertMaterial color="#3a2614" />
+      </mesh>
+    </group>
+  );
+}
+
+function Campfire({ it }: { it: Interactable }) {
+  const flame = useRef<THREE.Mesh>(null);
+  const light = useRef<THREE.PointLight>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const f = 1 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.06;
+    if (flame.current) flame.current.scale.set(f, f * 1.1, f);
+    if (light.current) light.current.intensity = 6 * f;
+  });
+  return (
+    <group position={[it.x, 0, it.z]}>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[0, 0.12, 0]} rotation={[0, (i * Math.PI) / 2, Math.PI / 2.4]}>
+          <cylinderGeometry args={[0.08, 0.1, 1, 5]} />
+          <meshLambertMaterial color="#4a2e18" />
+        </mesh>
+      ))}
+      <mesh ref={flame} position={[0, 0.45, 0]}>
+        <coneGeometry args={[0.32, 0.8, 6]} />
+        <meshBasicMaterial color="#ffa733" />
+      </mesh>
+      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[2.2, 20]} />
+        <meshBasicMaterial color="#ff9a3a" transparent opacity={0.12} depthWrite={false} />
+      </mesh>
+      <pointLight ref={light} position={[0, 1.2, 0]} color="#ff9a4a" distance={9} decay={1.6} />
+    </group>
+  );
+}
+
+function Portal({ it, color }: { it: Interactable; color: string }) {
+  const ring = useRef<THREE.Mesh>(null);
+  useFrame((_, dt) => {
+    if (ring.current) ring.current.rotation.z += dt * 0.8;
+  });
+  return (
+    <group position={[it.x, 0, it.z]}>
+      <mesh ref={ring} position={[0, 1.6, 0]}>
+        <torusGeometry args={[1.3, 0.12, 6, 24]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 1.6, 0]}>
+        <circleGeometry args={[1.2, 24]} />
+        <meshBasicMaterial color={color} transparent opacity={0.25} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.8, 20]} />
+        <meshBasicMaterial color={color} transparent opacity={0.15} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function CaveEntrance({ it }: { it: Interactable }) {
+  return (
+    <group position={[it.x, 0, it.z]}>
+      {[-1.8, 1.8].map((x) => (
+        <mesh key={x} position={[x, 1.3, -0.4]} scale={[1, 2, 1]}>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshLambertMaterial color="#5c564e" flatShading />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.9, -0.4]} scale={[2.6, 0.8, 1]}>
+        <dodecahedronGeometry args={[1, 0]} />
+        <meshLambertMaterial color="#544e47" flatShading />
+      </mesh>
+      <mesh position={[0, 1.2, -0.3]}>
+        <planeGeometry args={[2.4, 2.4]} />
+        <meshBasicMaterial color="#050307" />
+      </mesh>
+    </group>
+  );
+}
+
+function Merchant({ it }: { it: Interactable }) {
+  return (
+    <group position={[it.x, 0, it.z]}>
+      <mesh position={[0, 0.5, -0.6]}>
+        <boxGeometry args={[2.2, 1, 0.9]} />
+        <meshLambertMaterial color="#7a5432" />
+      </mesh>
+      <mesh position={[0, 2.1, -0.6]} rotation={[0.25, 0, 0]}>
+        <boxGeometry args={[2.6, 0.08, 1.6]} />
+        <meshLambertMaterial color="#b8433a" />
+      </mesh>
+      <mesh position={[0, 0.85, -1.4]}>
+        <capsuleGeometry args={[0.3, 0.7, 4, 8]} />
+        <meshLambertMaterial color="#3f6a4a" />
+      </mesh>
+      <mesh position={[0, 1.55, -1.4]}>
+        <sphereGeometry args={[0.24, 10, 8]} />
+        <meshLambertMaterial color="#e0b48a" />
+      </mesh>
+    </group>
+  );
+}
+
+function Stash({ it }: { it: Interactable }) {
+  return (
+    <group position={[it.x, 0, it.z]}>
+      <mesh position={[0, 0.35, 0]}>
+        <boxGeometry args={[1.2, 0.7, 0.8]} />
+        <meshLambertMaterial color="#8a5a2a" />
+      </mesh>
+      <mesh position={[0, 0.75, 0]}>
+        <boxGeometry args={[1.25, 0.15, 0.85]} />
+        <meshLambertMaterial color="#c9a23a" />
+      </mesh>
+    </group>
+  );
+}
+
+function Altar({ it }: { it: Interactable }) {
+  const orb = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (orb.current) orb.current.position.y = 1.7 + Math.sin(clock.elapsedTime * 2) * 0.12;
+  });
+  return (
+    <group position={[it.x, 0, it.z]}>
+      <mesh position={[0, 0.45, 0]}>
+        <cylinderGeometry args={[0.8, 1, 0.9, 8]} />
+        <meshLambertMaterial color="#6d6878" flatShading />
+      </mesh>
+      <mesh ref={orb} position={[0, 1.7, 0]}>
+        <octahedronGeometry args={[0.35, 0]} />
+        <meshBasicMaterial color="#b07aff" />
+      </mesh>
+      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.3, 1.6, 24]} />
+        <meshBasicMaterial color="#b07aff" transparent opacity={0.4} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function InteractableView({ it }: { it: Interactable }) {
+  let body: ReactElement | null = null;
+  switch (it.type) {
+    case "campfire":
+      body = <Campfire it={it} />;
+      break;
+    case "portal":
+      body = <Portal it={it} color="#58c6ff" />;
+      break;
+    case "dungeon_entrance":
+      body = <CaveEntrance it={it} />;
+      break;
+    case "merchant":
+      body = <Merchant it={it} />;
+      break;
+    case "stash":
+      body = <Stash it={it} />;
+      break;
+    case "altar":
+      body = <Altar it={it} />;
+      break;
+  }
+  return (
+    <>
+      {body}
+      <Html position={[it.x, it.type === "portal" ? 3.3 : 2.6, it.z]} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+        <div className="world-label">{it.name}</div>
+      </Html>
+    </>
+  );
+}
+
+export function Environment({ zone }: { zone: ZoneDef }) {
+  const fog = zone.fog;
+  return (
+    <>
+      <color attach="background" args={[zone.sky]} />
+      {fog && <fog attach="fog" args={[fog.color, fog.near, fog.far]} />}
+      <ambientLight intensity={zone.ambient} />
+      <hemisphereLight args={["#ffffff", zone.ground, zone.ambient * 0.5]} />
+      <directionalLight position={[12, 20, 8]} intensity={zone.sun} />
+
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+        <planeGeometry args={[zone.width + 30, zone.depth + 30]} />
+        <meshLambertMaterial color={zone.ground} />
+      </mesh>
+      {(zone.props.clearings || []).map((c, i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[c.x, 0.01, c.z]}>
+          <circleGeometry args={[c.r * 0.75, 18]} />
+          <meshLambertMaterial color={zone.groundAlt || zone.ground} transparent opacity={0.55} depthWrite={false} />
+        </mesh>
+      ))}
+
+      <Props zone={zone} />
+      {(zone.buildings || []).map((b, i) => (
+        <House key={i} b={b} />
+      ))}
+      {zone.interactables.map((it) => (
+        <InteractableView key={it.id} it={it} />
+      ))}
+    </>
+  );
+}

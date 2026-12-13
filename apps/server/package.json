@@ -1,0 +1,22 @@
+{
+  "name": "@twilka/server",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@colyseus/ws-transport": "^0.15.3",
+    "@twilka/shared": "*",
+    "colyseus": "^0.15.17",
+    "express": "^4.21.1",
+    "tsx": "^4.19.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.17.6",
+    "typescript": "^5.6.3"
+  }
+}

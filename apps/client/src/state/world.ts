@@ -1,0 +1,162 @@
+import { MOBS, type Anim, type FormType, type Gender, type LootSnap, type Snapshot } from "@twilka/shared";
+import { sameIds, useUi } from "./ui";
+
+/**
+ * Мутабельное состояние мира ВНЕ React: читается в useFrame каждый кадр,
+ * чтобы обновление позиций не вызывало ререндеров интерфейса.
+ */
+export interface Ent {
+  id: string;
+  kind: "player" | "mob";
+  key: string; // mobId или FormType
+  name: string;
+  gender: Gender;
+  x: number;
+  z: number;
+  rot: number;
+  tx: number;
+  tz: number;
+  trot: number;
+  hp: number;
+  mhp: number;
+  mp: number;
+  mmp: number;
+  lv: number;
+  anim: Anim;
+  targetId: string | null;
+  hitAt: number;
+  attackAt: number;
+}
+
+export interface Telegraph {
+  id: string;
+  x: number;
+  z: number;
+  rad: number;
+  endsAt: number;
+  dur: number;
+}
+
+export interface FloatText {
+  id: number;
+  x: number;
+  z: number;
+  y: number;
+  text: string;
+  color: string;
+  born: number;
+  big: boolean;
+}
+
+export const world = {
+  selfId: "",
+  zoneId: "",
+  players: new Map<string, Ent>(),
+  mobs: new Map<string, Ent>(),
+  loot: new Map<string, LootSnap>(),
+  telegraphs: new Map<string, Telegraph>(),
+  floats: [] as FloatText[],
+  /** Предсказанная позиция своего героя */
+  self: { x: 0, z: 0, ready: false },
+  input: { dx: 0, dz: 0 },
+  autoAttack: true,
+};
+
+export function resetWorld(zoneId: string) {
+  world.zoneId = zoneId;
+  world.selfId = "";
+  world.players.clear();
+  world.mobs.clear();
+  world.loot.clear();
+  world.telegraphs.clear();
+  world.floats = [];
+  world.self.ready = false;
+  useUi.setState({ playerIds: [], mobIds: [], lootIds: [], teleIds: [], target: null, nearby: null });
+}
+
+function upsert(map: Map<string, Ent>, kind: Ent["kind"], s: { id: string; x: number; z: number; r: number; hp: number; mhp: number; lv: number; a: Anim }, extra: Partial<Ent>) {
+  let e = map.get(s.id);
+  if (!e) {
+    e = {
+      id: s.id, kind, key: "", name: "", gender: "MALE",
+      x: s.x, z: s.z, rot: s.r, tx: s.x, tz: s.z, trot: s.r,
+      hp: s.hp, mhp: s.mhp, mp: 0, mmp: 1, lv: s.lv, anim: s.a, targetId: null, hitAt: 0, attackAt: 0,
+    };
+    map.set(s.id, e);
+  }
+  e.tx = s.x;
+  e.tz = s.z;
+  e.trot = s.r;
+  e.hp = s.hp;
+  e.mhp = s.mhp;
+  e.lv = s.lv;
+  if (s.a === "attack" && e.anim !== "attack") e.attackAt = performance.now();
+  e.anim = s.a;
+  Object.assign(e, extra);
+  return e;
+}
+
+export function applySnapshot(snap: Snapshot) {
+  const seenP = new Set<string>();
+  for (const p of snap.p) {
+    seenP.add(p.id);
+    upsert(world.players, "player", p, { key: p.f as FormType, name: p.n, gender: p.g, mp: p.mp, mmp: p.mmp, targetId: p.tg });
+  }
+  for (const id of world.players.keys()) if (!seenP.has(id)) world.players.delete(id);
+
+  const seenM = new Set<string>();
+  for (const m of snap.m) {
+    seenM.add(m.id);
+    upsert(world.mobs, "mob", m, { key: m.k, name: MOBS[m.k]?.name ?? m.k });
+  }
+  for (const id of world.mobs.keys()) if (!seenM.has(id)) world.mobs.delete(id);
+
+  world.loot.clear();
+  for (const l of snap.l) world.loot.set(l.id, l);
+
+  const now = performance.now();
+  world.telegraphs.clear();
+  for (const t of snap.tg) world.telegraphs.set(t.id, { id: t.id, x: t.x, z: t.z, rad: t.rad, endsAt: now + t.left, dur: t.dur });
+
+  // Синхронизируем списки id для React только при изменении состава
+  const st = useUi.getState();
+  const playerIds = [...world.players.keys()];
+  const mobIds = [...world.mobs.keys()];
+  const lootIds = [...world.loot.keys()];
+  const teleIds = [...world.telegraphs.keys()];
+  const patch: Partial<typeof st> = {};
+  if (!sameIds(st.playerIds, playerIds)) patch.playerIds = playerIds;
+  if (!sameIds(st.mobIds, mobIds)) patch.mobIds = mobIds;
+  if (!sameIds(st.lootIds, lootIds)) patch.lootIds = lootIds;
+  if (!sameIds(st.teleIds, teleIds)) patch.teleIds = teleIds;
+
+  const me = world.players.get(world.selfId);
+  if (me) {
+    if (!world.self.ready) {
+      world.self.x = me.tx;
+      world.self.z = me.tz;
+      world.self.ready = true;
+    }
+    const h = st.hud;
+    if (h.hp !== me.hp || h.mhp !== me.mhp || h.mp !== me.mp || h.mmp !== me.mmp) {
+      patch.hud = { hp: me.hp, mhp: me.mhp, mp: me.mp, mmp: me.mmp };
+    }
+    const t = me.targetId ? world.mobs.get(me.targetId) : undefined;
+    const tv = t && t.hp > 0 ? { id: t.id, name: t.name, hp: t.hp, mhp: t.mhp, lv: t.lv } : null;
+    const ct = st.target;
+    if (!ct !== !tv || (ct && tv && (ct.id !== tv.id || ct.hp !== tv.hp))) patch.target = tv;
+  }
+  if (Object.keys(patch).length) useUi.setState(patch);
+}
+
+let floatSeq = 0;
+export function addFloat(x: number, z: number, text: string, color: string, big = false) {
+  world.floats.push({ id: ++floatSeq, x: x + (Math.random() - 0.5) * 0.6, z, y: 2.2, text, color, born: performance.now(), big });
+  if (world.floats.length > 40) world.floats.shift();
+}
+
+export function entityPos(id: string): { x: number; z: number } | null {
+  if (id === world.selfId && world.self.ready) return world.self;
+  const e = world.players.get(id) || world.mobs.get(id);
+  return e ? { x: e.x, z: e.z } : null;
+}

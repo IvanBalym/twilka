@@ -1,0 +1,192 @@
+import { Client, type Room } from "colyseus.js";
+import {
+  INPUT_RATE_HZ,
+  ITEMS,
+  MSG,
+  SKILLS,
+  type CharacterView,
+  type EquipSlot,
+  type GameEvent,
+  type InitMsg,
+  type JoinOptions,
+  type RotationMode,
+  type Snapshot,
+  type StatKey,
+  type ToastMsg,
+  type TransferMsg,
+  type UiOpenMsg,
+} from "@twilka/shared";
+import { platform } from "../platform/PlatformService";
+import { pushToast, useUi } from "../state/ui";
+import { addFloat, applySnapshot, entityPos, resetWorld, world } from "../state/world";
+
+function serverUrl() {
+  const env = import.meta.env.VITE_SERVER_URL as string | undefined;
+  if (env) return env;
+  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
+}
+
+const client = new Client(serverUrl());
+let room: Room | null = null;
+let joinOpts: JoinOptions | null = null;
+let leaving = false;
+let inputTimer: number | undefined;
+let lastSent = { dx: 0, dz: 0 };
+let seq = 0;
+
+export async function connect(opts: JoinOptions) {
+  joinOpts = opts;
+  await enterZone("village", false);
+}
+
+async function enterZone(zoneId: string, create: boolean) {
+  if (!joinOpts) return;
+  useUi.setState({ phase: "connecting", panel: null, error: null });
+  if (room) {
+    leaving = true;
+    const old = room;
+    room = null;
+    try {
+      await old.leave(true);
+    } catch {
+      /* ignore */
+    }
+    leaving = false;
+  }
+  resetWorld(zoneId);
+  try {
+    const r = create ? await client.create(zoneId, joinOpts) : await client.joinOrCreate(zoneId, joinOpts);
+    bind(r);
+    room = r;
+    useUi.setState({ zoneId });
+  } catch (e) {
+    console.error(e);
+    useUi.setState({ phase: "start", error: "Не удалось подключиться к серверу. Попробуйте ещё раз." });
+  }
+}
+
+function bind(r: Room) {
+  lastSent = { dx: 0, dz: 0 };
+  r.onMessage(MSG.INIT, (m: InitMsg) => {
+    world.selfId = m.selfId;
+    world.autoAttack = m.character.autoAttack;
+    useUi.setState({ phase: "game", character: m.character, zoneId: m.zoneId });
+  });
+  r.onMessage(MSG.SNAPSHOT, (s: Snapshot) => applySnapshot(s));
+  r.onMessage(MSG.EVENTS, (evs: GameEvent[]) => evs.forEach(handleEvent));
+  r.onMessage(MSG.CHARACTER, (c: CharacterView) => {
+    world.autoAttack = c.autoAttack;
+    useUi.setState({ character: c });
+  });
+  r.onMessage(MSG.TRANSFER, (m: TransferMsg) => {
+    void enterZone(m.zoneId, m.create);
+  });
+  r.onMessage(MSG.UI_OPEN, (m: UiOpenMsg) => {
+    useUi.setState({ panel: m.panel, shop: m.shop || [] });
+  });
+  r.onMessage(MSG.TOAST, (m: ToastMsg) => pushToast(m.text, m.kind || "info"));
+  r.onLeave(() => {
+    if (leaving) return;
+    room = null;
+    useUi.setState({ phase: "start", error: "Соединение потеряно" });
+  });
+  startInputLoop();
+}
+
+function handleEvent(e: GameEvent) {
+  const me = world.selfId;
+  switch (e.type) {
+    case "hit": {
+      const pos = entityPos(e.t);
+      if (!pos) break;
+      const target = world.players.get(e.t) || world.mobs.get(e.t);
+      if (target) target.hitAt = performance.now();
+      const toMe = e.t === me;
+      if (e.k === "dodge") addFloat(pos.x, pos.z, "уклон", "#9cf");
+      else addFloat(pos.x, pos.z, String(e.d), toMe ? "#ff5050" : e.c ? "#ffd23f" : "#ffffff", e.c);
+      if (toMe && e.k === "aoe") platform.haptic("heavy");
+      break;
+    }
+    case "heal": {
+      const pos = entityPos(e.t);
+      if (pos) addFloat(pos.x, pos.z, `+${e.v}`, "#5f5");
+      break;
+    }
+    case "cast": {
+      if (e.s !== me) break;
+      const sk = SKILLS[e.k];
+      const pos = entityPos(e.s);
+      if (sk && pos) addFloat(pos.x, pos.z, sk.name, sk.color || "#ffd27a");
+      break;
+    }
+    case "exp":
+      if (e.t === me) {
+        const pos = entityPos(me);
+        if (pos) addFloat(pos.x, pos.z, `+${e.v} опыта`, "#b48cff");
+      }
+      break;
+    case "levelup":
+      if (e.t === me) {
+        pushToast(`Новый уровень: ${e.lv}!`, "good");
+        platform.haptic("success");
+      }
+      break;
+    case "player_death":
+      if (e.t === me) {
+        pushToast(`Вы погибли. Потеряно опыта: ${e.expLost}`, "warn");
+        platform.haptic("error");
+        world.self.ready = false;
+      }
+      break;
+    case "pickup":
+      if (e.t === me) {
+        const name = e.i === "gold" ? "Золото" : ITEMS[e.i]?.name ?? e.i;
+        pushToast(`+ ${name}${e.q > 1 ? ` ×${e.q}` : ""}`, "good");
+        platform.haptic("light");
+      }
+      break;
+    case "death":
+      break;
+  }
+}
+
+function startInputLoop() {
+  if (inputTimer) return;
+  inputTimer = window.setInterval(() => {
+    if (!room) return;
+    const dx = Math.round(world.input.dx * 100) / 100;
+    const dz = Math.round(world.input.dz * 100) / 100;
+    if (Math.abs(dx - lastSent.dx) < 0.04 && Math.abs(dz - lastSent.dz) < 0.04) return;
+    lastSent = { dx, dz };
+    room.send(MSG.INPUT, { dx, dz, seq: ++seq });
+  }, 1000 / INPUT_RATE_HZ);
+}
+
+// ---------- Команды для UI ----------
+export const net = {
+  setAutoAttack(on: boolean) {
+    world.autoAttack = on;
+    room?.send(MSG.AUTO_ATTACK, { on });
+  },
+  interact(id: string) {
+    room?.send(MSG.INTERACT, { id });
+  },
+  setRotation(mode: RotationMode, slots: string[], waitOnCooldown: boolean) {
+    room?.send(MSG.SET_ROTATION, { mode, slots, waitOnCooldown });
+  },
+  equip(itemId: string, slot?: EquipSlot) {
+    room?.send(MSG.INV_MOVE, { itemId, to: "EQUIPPED", slot });
+  },
+  toBackpack(itemId: string, x?: number, y?: number) {
+    room?.send(MSG.INV_MOVE, { itemId, to: "BACKPACK", x, y });
+  },
+  use(itemId: string) {
+    room?.send(MSG.INV_USE, { itemId });
+  },
+  buy(itemId: string) {
+    room?.send(MSG.SHOP_BUY, { itemId });
+  },
+  addStat(stat: StatKey) {
+    room?.send(MSG.STAT_ADD, { stat });
+  },
+};

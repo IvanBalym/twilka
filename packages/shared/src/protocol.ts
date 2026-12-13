@@ -1,0 +1,189 @@
+import type {
+  DerivedStats,
+  EquipSlot,
+  FormType,
+  Gender,
+  ItemInstance,
+  RotationMode,
+  Stats3,
+  StatKey,
+} from "./types";
+
+/** Имена сообщений (Colyseus room.send / onMessage) */
+export const MSG = {
+  // клиент -> сервер
+  INPUT: "input",
+  AUTO_ATTACK: "auto_attack",
+  INTERACT: "interact",
+  SET_ROTATION: "set_rotation",
+  INV_MOVE: "inv_move",
+  INV_USE: "inv_use",
+  SHOP_BUY: "shop_buy",
+  STAT_ADD: "stat_add",
+  // сервер -> клиент
+  INIT: "init",
+  SNAPSHOT: "snap",
+  EVENTS: "ev",
+  CHARACTER: "char",
+  TRANSFER: "transfer",
+  UI_OPEN: "ui_open",
+  TOAST: "toast",
+} as const;
+
+export interface JoinOptions {
+  platform: "telegram" | "web";
+  initData?: string;
+  guestId?: string;
+  name?: string;
+  gender?: Gender;
+}
+
+// ---- клиент -> сервер ----
+export interface InputMsg {
+  dx: number;
+  dz: number;
+  seq: number;
+}
+export interface AutoAttackMsg {
+  on: boolean;
+}
+export interface InteractMsg {
+  id: string;
+}
+export interface SetRotationMsg {
+  mode: RotationMode;
+  slots: string[];
+  waitOnCooldown: boolean;
+}
+export interface InvMoveMsg {
+  itemId: string;
+  to: "EQUIPPED" | "BACKPACK";
+  slot?: EquipSlot;
+  x?: number;
+  y?: number;
+}
+export interface InvUseMsg {
+  itemId: string;
+}
+export interface ShopBuyMsg {
+  itemId: string;
+}
+export interface StatAddMsg {
+  stat: StatKey;
+}
+
+// ---- сервер -> клиент ----
+export type Anim = "idle" | "run" | "attack" | "cast" | "dead";
+
+export interface PlayerSnap {
+  id: string;
+  n: string;
+  x: number;
+  z: number;
+  r: number;
+  hp: number;
+  mhp: number;
+  mp: number;
+  mmp: number;
+  lv: number;
+  g: Gender;
+  f: FormType;
+  a: Anim;
+  tg: string | null;
+  seq: number;
+}
+
+export interface MobSnap {
+  id: string;
+  k: string;
+  x: number;
+  z: number;
+  r: number;
+  hp: number;
+  mhp: number;
+  lv: number;
+  a: Anim;
+}
+
+export interface LootSnap {
+  id: string;
+  i: string; // itemId или "gold"
+  q: number;
+  x: number;
+  z: number;
+}
+
+export interface TelegraphSnap {
+  id: string;
+  x: number;
+  z: number;
+  rad: number;
+  /** мс до срабатывания */
+  left: number;
+  dur: number;
+}
+
+export interface Snapshot {
+  t: number;
+  p: PlayerSnap[];
+  m: MobSnap[];
+  l: LootSnap[];
+  tg: TelegraphSnap[];
+}
+
+export type GameEvent =
+  | { type: "hit"; s: string; t: string; k: string; d: number; c: boolean }
+  | { type: "heal"; t: string; v: number }
+  | { type: "death"; t: string }
+  | { type: "player_death"; t: string; expLost: number }
+  | { type: "levelup"; t: string; lv: number }
+  | { type: "exp"; t: string; v: number }
+  | { type: "pickup"; t: string; i: string; q: number }
+  | { type: "cast"; s: string; k: string };
+
+export interface FormView {
+  type: FormType;
+  name: string;
+  level: number;
+  exp: number;
+  expNext: number;
+  statPoints: number;
+  allocated: Stats3;
+  derived: DerivedStats;
+  rotationMode: RotationMode;
+  rotation: string[];
+  waitOnCooldown: boolean;
+  skills: string[];
+}
+
+export interface CharacterView {
+  userId: string;
+  name: string;
+  gender: Gender;
+  gold: number;
+  form: FormView;
+  items: ItemInstance[];
+  weight: number;
+  autoAttack: boolean;
+}
+
+export interface InitMsg {
+  selfId: string;
+  zoneId: string;
+  character: CharacterView;
+}
+
+export interface TransferMsg {
+  zoneId: string;
+  create: boolean;
+}
+
+export interface UiOpenMsg {
+  panel: "shop" | "stash" | "altar";
+  shop?: string[];
+}
+
+export interface ToastMsg {
+  text: string;
+  kind?: "info" | "warn" | "good";
+}

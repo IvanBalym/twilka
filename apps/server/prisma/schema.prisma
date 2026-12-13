@@ -1,0 +1,129 @@
+// Схема PostgreSQL по ТЗ (раздел 3). В MVP сервер хранит данные в памяти (src/store.ts),
+// подключение Prisma — следующая итерация. Игровой контент (предметы, мобы, скиллы)
+// пока живёт в packages/shared/src/data/*.json и позже переедет в таблицы/админку.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AuthProvider {
+  TELEGRAM
+  EMAIL
+  GOOGLE
+  APPLE
+  GUEST
+}
+
+enum FormType {
+  HUMAN_BASE
+  GUARDIAN
+  ADEPT
+  SATYR_FORM
+}
+
+enum FormBranch {
+  HUMAN
+  ENTITY
+}
+
+enum RotationMode {
+  SEQUENCE
+  DECK
+}
+
+enum StorageType {
+  EQUIPPED
+  BACKPACK
+  ACCOUNT_STASH
+}
+
+enum EquipSlot {
+  WEAPON
+  OFFHAND
+  HELMET
+  ARMOR
+  SHOULDERS
+  BOOTS
+  ARTIFACT_1
+  ARTIFACT_2
+  ARTIFACT_3
+}
+
+model User {
+  id               String         @id @default(uuid()) @db.Uuid
+  username         String
+  baseGender       Gender         @map("base_gender")
+  gold             BigInt         @default(0)
+  unlockedPassives Json           @default("[]") @map("unlocked_passives")
+  activeFormId     String?        @map("active_form_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+  providers        AuthProviderLink[]
+  forms            HeroForm[]
+  items            InventoryItem[]
+
+  @@map("users")
+}
+
+model AuthProviderLink {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  provider       AuthProvider
+  providerUserId String       @map("provider_user_id")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@map("auth_providers")
+}
+
+/// Ветка развития. Для HUMAN form_type меняется при выборе профессии (HUMAN_BASE -> GUARDIAN/ADEPT -> ...),
+/// сущности (SATYR_FORM и т.д.) — отдельные строки со своей прокачкой.
+model HeroForm {
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  branch            FormBranch
+  formType          FormType     @map("form_type")
+  level             Int          @default(1)
+  exp               BigInt       @default(0)
+  statPoints        Int          @default(0) @map("stat_points")
+  statsAllocated    Json         @default("{\"str\":0,\"agi\":0,\"int\":0}") @map("stats_allocated")
+  equippedPassives  Json         @default("[]") @map("equipped_passives")
+  rotationMode      RotationMode @map("rotation_mode")
+  rotationConfig    Json         @default("[]") @map("rotation_config")
+  waitOnCooldown    Boolean      @default(false) @map("wait_on_cooldown")
+  currentHp         Int?         @map("current_hp")
+  currentMp         Int?         @map("current_mp")
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items             InventoryItem[]
+
+  @@unique([userId, branch, formType])
+  @@map("hero_forms")
+}
+
+model InventoryItem {
+  id            String       @id @default(uuid()) @db.Uuid
+  ownerUserId   String       @map("owner_user_id") @db.Uuid
+  heroFormId    String?      @map("hero_form_id") @db.Uuid
+  itemCatalogId String       @map("item_catalog_id")
+  storageType   StorageType  @map("storage_type")
+  equipSlot     EquipSlot?   @map("equip_slot")
+  gridX         Int?         @map("grid_x")
+  gridY         Int?         @map("grid_y")
+  quantity      Int          @default(1)
+  owner         User         @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  form          HeroForm?    @relation(fields: [heroFormId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId])
+  @@index([heroFormId])
+  @@map("inventory_items")
+}

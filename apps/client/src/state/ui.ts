@@ -1,0 +1,58 @@
+import { create } from "zustand";
+import type { CharacterView, Interactable } from "@twilka/shared";
+
+export type Panel = null | "inventory" | "rotation" | "shop" | "stash" | "altar";
+
+export interface Toast {
+  id: number;
+  text: string;
+  kind: "info" | "warn" | "good";
+}
+
+export interface UiState {
+  phase: "start" | "connecting" | "game";
+  error: string | null;
+  zoneId: string;
+  character: CharacterView | null;
+  playerIds: string[];
+  mobIds: string[];
+  lootIds: string[];
+  teleIds: string[];
+  hud: { hp: number; mhp: number; mp: number; mmp: number };
+  target: { id: string; name: string; hp: number; mhp: number; lv: number } | null;
+  panel: Panel;
+  shop: string[];
+  toasts: Toast[];
+  nearby: Interactable | null;
+}
+
+/** UI-стейт для React. Позиции юнитов сюда НЕ кладём — они в state/world.ts */
+export const useUi = create<UiState>(() => ({
+  phase: "start",
+  error: null,
+  zoneId: "village",
+  character: null,
+  playerIds: [],
+  mobIds: [],
+  lootIds: [],
+  teleIds: [],
+  hud: { hp: 0, mhp: 1, mp: 0, mmp: 1 },
+  target: null,
+  panel: null,
+  shop: [],
+  toasts: [],
+  nearby: null,
+}));
+
+let toastSeq = 0;
+export function pushToast(text: string, kind: Toast["kind"] = "info") {
+  const id = ++toastSeq;
+  useUi.setState((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind }] }));
+  setTimeout(() => useUi.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600);
+}
+
+export function sameIds(a: string[], b: string[]) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}

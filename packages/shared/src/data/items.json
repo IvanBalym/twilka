@@ -1,0 +1,81 @@
+{
+  "rusty_sword": {
+    "id": "rusty_sword", "name": "Ржавый меч", "category": "WEAPON", "rarity": "common",
+    "hands": "ONE_HAND", "offhandAllowed": true, "gridW": 1, "gridH": 3, "weight": 3,
+    "stats": { "atk": 6 }, "weapon": { "range": 1.8, "interval": 1300 }, "price": 15,
+    "model": "sword", "color": "#9a8f85"
+  },
+  "iron_sword": {
+    "id": "iron_sword", "name": "Железный меч", "category": "WEAPON", "rarity": "common",
+    "hands": "ONE_HAND", "offhandAllowed": true, "gridW": 1, "gridH": 3, "weight": 3.5,
+    "stats": { "atk": 10 }, "weapon": { "range": 1.8, "interval": 1300 }, "price": 60,
+    "model": "sword", "color": "#c0c6cc"
+  },
+  "great_axe": {
+    "id": "great_axe", "name": "Секира лесоруба", "category": "WEAPON", "rarity": "common",
+    "hands": "TWO_HAND", "gridW": 2, "gridH": 4, "weight": 8,
+    "stats": { "atk": 18 }, "weapon": { "range": 2.0, "interval": 1900 }, "price": 90,
+    "model": "axe", "color": "#8b6b4a"
+  },
+  "oak_staff": {
+    "id": "oak_staff", "name": "Дубовый посох", "category": "WEAPON", "rarity": "common",
+    "hands": "TWO_HAND", "gridW": 1, "gridH": 4, "weight": 3,
+    "stats": { "atk": 4, "mp": 15 }, "weapon": { "range": 6, "interval": 1500, "school": "magic" }, "price": 55,
+    "model": "staff", "color": "#7a5a3a"
+  },
+  "goat_cleaver": {
+    "id": "goat_cleaver", "name": "Тесак Козлоногого", "category": "WEAPON", "rarity": "rare",
+    "hands": "ONE_HAND", "offhandAllowed": true, "gridW": 1, "gridH": 3, "weight": 4,
+    "stats": { "atk": 16, "crit": 4 }, "weapon": { "range": 1.9, "interval": 1200 }, "price": 200,
+    "model": "sword", "color": "#b04040"
+  },
+  "wooden_shield": {
+    "id": "wooden_shield", "name": "Деревянный щит", "category": "OFFHAND", "rarity": "common",
+    "gridW": 2, "gridH": 2, "weight": 4, "stats": { "def": 4 }, "price": 25,
+    "model": "shield", "color": "#8b5a2b"
+  },
+  "leather_cap": {
+    "id": "leather_cap", "name": "Кожаный шлем", "category": "HELMET", "rarity": "common",
+    "gridW": 2, "gridH": 2, "weight": 1, "stats": { "def": 2 }, "price": 20, "color": "#7a5230"
+  },
+  "leather_armor": {
+    "id": "leather_armor", "name": "Кожаная куртка", "category": "ARMOR", "rarity": "common",
+    "gridW": 2, "gridH": 3, "weight": 5, "stats": { "def": 5, "hp": 10 }, "price": 40, "color": "#7a5230"
+  },
+  "leather_pauldrons": {
+    "id": "leather_pauldrons", "name": "Кожаные наплечники", "category": "SHOULDERS", "rarity": "common",
+    "gridW": 2, "gridH": 1, "weight": 1.5, "stats": { "def": 2 }, "price": 20, "color": "#7a5230"
+  },
+  "leather_boots": {
+    "id": "leather_boots", "name": "Кожаные сапоги", "category": "BOOTS", "rarity": "common",
+    "gridW": 2, "gridH": 2, "weight": 1.5, "stats": { "def": 1, "moveSpeed": 5 }, "price": 20, "color": "#5a3a20"
+  },
+  "bone_ring": {
+    "id": "bone_ring", "name": "Костяное кольцо", "category": "ARTIFACT", "rarity": "uncommon",
+    "gridW": 1, "gridH": 1, "weight": 0.1, "stats": { "crit": 3 }, "price": 50, "color": "#e8e0c8"
+  },
+  "satyr_totem": {
+    "id": "satyr_totem", "name": "Тотем сатиров", "category": "ARTIFACT", "rarity": "uncommon",
+    "gridW": 1, "gridH": 2, "weight": 0.5, "stats": { "atkSpeed": 6 }, "price": 80, "color": "#5c8a3a"
+  },
+  "health_potion": {
+    "id": "health_potion", "name": "Зелье здоровья", "category": "CONSUMABLE", "rarity": "common",
+    "gridW": 1, "gridH": 1, "weight": 0.3, "stackSize": 10, "use": { "heal": 60 }, "price": 8, "color": "#e33"
+  },
+  "mana_potion": {
+    "id": "mana_potion", "name": "Зелье маны", "category": "CONSUMABLE", "rarity": "common",
+    "gridW": 1, "gridH": 1, "weight": 0.3, "stackSize": 10, "use": { "mana": 40 }, "price": 8, "color": "#36f"
+  },
+  "satyr_horn": {
+    "id": "satyr_horn", "name": "Рог сатира", "category": "MATERIAL", "rarity": "common",
+    "gridW": 1, "gridH": 2, "weight": 0.4, "stackSize": 20, "price": 3, "color": "#d8c8a0"
+  },
+  "satyr_fur": {
+    "id": "satyr_fur", "name": "Шерсть сатира", "category": "MATERIAL", "rarity": "common",
+    "gridW": 2, "gridH": 1, "weight": 0.5, "stackSize": 20, "price": 4, "color": "#6b4a2a"
+  },
+  "satyr_head": {
+    "id": "satyr_head", "name": "Голова Сатира", "category": "TRANSFORMATION_ITEM", "rarity": "epic",
+    "gridW": 2, "gridH": 2, "weight": 3, "price": 0, "color": "#a040ff"
+  }
+}

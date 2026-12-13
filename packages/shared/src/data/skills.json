@@ -1,0 +1,102 @@
+{
+  "power_strike": {
+    "id": "power_strike", "name": "Мощный удар", "icon": "💥",
+    "description": "Сильный удар оружием: 180% атаки.",
+    "target": "enemy", "range": "weapon", "cooldownMs": 4000, "manaCost": 6,
+    "effects": [{ "type": "damage", "power": 1.8 }], "color": "#ffb347"
+  },
+  "rend": {
+    "id": "rend", "name": "Кровотечение", "icon": "🩸",
+    "description": "Рваная рана: 5 × 35% атаки за 5 сек.",
+    "target": "enemy", "range": "weapon", "cooldownMs": 8000, "manaCost": 8,
+    "effects": [{ "type": "damage", "power": 0.6 }, { "type": "dot", "power": 0.35, "ticks": 5, "intervalMs": 1000 }],
+    "color": "#d33"
+  },
+  "battle_cry": {
+    "id": "battle_cry", "name": "Боевой клич", "icon": "📯",
+    "description": "+25% к атаке на 8 сек.",
+    "target": "self", "cooldownMs": 15000, "manaCost": 10,
+    "effects": [{ "type": "buff", "stat": "atk", "pct": 0.25, "durationMs": 8000 }], "color": "#ffd700"
+  },
+  "second_wind": {
+    "id": "second_wind", "name": "Второе дыхание", "icon": "💚",
+    "description": "Восстанавливает 20% здоровья.",
+    "target": "self", "cooldownMs": 20000, "manaCost": 12,
+    "effects": [{ "type": "heal", "pctMaxHp": 0.2 }], "color": "#5f5"
+  },
+
+  "shield_bash": {
+    "id": "shield_bash", "name": "Удар щитом", "icon": "🛡️",
+    "description": "140% атаки и оглушение на 1 сек.",
+    "target": "enemy", "range": "weapon", "cooldownMs": 6000, "manaCost": 8,
+    "effects": [{ "type": "damage", "power": 1.4 }, { "type": "stun", "durationMs": 1000 }]
+  },
+  "cleave": {
+    "id": "cleave", "name": "Рассечение", "icon": "🪓",
+    "description": "120% атаки всем врагам в радиусе 2.5 вокруг цели.",
+    "target": "enemy", "range": "weapon", "radius": 2.5, "cooldownMs": 5000, "manaCost": 10,
+    "effects": [{ "type": "damage", "power": 1.2 }]
+  },
+  "iron_skin": {
+    "id": "iron_skin", "name": "Железная кожа", "icon": "🪨",
+    "description": "+50% к защите на 10 сек.",
+    "target": "self", "cooldownMs": 18000, "manaCost": 10,
+    "effects": [{ "type": "buff", "stat": "def", "pct": 0.5, "durationMs": 10000 }]
+  },
+  "last_stand": {
+    "id": "last_stand", "name": "Последний рубеж", "icon": "❤️‍🔥",
+    "description": "Восстанавливает 30% здоровья.",
+    "target": "self", "cooldownMs": 30000, "manaCost": 15,
+    "effects": [{ "type": "heal", "pctMaxHp": 0.3 }]
+  },
+
+  "firebolt": {
+    "id": "firebolt", "name": "Огненная стрела", "icon": "🔥",
+    "description": "Магический урон: 160% силы заклинаний.",
+    "target": "enemy", "range": 7, "cooldownMs": 2500, "manaCost": 6,
+    "effects": [{ "type": "damage", "power": 1.6, "school": "magic" }]
+  },
+  "frost_nova": {
+    "id": "frost_nova", "name": "Кольцо льда", "icon": "❄️",
+    "description": "100% силы заклинаний вокруг героя (радиус 3), оглушение 1.5 сек.",
+    "target": "self", "radius": 3, "cooldownMs": 10000, "manaCost": 14,
+    "effects": [{ "type": "damage", "power": 1.0, "school": "magic" }, { "type": "stun", "durationMs": 1500 }]
+  },
+  "arcane_ward": {
+    "id": "arcane_ward", "name": "Тайный оберег", "icon": "🔮",
+    "description": "+40% к защите на 10 сек.",
+    "target": "self", "cooldownMs": 16000, "manaCost": 10,
+    "effects": [{ "type": "buff", "stat": "def", "pct": 0.4, "durationMs": 10000 }]
+  },
+  "meteor": {
+    "id": "meteor", "name": "Метеор", "icon": "☄️",
+    "description": "240% силы заклинаний по площади (радиус 2.5) вокруг цели.",
+    "target": "enemy", "range": 7, "radius": 2.5, "cooldownMs": 12000, "manaCost": 20,
+    "effects": [{ "type": "damage", "power": 2.4, "school": "magic" }]
+  },
+
+  "claw_swipe": {
+    "id": "claw_swipe", "name": "Удар когтями", "icon": "🐾",
+    "description": "Быстрый удар: 110% атаки.",
+    "target": "enemy", "range": "weapon", "cooldownMs": 0, "manaCost": 0,
+    "effects": [{ "type": "damage", "power": 1.1 }]
+  },
+  "goring_horns": {
+    "id": "goring_horns", "name": "Таран рогами", "icon": "🐐",
+    "description": "170% атаки и оглушение на 0.5 сек.",
+    "target": "enemy", "range": "weapon", "cooldownMs": 0, "manaCost": 5,
+    "effects": [{ "type": "damage", "power": 1.7 }, { "type": "stun", "durationMs": 500 }]
+  },
+  "wild_frenzy": {
+    "id": "wild_frenzy", "name": "Дикое неистовство", "icon": "🌀",
+    "description": "+30% к скорости атаки на 6 сек.",
+    "target": "self", "cooldownMs": 0, "manaCost": 8,
+    "effects": [{ "type": "buff", "stat": "atkSpeed", "pct": 0.3, "durationMs": 6000 }]
+  },
+  "blood_howl": {
+    "id": "blood_howl", "name": "Кровавый вой", "icon": "🌕",
+    "description": "Восстанавливает 12% здоровья.",
+    "target": "self", "cooldownMs": 0, "manaCost": 8,
+    "effects": [{ "type": "heal", "pctMaxHp": 0.12 }]
+  }
+}

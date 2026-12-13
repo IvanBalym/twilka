@@ -1,0 +1,9 @@
+{
+  "name": "twilkarpg",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+  "postCreateCommand": "npm install",
+  "forwardPorts": [2567],
+  "portsAttributes": {
+    "2567": { "label": "game", "onAutoForward": "openPreview" }
+  }
+}
