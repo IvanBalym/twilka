@@ -39,9 +39,12 @@ export interface JoinOptions {
 }
 
 // ---- клиент -> сервер ----
+/** Клиент присылает направление и свою позицию; сервер проверяет скорость/коллизии и либо принимает, либо поправляет */
 export interface InputMsg {
   dx: number;
   dz: number;
+  x: number;
+  z: number;
   seq: number;
 }
 export interface AutoAttackMsg {
@@ -91,6 +94,8 @@ export interface PlayerSnap {
   a: Anim;
   tg: string | null;
   seq: number;
+  /** счётчик принудительных телепортов (респаун/коррекция) — клиент при смене прыгает в серверную позицию */
+  fs: number;
 }
 
 export interface MobSnap {

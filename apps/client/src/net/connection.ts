@@ -31,7 +31,7 @@ let room: Room | null = null;
 let joinOpts: JoinOptions | null = null;
 let leaving = false;
 let inputTimer: number | undefined;
-let lastSent = { dx: 0, dz: 0 };
+let lastSent = { dx: 0, dz: 0, x: 0, z: 0 };
 let seq = 0;
 
 export async function connect(opts: JoinOptions) {
@@ -66,7 +66,7 @@ async function enterZone(zoneId: string, create: boolean) {
 }
 
 function bind(r: Room) {
-  lastSent = { dx: 0, dz: 0 };
+  lastSent = { dx: 0, dz: 0, x: 0, z: 0 };
   r.onMessage(MSG.INIT, (m: InitMsg) => {
     world.selfId = m.selfId;
     world.autoAttack = m.character.autoAttack;
@@ -153,12 +153,16 @@ function handleEvent(e: GameEvent) {
 function startInputLoop() {
   if (inputTimer) return;
   inputTimer = window.setInterval(() => {
-    if (!room) return;
+    if (!room || !world.self.ready) return;
     const dx = Math.round(world.input.dx * 100) / 100;
     const dz = Math.round(world.input.dz * 100) / 100;
-    if (Math.abs(dx - lastSent.dx) < 0.04 && Math.abs(dz - lastSent.dz) < 0.04) return;
-    lastSent = { dx, dz };
-    room.send(MSG.INPUT, { dx, dz, seq: ++seq });
+    const x = Math.round(world.self.x * 100) / 100;
+    const z = Math.round(world.self.z * 100) / 100;
+    const moved = Math.abs(x - lastSent.x) > 0.005 || Math.abs(z - lastSent.z) > 0.005;
+    const dirChanged = Math.abs(dx - lastSent.dx) > 0.04 || Math.abs(dz - lastSent.dz) > 0.04;
+    if (!moved && !dirChanged) return;
+    lastSent = { dx, dz, x, z };
+    room.send(MSG.INPUT, { dx, dz, x, z, seq: ++seq });
   }, 1000 / INPUT_RATE_HZ);
 }
 

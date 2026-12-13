@@ -14,6 +14,9 @@ import {
   PICKUP_RADIUS,
   RESPAWN_HP_PCT,
   DEATH_EXP_PENALTY,
+  MOVE_TOLERANCE_ABS,
+  MOVE_TOLERANCE_MULT,
+  isFree,
   SKILLS,
   STAT_KEYS,
   TARGET_RADIUS,
@@ -82,6 +85,9 @@ interface PlayerEnt {
   dx: number;
   dz: number;
   seq: number;
+  /** счётчик принудительных телепортов */
+  forceSeq: number;
+  lastMoveAt: number;
   hp: number;
   mp: number;
   derived: DerivedStats;
@@ -266,6 +272,8 @@ export class ZoneRoom extends Room {
       dx: 0,
       dz: 0,
       seq: 0,
+      forceSeq: 0,
+      lastMoveAt: Date.now(),
       hp: Math.min(hp, derived.maxHp),
       mp: Math.min(ch.mp ?? derived.maxMp, derived.maxMp),
       derived,
@@ -320,6 +328,29 @@ export class ZoneRoom extends Room {
     p.dx = dx;
     p.dz = dz;
     p.seq = Number(m.seq) || p.seq;
+
+    // Позиция от клиента: принимаем, если скорость правдоподобна и точка свободна, иначе — коррекция
+    const mx = Number(m.x);
+    const mz = Number(m.z);
+    const now = Date.now();
+    if (Number.isFinite(mx) && Number.isFinite(mz)) {
+      const elapsed = Math.min(1, (now - p.lastMoveAt) / 1000);
+      const maxDist = this.moveSpeed(p) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
+      const d = Math.hypot(mx - p.x, mz - p.z);
+      if (d <= maxDist && isFree(this.zone, mx, mz)) {
+        if (d > 0.01) p.rot = Math.atan2(mx - p.x, mz - p.z);
+        p.x = mx;
+        p.z = mz;
+      } else if (d > 0.05) {
+        p.forceSeq++;
+      }
+    }
+    p.lastMoveAt = now;
+  }
+
+  private moveSpeed(p: PlayerEnt) {
+    const overweight = p.weight > p.derived.maxWeight * OVERWEIGHT_THRESHOLD;
+    return p.derived.moveSpeed * (overweight ? OVERWEIGHT_SPEED_MULT : 1);
   }
 
   private onInteract(c: Client, m: InteractMsg) {
@@ -506,6 +537,7 @@ export class ZoneRoom extends Room {
         a: p.anim,
         tg: p.targetId,
         seq: p.seq,
+        fs: p.forceSeq,
       })),
       m: [...this.mobs.values()].map((m) => ({
         id: m.id,
@@ -561,14 +593,9 @@ export class ZoneRoom extends Room {
     p.hp = Math.min(p.derived.maxHp, p.hp + p.derived.hpRegen * dt * (inCombat ? 0.25 : 2));
     p.mp = Math.min(p.derived.maxMp, p.mp + p.derived.mpRegen * dt);
 
-    const overweight = p.weight > p.derived.maxWeight * OVERWEIGHT_THRESHOLD;
-    const speed = p.derived.moveSpeed * (overweight ? OVERWEIGHT_SPEED_MULT : 1);
+    // Движение считает клиент (см. onInput), здесь только анимация
     const moving = p.dx !== 0 || p.dz !== 0;
-
     if (moving) {
-      const np = moveWithCollision(this.zone, p.x, p.z, p.dx, p.dz, speed * dt);
-      p.x = np.x;
-      p.z = np.z;
       p.rot = Math.atan2(p.dx, p.dz);
       p.anim = "run";
     } else if (p.animUntil < now) {
@@ -580,27 +607,28 @@ export class ZoneRoom extends Room {
       return;
     }
 
-    // Автотаргет: держим текущую цель, пока она жива и рядом, иначе ближайшая
-    let target = p.targetId ? this.mobs.get(p.targetId) : undefined;
-    if (!target || target.dead || dist2(p.x, p.z, target.x, target.z) > (TARGET_RADIUS * 1.3) ** 2) {
-      target = this.nearestMob(p.x, p.z, TARGET_RADIUS) ?? undefined;
+    // Цель: в радиусе оружия — атакуем (если включён автобой), иначе только подсвечиваем ближайшего.
+    // Герой сам к монстрам не бежит.
+    const reachOf = (m: MobEnt) => p.derived.range + 0.45 * m.def.scale;
+    let inReach: MobEnt | null = null;
+    let inReachD = Infinity;
+    const cur = p.targetId ? this.mobs.get(p.targetId) : undefined;
+    for (const m of this.mobs.values()) {
+      if (m.dead) continue;
+      const d = Math.sqrt(dist2(p.x, p.z, m.x, m.z));
+      if (d <= reachOf(m) && (d < inReachD || m === cur)) {
+        inReach = m;
+        inReachD = m === cur ? -1 : d;
+      }
     }
+    const target = inReach ?? this.nearestMob(p.x, p.z, TARGET_RADIUS);
     p.targetId = target ? target.id : null;
-    if (!target || moving || !p.ch.autoAttack) return;
+    if (!inReach || moving || !p.ch.autoAttack) return;
 
-    const reach = p.derived.range + 0.45 * target.def.scale;
-    const d = Math.sqrt(dist2(p.x, p.z, target.x, target.z));
-    p.rot = Math.atan2(target.x - p.x, target.z - p.z);
-    if (d > reach) {
-      // Сближение на дистанцию оружия
-      const np = moveWithCollision(this.zone, p.x, p.z, (target.x - p.x) / d, (target.z - p.z) / d, Math.min(speed * dt, d - reach + 0.05));
-      p.x = np.x;
-      p.z = np.z;
-      p.anim = "run";
-      return;
-    }
+    const d = Math.sqrt(dist2(p.x, p.z, inReach.x, inReach.z));
+    p.rot = Math.atan2(inReach.x - p.x, inReach.z - p.z);
     if (now >= p.nextAttackAt) {
-      this.playerAct(p, target, now, d);
+      this.playerAct(p, inReach, now, d);
       const interval = p.derived.attackIntervalMs / (1 + this.buffPct(p, "atkSpeed"));
       p.nextAttackAt = now + interval;
       p.lastCombatAt = now;
@@ -916,6 +944,7 @@ export class ZoneRoom extends Room {
     const cp = this.zone.checkpoint;
     p.x = cp.x;
     p.z = cp.z;
+    p.forceSeq++;
     p.hp = Math.round(p.derived.maxHp * RESPAWN_HP_PCT);
     p.mp = Math.round(p.derived.maxMp * RESPAWN_HP_PCT);
     p.targetId = null;

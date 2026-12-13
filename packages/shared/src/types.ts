@@ -257,6 +257,23 @@ export interface Building {
   roof?: string;
 }
 
+export interface ForestPath {
+  points: [number, number][];
+  width: number;
+}
+
+export interface ForestDef {
+  /** шаг сетки посадки */
+  spacing: number;
+  /** случайный сдвиг от узла сетки, доля шага */
+  jitter: number;
+  /** сажать деревья не дальше этой дистанции от проходимой области (глубже — «массив», не рисуем) */
+  edgeDepth: number;
+  minScale: number;
+  maxScale: number;
+  paths: ForestPath[];
+}
+
 export interface CameraZone {
   x: number;
   z: number;
@@ -292,6 +309,8 @@ export interface ZoneDef {
     borderTrees?: number;
     borderKind?: "tree" | "rock";
     clearings?: Circle[];
+    /** Лес в стиле WC3: сплошные стены деревьев, в которых прорезаны тропы и поляны */
+    forest?: ForestDef;
   };
   cameraZones?: CameraZone[];
   expRules?: { softCapLevel: number; reducedMult: number };

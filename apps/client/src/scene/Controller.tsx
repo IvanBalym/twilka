@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   CAMERA_DISTANCE,
+  CAMERA_LOOK_AHEAD,
   CAMERA_PITCH_DEG,
   OVERWEIGHT_SPEED_MULT,
   OVERWEIGHT_THRESHOLD,
@@ -33,30 +34,19 @@ export function Controller({ zone }: { zone: ZoneDef }) {
     const me = world.players.get(world.selfId);
     const ch = useUi.getState().character;
 
-    // --- свой герой: предсказание движения + мягкая коррекция по серверу
+    // --- свой герой: движение считается локально (сервер валидирует и при нарушении телепортирует через fs)
     if (me && world.self.ready && ch) {
       const { dx, dz } = world.input;
       const moving = Math.hypot(dx, dz) > 0.15;
-      const err2 = dist2(world.self.x, world.self.z, me.tx, me.tz);
-      if (err2 > 2.5 * 2.5) {
-        world.self.x = me.tx;
-        world.self.z = me.tz;
-      } else if (moving) {
+      if (moving) {
         const d = ch.form.derived;
         const speed = d.moveSpeed * (ch.weight > d.maxWeight * OVERWEIGHT_THRESHOLD ? OVERWEIGHT_SPEED_MULT : 1);
         const len = Math.max(1, Math.hypot(dx, dz));
         const np = moveWithCollision(zone, world.self.x, world.self.z, dx / len, dz / len, speed * dt);
         world.self.x = np.x;
         world.self.z = np.z;
-        if (err2 > 0.8 * 0.8) {
-          world.self.x += (me.tx - world.self.x) * dt * 2;
-          world.self.z += (me.tz - world.self.z) * dt * 2;
-        }
-        me.rot = angleLerp(me.rot, Math.atan2(dx, dz), k);
+        me.rot = angleLerp(me.rot, Math.atan2(dx, dz), 1 - Math.exp(-18 * dt));
       } else {
-        const kk = 1 - Math.exp(-10 * dt);
-        world.self.x += (me.tx - world.self.x) * kk;
-        world.self.z += (me.tz - world.self.z) * kk;
         me.rot = angleLerp(me.rot, me.trot, k);
       }
       me.x = world.self.x;
@@ -106,8 +96,8 @@ export function Controller({ zone }: { zone: ZoneDef }) {
     cam.x += (fx - cam.x) * (1 - Math.exp(-8 * dt));
     cam.z += (fz - cam.z) * (1 - Math.exp(-8 * dt));
     const p = THREE.MathUtils.degToRad(cam.pitch);
-    camera.position.set(cam.x, Math.sin(p) * cam.dist, cam.z + Math.cos(p) * cam.dist);
-    look.set(cam.x, 0.8, cam.z);
+    camera.position.set(cam.x, Math.sin(p) * cam.dist, cam.z - CAMERA_LOOK_AHEAD + Math.cos(p) * cam.dist);
+    look.set(cam.x, 0.8, cam.z - CAMERA_LOOK_AHEAD);
     camera.lookAt(look);
 
     // --- ближайший интерактив (кнопка «Взаимодействие»)

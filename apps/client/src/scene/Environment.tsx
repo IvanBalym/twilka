@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { generateProps, type Building, type Interactable, type ZoneDef, type ZoneProp } from "@twilka/shared";
+import { getSpruceGeometry } from "./models";
 
 /** Общие геометрии/материалы — переиспользуются, чтобы не плодить draw calls и память */
 const geo = {
@@ -23,7 +24,7 @@ interface InstItem {
   rot: number;
 }
 
-function Instanced({ geometry, material, items }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: InstItem[] }) {
+function Instanced({ geometry, material, items, cull = false }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: InstItem[]; cull?: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
     const mesh = ref.current;
@@ -45,7 +46,28 @@ function Instanced({ geometry, material, items }: { geometry: THREE.BufferGeomet
     mesh.computeBoundingSphere();
   }, [items]);
   if (!items.length) return null;
-  return <instancedMesh ref={ref} args={[geometry, material, items.length]} frustumCulled={false} />;
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} frustumCulled={cull} />;
+}
+
+/** Делим инстансы на чанки по сетке, чтобы камера отсекала невидимые куски леса */
+function ChunkedInstances({ geometry, material, items, chunk = 12 }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: InstItem[]; chunk?: number }) {
+  const chunks = useMemo(() => {
+    const map = new Map<string, InstItem[]>();
+    for (const it of items) {
+      const k = `${Math.floor(it.x / chunk)}:${Math.floor(it.z / chunk)}`;
+      let arr = map.get(k);
+      if (!arr) map.set(k, (arr = []));
+      arr.push(it);
+    }
+    return [...map.entries()];
+  }, [items, chunk]);
+  return (
+    <>
+      {chunks.map(([k, arr]) => (
+        <Instanced key={k} geometry={geometry} material={material} items={arr} cull />
+      ))}
+    </>
+  );
 }
 
 function Props({ zone }: { zone: ZoneDef }) {
@@ -58,14 +80,17 @@ function Props({ zone }: { zone: ZoneDef }) {
       rock: new THREE.MeshLambertMaterial({ color: dark ? "#4a4452" : "#7d7a72", flatShading: true }),
       stem: new THREE.MeshLambertMaterial({ color: "#d8d0c0" }),
       cap: new THREE.MeshLambertMaterial({ color: "#3fd6c8", emissive: "#1fa89c", emissiveIntensity: 1.2 }),
+      spruce: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     }),
     [dark],
   );
   const groups = useMemo(() => {
     const props: ZoneProp[] = generateProps(zone);
-    const g = { trunk: [] as InstItem[], crown: [] as InstItem[], pine: [] as InstItem[], rock: [] as InstItem[], stem: [] as InstItem[], cap: [] as InstItem[] };
+    const g = { spruce: [] as InstItem[], trunk: [] as InstItem[], crown: [] as InstItem[], pine: [] as InstItem[], rock: [] as InstItem[], stem: [] as InstItem[], cap: [] as InstItem[] };
     for (const p of props) {
-      if (p.kind === "tree") {
+      if (p.kind === "spruce") {
+        g.spruce.push({ x: p.x, y: 0, z: p.z, s: p.s, rot: p.rot });
+      } else if (p.kind === "tree") {
         g.trunk.push({ x: p.x, y: 0.6 * p.s, z: p.z, s: p.s, sy: 1.2 * p.s, rot: p.rot });
         g.crown.push({ x: p.x, y: 1.9 * p.s, z: p.z, s: p.s, rot: p.rot });
       } else if (p.kind === "pine") {
@@ -82,6 +107,7 @@ function Props({ zone }: { zone: ZoneDef }) {
   }, [zone]);
   return (
     <>
+      <ChunkedInstances geometry={getSpruceGeometry()} material={mats.spruce} items={groups.spruce} />
       <Instanced geometry={geo.trunk} material={mats.trunk} items={groups.trunk} />
       <Instanced geometry={geo.crown} material={mats.crown} items={groups.crown} />
       <Instanced geometry={geo.pine} material={mats.pine} items={groups.pine} />

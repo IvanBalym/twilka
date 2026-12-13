@@ -57,7 +57,7 @@ export const world = {
   telegraphs: new Map<string, Telegraph>(),
   floats: [] as FloatText[],
   /** Предсказанная позиция своего героя */
-  self: { x: 0, z: 0, ready: false },
+  self: { x: 0, z: 0, ready: false, fs: -1 },
   input: { dx: 0, dz: 0 },
   autoAttack: true,
 };
@@ -71,6 +71,7 @@ export function resetWorld(zoneId: string) {
   world.telegraphs.clear();
   world.floats = [];
   world.self.ready = false;
+  world.self.fs = -1;
   useUi.setState({ playerIds: [], mobIds: [], lootIds: [], teleIds: [], target: null, nearby: null });
 }
 
@@ -132,9 +133,12 @@ export function applySnapshot(snap: Snapshot) {
 
   const me = world.players.get(world.selfId);
   if (me) {
-    if (!world.self.ready) {
+    // Своя позиция считается на клиенте; серверную берём только при входе и принудительном телепорте
+    const forced = snap.p.find((p) => p.id === world.selfId)?.fs ?? 0;
+    if (!world.self.ready || forced !== world.self.fs) {
       world.self.x = me.tx;
       world.self.z = me.tz;
+      world.self.fs = forced;
       world.self.ready = true;
     }
     const h = st.hud;

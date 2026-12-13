@@ -6,8 +6,8 @@ export const MAX_PLAYERS_PER_ROOM = 8;
 export const BACKPACK_W = 6;
 export const BACKPACK_H = 8;
 
-/** Радиус, в котором герой выбирает/подсвечивает ближайшего врага */
-export const TARGET_RADIUS = 9;
+/** Радиус, в котором герой подсвечивает ближайшего врага (атакует только в радиусе оружия) */
+export const TARGET_RADIUS = 7;
 /** Радиус подбора лута «наступанием» */
 export const PICKUP_RADIUS = 1.1;
 export const LOOT_LIFETIME_MS = 90_000;
@@ -22,5 +22,10 @@ export const DEATH_EXP_PENALTY = 0.1;
 export const RESPAWN_HP_PCT = 0.5;
 export const OUT_OF_COMBAT_MS = 5000;
 
-export const CAMERA_DISTANCE = 15;
-export const CAMERA_PITCH_DEG = 40;
+export const CAMERA_DISTANCE = 19;
+export const CAMERA_PITCH_DEG = 52;
+/** Смещение точки взгляда вперёд (вверх по экрану): герой чуть ниже центра, видно больше впереди */
+export const CAMERA_LOOK_AHEAD = 1.5;
+/** Допуск проверки скорости движения на сервере */
+export const MOVE_TOLERANCE_MULT = 1.35;
+export const MOVE_TOLERANCE_ABS = 0.4;
