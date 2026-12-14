@@ -4,13 +4,23 @@ import fs from "fs";
 import express from "express";
 import { Server } from "colyseus";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { ZONES } from "@twilka/shared";
+import { validateContent, ZONES } from "@twilka/shared";
 import { ZoneRoom } from "./rooms/ZoneRoom";
 
 const PORT = Number(process.env.PORT || 2567);
 
+// Битый контент (опечатка в JSON) — не запускаемся: Render оставит работать прошлую версию
+const contentErrors = validateContent();
+if (contentErrors.length) {
+  console.error(`[twilka] ошибки в игровом контенте (${contentErrors.length}):\n  ${contentErrors.join("\n  ")}`);
+  process.exit(1);
+}
+
+// Последний рубеж: логируем, а не падаем всем сервером из-за одной необработанной ошибки
+process.on("uncaughtException", (e) => console.error("[twilka] uncaughtException", e));
+process.on("unhandledRejection", (e) => console.error("[twilka] unhandledRejection", e));
+
 const app = express();
-app.use(express.json());
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true, time: Date.now() });

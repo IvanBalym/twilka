@@ -6,6 +6,7 @@ import {
   type FormType,
   MSG,
   SKILLS,
+  START_ZONE_ID,
   type CharacterView,
   type EquipSlot,
   type GameEvent,
@@ -38,7 +39,7 @@ let seq = 0;
 
 export async function connect(opts: JoinOptions) {
   joinOpts = opts;
-  await enterZone("village", false);
+  await enterZone(START_ZONE_ID, false);
 }
 
 let transferring = false;
@@ -98,10 +99,12 @@ function bind(r: Room) {
     useUi.setState({ panel: m.panel, shop: m.shop || [] });
   });
   r.onMessage(MSG.TOAST, (m: ToastMsg) => pushToast(m.text, m.kind || "info"));
-  r.onLeave(() => {
+  r.onLeave((code: number) => {
     if (leaving || !live()) return;
     room = null;
-    useUi.setState({ phase: "start", error: "Соединение потеряно" });
+    // 4001 — сервер закрыл сессию: этот аккаунт вошёл в игру в другом окне или на другом устройстве
+    const error = code === 4001 ? "Вы вошли в игру в другом окне или на другом устройстве" : "Соединение потеряно";
+    useUi.setState({ phase: "start", error });
   });
   startInputLoop();
 }

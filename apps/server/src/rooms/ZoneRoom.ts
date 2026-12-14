@@ -1,8 +1,10 @@
+import type { IncomingMessage } from "http";
 import { Room, type Client } from "colyseus";
 import {
   dist2,
   getMob,
   getZone,
+  hasKey,
   ITEMS,
   LOOT,
   LOOT_LIFETIME_MS,
@@ -14,10 +16,8 @@ import {
   PICKUP_RADIUS,
   RESPAWN_HP_PCT,
   DEATH_EXP_PENALTY,
-  MOVE_TOLERANCE_ABS,
-  MOVE_TOLERANCE_MULT,
-  isFree,
   SKILLS,
+  START_ZONE_ID,
   STAT_KEYS,
   TARGET_RADIUS,
   TICK_MS,
@@ -48,6 +48,9 @@ import {
 } from "@twilka/shared";
 import { authenticate, type AuthResult } from "../auth";
 import { store } from "../store";
+import { clientIp, isBool, isInt, isObj, isStr, KeyedRateLimiter, RateLimiter } from "../guard";
+import { applyClientMove, moveBudgetCap } from "../movement";
+import { claimSession, isActiveSession, releaseSession, type SessionOwner } from "../sessions";
 import {
   activeForm,
   addItem,
@@ -92,6 +95,10 @@ interface PlayerEnt {
   /** счётчик принудительных телепортов */
   forceSeq: number;
   lastMoveAt: number;
+  /** бюджет пути для проверки движения (см. movement.ts) */
+  moveBudget: number;
+  /** ограничение частоты сообщений от этого клиента */
+  msgLimiter: RateLimiter;
   hp: number;
   mp: number;
   derived: DerivedStats;
@@ -177,9 +184,21 @@ function shuffle<T>(arr: T[]): T[] {
 
 interface AuthData {
   auth: AuthResult;
+  ch: Character;
 }
 
-export class ZoneRoom extends Room {
+/** Сообщений в секунду от одного клиента: всплеск и устойчивая частота (клиент шлёт ввод 15 раз/с) */
+const MSG_BURST = 60;
+const MSG_PER_SEC = 30;
+/** Код закрытия для вытесненной сессии (вход с другого устройства) */
+export const CLOSE_SESSION_REPLACED = 4001;
+
+/** Входы в комнаты с одного IP: всплеск 10, затем 1 в секунду (на все комнаты процесса) */
+const joinLimiter = new KeyedRateLimiter(10, 1);
+
+const EQUIP_TARGETS = ["EQUIPPED", "BACKPACK"] as const;
+
+export class ZoneRoom extends Room implements SessionOwner {
   zone!: ZoneDef;
   players = new Map<string, PlayerEnt>();
   mobs = new Map<string, MobEnt>();
@@ -203,72 +222,99 @@ export class ZoneRoom extends Room {
       for (let i = 0; i < sp.count; i++) this.spawnMob(getMob(sp.mobId), sp, null);
     }
 
-    this.onMessage(MSG.INPUT, (c, m: InputMsg) => this.onInput(c, m));
-    this.onMessage(MSG.AUTO_ATTACK, (c, m: AutoAttackMsg) => {
-      const p = this.players.get(c.sessionId);
-      if (!p) return;
-      p.ch.autoAttack = !!m?.on;
+    this.handle(MSG.INPUT, (c, p, m) => this.onInput(c, p, m as unknown as InputMsg));
+    this.handle(MSG.AUTO_ATTACK, (_c, p, m) => {
+      p.ch.autoAttack = !!(m as Partial<AutoAttackMsg>).on;
       p.dirty = true;
     });
-    this.onMessage(MSG.INTERACT, (c, m: InteractMsg) => this.onInteract(c, m));
-    this.onMessage(MSG.SET_ROTATION, (c, m: SetRotationMsg) => {
-      const p = this.players.get(c.sessionId);
-      if (!p || !m) return;
-      const res = setRotation(p.ch, m.mode, m.slots, m.waitOnCooldown);
+    this.handle(MSG.INTERACT, (c, p, m) => {
+      if (isStr(m.id)) this.onInteract(c, p, m as unknown as InteractMsg);
+    });
+    this.handle(MSG.SET_ROTATION, (c, p, m) => {
+      const msg = m as Partial<SetRotationMsg>;
+      if (!isStr(msg.mode) || !Array.isArray(msg.slots)) return;
+      const res = setRotation(p.ch, msg.mode, msg.slots, !!msg.waitOnCooldown);
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.resetRotationState(p);
       p.dirty = true;
       this.toast(c, "Ротация сохранена", "good");
     });
-    this.onMessage(MSG.INV_MOVE, (c, m: InvMoveMsg) => {
-      const p = this.players.get(c.sessionId);
-      if (!p || !m) return;
-      const res = m.to === "EQUIPPED" ? equipItem(p.ch, m.itemId, m.slot) : moveToBackpack(p.ch, m.itemId, m.x, m.y);
+    this.handle(MSG.INV_MOVE, (c, p, m) => {
+      const msg = m as Partial<InvMoveMsg>;
+      if (!isStr(msg.itemId) || !EQUIP_TARGETS.includes(msg.to as (typeof EQUIP_TARGETS)[number])) return;
+      if (msg.slot != null && !isStr(msg.slot, 16)) return;
+      if ((msg.x != null && !isInt(msg.x)) || (msg.y != null && !isInt(msg.y))) return;
+      const res = msg.to === "EQUIPPED" ? equipItem(p.ch, msg.itemId, msg.slot) : moveToBackpack(p.ch, msg.itemId, msg.x, msg.y);
       if (!res.ok) this.toast(c, res.reason, "warn");
       this.refreshDerived(p);
       p.dirty = true;
     });
-    this.onMessage(MSG.INV_USE, (c, m: InvUseMsg) => this.onUseItem(c, m));
-    this.onMessage(MSG.SHOP_BUY, (c, m: ShopBuyMsg) => this.onShopBuy(c, m));
-    this.onMessage(MSG.STAT_ADD, (c, m: StatAddMsg) => {
-      const p = this.players.get(c.sessionId);
-      if (!p || !m || !STAT_KEYS.includes(m.stat)) return;
+    this.handle(MSG.INV_USE, (c, p, m) => {
+      if (isStr(m.itemId)) this.onUseItem(c, p, m as unknown as InvUseMsg);
+    });
+    this.handle(MSG.SHOP_BUY, (c, p, m) => {
+      if (isStr(m.itemId)) this.onShopBuy(c, p, m as unknown as ShopBuyMsg);
+    });
+    this.handle(MSG.STAT_ADD, (_c, p, m) => {
+      const stat = (m as Partial<StatAddMsg>).stat;
+      if (!stat || !STAT_KEYS.includes(stat)) return;
       const fs = activeForm(p.ch);
       if (fs.statPoints <= 0) return;
       fs.statPoints--;
-      fs.allocated[m.stat] = (fs.allocated[m.stat] || 0) + 1;
+      fs.allocated[stat] = (fs.allocated[stat] || 0) + 1;
       this.refreshDerived(p);
       p.dirty = true;
     });
-
-    this.onMessage(MSG.FORM_SWITCH, (c, m: FormSwitchMsg) => {
-      const p = this.players.get(c.sessionId);
-      if (!p || !m) return;
+    this.handle(MSG.FORM_SWITCH, (c, p, m) => {
       const altar = this.zone.interactables.find((i) => i.type === "altar" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2);
       if (!altar) return this.toast(c, "Сменить облик можно только у Алтаря Отражений", "warn");
-      const res = switchForm(p.ch, m.form);
+      const res = switchForm(p.ch, (m as Partial<FormSwitchMsg>).form);
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.onFormChanged(p);
       this.toast(c, `Облик: ${viewOf(p.ch).form.name}`, "good");
     });
 
-    this.setSimulationInterval((dt) => this.tick(dt), TICK_MS);
-  }
-
-  onAuth(_client: Client, options: JoinOptions): AuthData | false {
-    const auth = authenticate(options || ({} as JoinOptions));
-    return auth ? { auth } : false;
-  }
-
-  onJoin(client: Client, options: JoinOptions, data: AuthData) {
-    const ch = store.getOrCreate(data.auth, options?.gender);
-    // Повторный вход тем же аккаунтом в эту комнату — убираем старую сущность
-    for (const [id, other] of this.players) {
-      if (other.ch.userId === ch.userId) {
-        this.players.delete(id);
-        other.client.leave();
+    this.setSimulationInterval((dt) => {
+      try {
+        this.tick(dt);
+      } catch (e) {
+        // ошибка в одном тике не должна ронять процесс со всеми зонами
+        console.error(`[zone ${this.zone.id}] tick error`, e);
       }
-    }
+    }, TICK_MS);
+  }
+
+  /**
+   * Регистрация обработчика сообщения: проверяет, что игрок в комнате и сообщение — объект,
+   * ограничивает частоту и ловит исключения. Один сбойный обработчик не роняет сервер.
+   */
+  private handle(type: string, fn: (c: Client, p: PlayerEnt, m: Record<string, unknown>) => void) {
+    this.onMessage(type, (c: Client, m: unknown) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !isObj(m)) return;
+      if (!p.msgLimiter.take()) return;
+      try {
+        fn(c, p, m);
+      } catch (e) {
+        console.error(`[zone ${this.zone.id}] message "${type}" from ${p.ch.userId} failed`, e);
+      }
+    });
+  }
+
+  onAuth(_client: Client, options: JoinOptions, request?: IncomingMessage): AuthData | false {
+    const ip = clientIp(request);
+    if (!joinLimiter.take(ip)) return false;
+    const auth = authenticate(isObj(options) ? options : ({} as JoinOptions));
+    if (!auth) return false;
+    const ch = store.getOrCreate(auth, options?.gender, ip);
+    if (!ch) return false;
+    // В стартовую зону можно всегда, в остальные — только по переходу через портал/вход в данж
+    if (this.zone.id !== START_ZONE_ID && ch.pendingTransfer?.zoneId !== this.zone.id) return false;
+    return { auth, ch };
+  }
+
+  onJoin(client: Client, _options: JoinOptions, data: AuthData) {
+    const ch = data.ch;
     let pos = this.zone.spawnPoints.default;
     if (ch.pendingTransfer && ch.pendingTransfer.zoneId === this.zone.id) {
       pos = this.zone.spawnPoints[ch.pendingTransfer.spawnKey] || pos;
@@ -278,6 +324,7 @@ export class ZoneRoom extends Room {
     const start = moveWithCollision(this.zone, pos.x + rand(-1, 1), pos.z + rand(-1, 1), 0, 0, 0);
     let hp = ch.hp ?? derived.maxHp;
     if (hp <= 0) hp = derived.maxHp * RESPAWN_HP_PCT;
+    const now = Date.now();
     const p: PlayerEnt = {
       id: client.sessionId,
       client,
@@ -289,7 +336,9 @@ export class ZoneRoom extends Room {
       dz: 0,
       seq: 0,
       forceSeq: 0,
-      lastMoveAt: Date.now(),
+      lastMoveAt: now,
+      moveBudget: moveBudgetCap(derived.moveSpeed),
+      msgLimiter: new RateLimiter(MSG_BURST, MSG_PER_SEC, now),
       hp: Math.min(hp, derived.maxHp),
       mp: Math.min(ch.mp ?? derived.maxMp, derived.maxMp),
       derived,
@@ -310,6 +359,8 @@ export class ZoneRoom extends Room {
       lootToastAt: new Map(),
     };
     this.resetRotationState(p);
+    // Один аккаунт — одна сущность в мире: прежняя (другая зона, вторая вкладка) убирается из симуляции
+    claimSession(ch.userId, this, client.sessionId);
     this.players.set(client.sessionId, p);
     client.send(MSG.INIT, { selfId: client.sessionId, zoneId: this.zone.id, character: viewOf(ch) });
   }
@@ -317,10 +368,28 @@ export class ZoneRoom extends Room {
   onLeave(client: Client) {
     const p = this.players.get(client.sessionId);
     if (!p) return;
-    p.ch.hp = p.hp;
-    p.ch.mp = p.mp;
+    // HP/MP сохраняем, только если эта сессия всё ещё основная (иначе перезапишем свежие данные старыми)
+    if (isActiveSession(p.ch.userId, client.sessionId)) {
+      p.ch.hp = p.hp;
+      p.ch.mp = p.mp;
+    }
+    releaseSession(p.ch.userId, client.sessionId);
+    store.touch(p.ch.userId);
     this.players.delete(client.sessionId);
     this.forgetPlayer(p.id);
+  }
+
+  /** Аккаунт вошёл в другом месте: убираем сущность сразу, соединение закрываем чуть позже */
+  detachSession(sessionId: string) {
+    const p = this.players.get(sessionId);
+    if (!p) return;
+    this.players.delete(sessionId);
+    this.forgetPlayer(p.id);
+    const client = p.client;
+    // при переходе между зонами клиент сам выйдет из старой комнаты; если нет — закрываем
+    this.clock.setTimeout(() => {
+      if (this.clients.includes(client)) client.leave(CLOSE_SESSION_REPLACED);
+    }, 5000);
   }
 
   // ---------------- Сообщения ----------------
@@ -329,9 +398,7 @@ export class ZoneRoom extends Room {
     c.send(MSG.TOAST, { text, kind } satisfies ToastMsg);
   }
 
-  private onInput(c: Client, m: InputMsg) {
-    const p = this.players.get(c.sessionId);
-    if (!p || !m) return;
+  private onInput(_c: Client, p: PlayerEnt, m: InputMsg) {
     let dx = Number(m.dx) || 0;
     let dz = Number(m.dz) || 0;
     const len = Math.hypot(dx, dz);
@@ -346,23 +413,12 @@ export class ZoneRoom extends Room {
     p.dz = dz;
     p.seq = Number(m.seq) || p.seq;
 
-    // Позиция от клиента: принимаем, если скорость правдоподобна и точка свободна, иначе — коррекция
-    const mx = Number(m.x);
-    const mz = Number(m.z);
-    const now = Date.now();
-    if (Number.isFinite(mx) && Number.isFinite(mz)) {
-      const elapsed = Math.min(1, (now - p.lastMoveAt) / 1000);
-      const maxDist = this.moveSpeed(p) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
-      const d = Math.hypot(mx - p.x, mz - p.z);
-      if (d <= maxDist && isFree(this.zone, mx, mz)) {
-        if (d > 0.01) p.rot = Math.atan2(mx - p.x, mz - p.z);
-        p.x = mx;
-        p.z = mz;
-      } else if (d > 0.05) {
-        p.forceSeq++;
-      }
-    }
-    p.lastMoveAt = now;
+    // Позиция от клиента: принимаем в пределах бюджета пути и без прохода сквозь препятствия, иначе — коррекция
+    const px = p.x;
+    const pz = p.z;
+    const res = applyClientMove(this.zone, p, m.x, m.z, this.moveSpeed(p), Date.now());
+    if (res === "accepted") p.rot = Math.atan2(p.x - px, p.z - pz);
+    else if (res === "rejected") p.forceSeq++;
   }
 
   private moveSpeed(p: PlayerEnt) {
@@ -370,9 +426,7 @@ export class ZoneRoom extends Room {
     return p.derived.moveSpeed * (overweight ? OVERWEIGHT_SPEED_MULT : 1);
   }
 
-  private onInteract(c: Client, m: InteractMsg) {
-    const p = this.players.get(c.sessionId);
-    if (!p || !m) return;
+  private onInteract(c: Client, p: PlayerEnt, m: InteractMsg) {
     const it = this.zone.interactables.find((i) => i.id === m.id);
     if (!it) return;
     if (dist2(p.x, p.z, it.x, it.z) > (it.radius + 1) ** 2) return this.toast(c, "Слишком далеко", "warn");
@@ -406,12 +460,11 @@ export class ZoneRoom extends Room {
     }
   }
 
-  private onUseItem(c: Client, m: InvUseMsg) {
-    const p = this.players.get(c.sessionId);
-    if (!p || !m || p.hp <= 0) return;
+  private onUseItem(c: Client, p: PlayerEnt, m: InvUseMsg) {
+    if (p.hp <= 0) return;
     const inst = formItems(p.ch).find((i) => i.id === m.itemId);
     if (!inst) return;
-    const def = ITEMS[inst.itemId];
+    const def = hasKey(ITEMS, inst.itemId) ? ITEMS[inst.itemId] : undefined;
     if (!def?.use) return this.toast(c, "Этот предмет нельзя использовать", "warn");
     if (def.use.transform) {
       // Поглощение сущности: предмет исчезает, форма открывается и сразу принимается
@@ -436,14 +489,12 @@ export class ZoneRoom extends Room {
     p.dirty = true;
   }
 
-  private onShopBuy(c: Client, m: ShopBuyMsg) {
-    const p = this.players.get(c.sessionId);
-    if (!p || !m) return;
+  private onShopBuy(c: Client, p: PlayerEnt, m: ShopBuyMsg) {
     const merchant = this.zone.interactables.find(
       (i) => i.type === "merchant" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2,
     );
     if (!merchant || !merchant.shop?.includes(m.itemId)) return this.toast(c, "Торговец далеко", "warn");
-    const def = ITEMS[m.itemId];
+    const def = hasKey(ITEMS, m.itemId) ? ITEMS[m.itemId] : undefined;
     const price = def?.price ?? 0;
     if (!def || price <= 0) return;
     if (p.ch.gold < price) return this.toast(c, "Не хватает золота", "warn");

@@ -15,6 +15,7 @@
     "serve": "npm run build && npm start",
     "dev:server": "npm run dev -w @twilka/server",
     "dev:client": "npm run dev -w @twilka/client",
+    "test": "npm run test -w @twilka/server",
     "typecheck": "npm run typecheck -w @twilka/shared && npm run typecheck -w @twilka/server && npm run typecheck -w @twilka/client"
   }
 }

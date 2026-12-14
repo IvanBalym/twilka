@@ -29,3 +29,6 @@ export const CAMERA_LOOK_AHEAD = 1.5;
 /** Допуск проверки скорости движения на сервере */
 export const MOVE_TOLERANCE_MULT = 1.35;
 export const MOVE_TOLERANCE_ABS = 0.4;
+
+/** Зона, с которой начинается каждый вход в игру. В остальные зоны пускают только через портал */
+export const START_ZONE_ID = "village";

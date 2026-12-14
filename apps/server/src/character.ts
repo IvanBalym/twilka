@@ -5,7 +5,9 @@ import {
   computeDerived,
   expToNext,
   findFreeSpot,
+  FORMS,
   getForm,
+  hasKey,
   ITEMS,
   SKILLS,
   totalWeight,
@@ -88,7 +90,8 @@ export function createCharacter(userId: string, name: string, gender: Gender): C
 
 /** Открыть форму (если ещё нет) и сразу принять её. Стартовые предметы формы надеваются. */
 export function unlockForm(ch: Character, type: FormType): { isNew: boolean } {
-  const isNew = !ch.forms[type];
+  if (!hasKey(FORMS, type)) throw new Error(`Unknown form: ${String(type)}`);
+  const isNew = !hasKey(ch.forms, type) || !ch.forms[type];
   if (isNew) ch.forms[type] = newFormState(type);
   ch.activeForm = type;
   if (isNew) {
@@ -101,8 +104,9 @@ export function unlockForm(ch: Character, type: FormType): { isNew: boolean } {
   return { isNew };
 }
 
-export function switchForm(ch: Character, type: FormType): InvResult {
-  if (!ch.forms[type]) return { ok: false, reason: "Форма ещё не открыта" };
+export function switchForm(ch: Character, type: unknown): InvResult {
+  // type приходит от клиента: только собственные ключи, иначе "constructor" и т.п. проходят проверку
+  if (!hasKey(FORMS, type) || !hasKey(ch.forms, type) || !ch.forms[type]) return { ok: false, reason: "Форма ещё не открыта" };
   ch.activeForm = type;
   return { ok: true };
 }
