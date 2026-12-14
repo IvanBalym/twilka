@@ -29,6 +29,7 @@ enum FormType {
   GUARDIAN
   ADEPT
   SATYR_FORM
+  SKELETON_FORM
 }
 
 enum FormBranch {
