@@ -167,7 +167,7 @@ export function InventoryPanel() {
               </button>
             )}
             {selDef.use && (
-              <button onClick={() => net.use(selected.id)}>Использовать</button>
+              <button onClick={() => net.use(selected.id)}>{selDef.use.transform ? "Поглотить" : "Использовать"}</button>
             )}
             <button className="ghost" onClick={() => setSel(null)}>
               Отмена
@@ -331,6 +331,32 @@ export function ShopPanel() {
   );
 }
 
+export function AltarPanel() {
+  const ch = useUi((s) => s.character);
+  if (!ch) return null;
+  return (
+    <Sheet title="Алтарь Отражений">
+      <div className="hint">Сосуд хранит отпечатки всех поглощённых сущностей. У каждой формы свой уровень, умения и снаряжение.</div>
+      <div className="shop">
+        {ch.forms.map((f) => (
+          <div key={f.type} className="shop-row">
+            <div>
+              <div>{f.name}</div>
+              <div className="skill-desc">Уровень {f.level}</div>
+            </div>
+            {f.type === ch.form.type ? (
+              <span className="accent">Текущая</span>
+            ) : (
+              <button onClick={() => net.switchForm(f.type)}>Принять облик</button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="hint">Скоро: выбор профессии на 10 уровне, пассивки и очистка колоды.</div>
+    </Sheet>
+  );
+}
+
 export function StubPanel({ kind }: { kind: "stash" | "altar" }) {
   return (
     <Sheet title={kind === "stash" ? "Общий сундук" : "Алтарь Отражений"}>
@@ -352,8 +378,9 @@ export function Panels() {
       return <RotationPanel />;
     case "shop":
       return <ShopPanel />;
-    case "stash":
     case "altar":
+      return <AltarPanel />;
+    case "stash":
       return <StubPanel kind={panel} />;
     default:
       return null;

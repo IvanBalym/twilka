@@ -19,7 +19,16 @@ app.get("/health", (_req, res) => {
 // Отдаём собранный клиент (apps/client/dist) с того же домена — один сервис на хостинге
 const clientDist = path.resolve(__dirname, "../../client/dist");
 if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist, { maxAge: "1h", index: false }));
+  app.use(
+    express.static(clientDist, {
+      index: false,
+      setHeaders: (res: http.ServerResponse, filePath: string) => {
+        // модели и хешированные бандлы кэшируем надолго, index.html — нет
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) res.setHeader("Cache-Control", "public, max-age=604800");
+        else res.setHeader("Cache-Control", "no-cache");
+      },
+    }),
+  );
   app.get("*", (req, res, next) => {
     if (req.path.startsWith("/matchmake")) return next();
     res.sendFile(path.join(clientDist, "index.html"));

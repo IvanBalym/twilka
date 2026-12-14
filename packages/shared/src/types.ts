@@ -4,7 +4,7 @@ export type Stats3 = Record<StatKey, number>;
 export const STAT_KEYS: StatKey[] = ["str", "agi", "int"];
 
 export type Gender = "MALE" | "FEMALE";
-export type FormType = "HUMAN_BASE" | "GUARDIAN" | "ADEPT" | "SATYR_FORM";
+export type FormType = "HUMAN_BASE" | "GUARDIAN" | "ADEPT" | "SATYR_FORM" | "SKELETON_FORM";
 /** Ветка развития: HUMAN — основной персонаж и его профессии, ENTITY — сущности (сатир и т.д.) */
 export type FormBranch = "HUMAN" | "ENTITY";
 export type RotationMode = "SEQUENCE" | "DECK";
@@ -78,7 +78,7 @@ export interface ItemDef {
   stackSize?: number;
   stats?: ItemStats;
   weapon?: { range: number; interval: number; school?: "phys" | "magic" };
-  use?: { heal?: number; mana?: number };
+  use?: { heal?: number; mana?: number; /** поглощение: открывает и сразу принимает форму */ transform?: FormType };
   price?: number;
   /** null/undefined — доступно всем формам */
   allowedForms?: FormType[] | null;
@@ -141,7 +141,11 @@ export interface FormDef {
   skills: string[];
   /** Сиквенс по умолчанию или стартовая колода */
   defaultRotation: string[];
+  /** Стартовые предметы, которые надеваются при открытии формы */
+  starterItems?: string[];
+  /** id 3D-модели; для HUMAN-ветки можно задать по полу */
   model: string;
+  modelFemale?: string;
   color: string;
 }
 
@@ -172,7 +176,15 @@ export type MobAbility =
 export interface MobDef {
   id: string;
   name: string;
+  /** id 3D-модели (apps/client/public/assets/models/characters/<model>.glb) */
   model: string;
+  /** проп в правой/левой руке (props.glb) */
+  weapon?: string;
+  offhand?: string;
+  /** оттенок модели, например для босса */
+  tint?: string;
+  /** дальний бой: визуальный снаряд */
+  ranged?: boolean;
   color: string;
   scale: number;
   baseLevel: number;

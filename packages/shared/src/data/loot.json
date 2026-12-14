@@ -1,33 +1,101 @@
 {
-  "satyr_common": {
-    "gold": [1, 4], "goldChance": 0.7,
+  "skeleton_common": {
+    "gold": [
+      1,
+      4
+    ],
+    "goldChance": 0.7,
     "drops": [
-      { "item": "satyr_horn", "chance": 0.3 },
-      { "item": "satyr_fur", "chance": 0.2 },
-      { "item": "health_potion", "chance": 0.1 },
-      { "item": "leather_cap", "chance": 0.03 },
-      { "item": "leather_boots", "chance": 0.03 },
-      { "item": "bone_ring", "chance": 0.01 }
+      {
+        "item": "bone_fragment",
+        "chance": 0.3
+      },
+      {
+        "item": "grave_dust",
+        "chance": 0.2
+      },
+      {
+        "item": "health_potion",
+        "chance": 0.1
+      },
+      {
+        "item": "leather_cap",
+        "chance": 0.03
+      },
+      {
+        "item": "leather_boots",
+        "chance": 0.03
+      },
+      {
+        "item": "bone_ring",
+        "chance": 0.01
+      }
     ]
   },
-  "satyr_elite": {
-    "gold": [5, 12], "goldChance": 1,
+  "skeleton_elite": {
+    "gold": [
+      5,
+      12
+    ],
+    "goldChance": 1,
     "drops": [
-      { "item": "satyr_horn", "chance": 0.5, "qty": [1, 2] },
-      { "item": "health_potion", "chance": 0.25 },
-      { "item": "mana_potion", "chance": 0.15 },
-      { "item": "leather_armor", "chance": 0.06 },
-      { "item": "leather_pauldrons", "chance": 0.06 },
-      { "item": "satyr_totem", "chance": 0.03 }
+      {
+        "item": "bone_fragment",
+        "chance": 0.5,
+        "qty": [
+          1,
+          2
+        ]
+      },
+      {
+        "item": "health_potion",
+        "chance": 0.25
+      },
+      {
+        "item": "mana_potion",
+        "chance": 0.15
+      },
+      {
+        "item": "leather_armor",
+        "chance": 0.06
+      },
+      {
+        "item": "leather_pauldrons",
+        "chance": 0.06
+      },
+      {
+        "item": "satyr_totem",
+        "chance": 0.03
+      }
     ]
   },
-  "satyr_boss": {
-    "gold": [60, 100], "goldChance": 1,
+  "skeleton_boss": {
+    "gold": [
+      60,
+      100
+    ],
+    "goldChance": 1,
     "drops": [
-      { "item": "satyr_head", "chance": 1 },
-      { "item": "goat_cleaver", "chance": 0.35 },
-      { "item": "satyr_totem", "chance": 0.25 },
-      { "item": "health_potion", "chance": 1, "qty": [2, 3] }
+      {
+        "item": "skeleton_essence",
+        "chance": 1
+      },
+      {
+        "item": "goat_cleaver",
+        "chance": 0.35
+      },
+      {
+        "item": "satyr_totem",
+        "chance": 0.25
+      },
+      {
+        "item": "health_potion",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ]
+      }
     ]
   }
 }

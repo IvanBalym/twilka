@@ -1,0 +1,131 @@
+import * as THREE from "three";
+import { useGLTF } from "@react-three/drei";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { FORMS, MOBS, ZONES, generateProps, getObstacles, type FormType, type Gender } from "@twilka/shared";
+
+/**
+ * Модели лежат в apps/client/public/assets/models (собираются tools/assets/build_assets.py из паков KayKit).
+ * VITE_ASSETS_URL позволяет отдавать их с CDN/отдельного репозитория без пересборки клиента.
+ */
+export const ASSETS_URL = ((import.meta.env.VITE_ASSETS_URL as string | undefined) || "/assets/models").replace(/\/$/, "");
+const VERSION = "v2";
+
+export const urls = {
+  character: (id: string) => `${ASSETS_URL}/characters/${id}.glb?${VERSION}`,
+  anims: `${ASSETS_URL}/anims/rig_medium.glb?${VERSION}`,
+  props: `${ASSETS_URL}/props/props.glb?${VERSION}`,
+};
+
+export const CHARACTER_SCALE = 0.85;
+
+export function playerModelId(form: FormType, gender: Gender): string {
+  const f = FORMS[form];
+  if (!f) return "Ranger";
+  return gender === "FEMALE" && f.modelFemale ? f.modelFemale : f.model;
+}
+
+/** Все модели, которые могут понадобиться — грузим заранее, пока игрок на стартовом экране */
+export function preloadAssets() {
+  const ids = new Set<string>();
+  for (const f of Object.values(FORMS)) {
+    ids.add(f.model);
+    if (f.modelFemale) ids.add(f.modelFemale);
+  }
+  for (const m of Object.values(MOBS)) ids.add(m.model);
+  for (const id of ids) useGLTF.preload(urls.character(id));
+  useGLTF.preload(urls.anims);
+  useGLTF.preload(urls.props);
+}
+
+/** Декор и коллизии всех зон считаем в простое, чтобы переход через портал не ждал генерации */
+export function warmupZones() {
+  const zones = Object.values(ZONES);
+  const step = () => {
+    const z = zones.shift();
+    if (!z) return;
+    generateProps(z);
+    getObstacles(z);
+    schedule(step);
+  };
+  const schedule = (fn: () => void) =>
+    "requestIdleCallback" in window
+      ? (window as unknown as { requestIdleCallback: (f: () => void) => void }).requestIdleCallback(fn)
+      : setTimeout(fn, 50);
+  schedule(step);
+}
+
+const prepared = new WeakMap<THREE.Object3D, THREE.Object3D>();
+
+/**
+ * Подготовка модели один раз на файл:
+ *  - Standard → Lambert (дешевле на мобильных)
+ *  - куски скинned-меша с одним материалом склеиваем в один (меньше draw calls)
+ */
+export function prepareCharacter(scene: THREE.Object3D): THREE.Object3D {
+  const done = prepared.get(scene);
+  if (done) return done;
+
+  const lambertCache = new Map<string, THREE.Material>();
+  const toLambert = (m: THREE.Material) => {
+    const src = m as THREE.MeshStandardMaterial;
+    let out = lambertCache.get(src.uuid);
+    if (!out) {
+      out = new THREE.MeshLambertMaterial({
+        map: src.map ?? null,
+        color: src.color?.clone() ?? new THREE.Color(0xffffff),
+        emissive: src.emissive?.clone() ?? new THREE.Color(0),
+        emissiveMap: src.emissiveMap ?? null,
+        emissiveIntensity: src.emissiveIntensity ?? 1,
+        transparent: src.transparent,
+        alphaTest: src.alphaTest,
+        side: src.side,
+      });
+      out.name = src.name;
+      lambertCache.set(src.uuid, out);
+    }
+    return out;
+  };
+
+  const skinned: THREE.SkinnedMesh[] = [];
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(toLambert) : toLambert(mesh.material);
+    mesh.frustumCulled = false;
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
+  });
+
+  // Склейка: только если все куски на одном скелете, с одинаковой bindMatrix и без своих трансформов
+  const groups = new Map<THREE.Material, THREE.SkinnedMesh[]>();
+  for (const sm of skinned) {
+    if (Array.isArray(sm.material)) continue;
+    const arr = groups.get(sm.material) || [];
+    arr.push(sm);
+    groups.set(sm.material, arr);
+  }
+  for (const [material, parts] of groups) {
+    if (parts.length < 2) continue;
+    const first = parts[0];
+    const same = parts.every(
+      (p) =>
+        p.skeleton === first.skeleton &&
+        p.parent === first.parent &&
+        p.bindMatrix.equals(first.bindMatrix) &&
+        p.matrix.equals(first.matrix),
+    );
+    if (!same) continue;
+    const merged = mergeGeometries(parts.map((p) => p.geometry));
+    if (!merged) continue;
+    const mesh = new THREE.SkinnedMesh(merged, material);
+    mesh.name = `${first.name}_merged`;
+    mesh.position.copy(first.position);
+    mesh.quaternion.copy(first.quaternion);
+    mesh.scale.copy(first.scale);
+    mesh.frustumCulled = false;
+    first.parent!.add(mesh);
+    mesh.bind(first.skeleton, first.bindMatrix);
+    for (const p of parts) p.removeFromParent();
+  }
+  prepared.set(scene, scene);
+  return scene;
+}

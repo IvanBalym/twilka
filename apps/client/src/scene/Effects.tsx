@@ -138,6 +138,33 @@ function OverlayText() {
   return null;
 }
 
+/** Снаряды дальнего боя: пул из 16 светящихся сфер */
+function Bolts() {
+  const meshes = useRef<(THREE.Mesh | null)[]>([]);
+  const geo = useMemo(() => new THREE.SphereGeometry(0.14, 8, 6), []);
+  const mats = useMemo(() => Array.from({ length: 16 }, () => new THREE.MeshBasicMaterial({ color: "#fff" })), []);
+  useFrame(() => {
+    const now = performance.now();
+    world.bolts = world.bolts.filter((b) => now - b.born < 260);
+    meshes.current.forEach((m, i) => {
+      if (!m) return;
+      const b = world.bolts[i];
+      m.visible = !!b;
+      if (!b) return;
+      const t = (now - b.born) / 260;
+      m.position.set(b.fx + (b.tx - b.fx) * t, 1.3 + Math.sin(t * Math.PI) * 0.4, b.fz + (b.tz - b.fz) * t);
+      mats[i].color.set(b.color);
+    });
+  });
+  return (
+    <>
+      {mats.map((mat, i) => (
+        <mesh key={i} ref={(m) => (meshes.current[i] = m)} geometry={geo} material={mat} visible={false} />
+      ))}
+    </>
+  );
+}
+
 export function Effects() {
   const lootIds = useUi((s) => s.lootIds);
   const teleIds = useUi((s) => s.teleIds);
@@ -149,6 +176,7 @@ export function Effects() {
       {teleIds.map((id) => (
         <TelegraphView key={id} id={id} />
       ))}
+      <Bolts />
       <OverlayText />
     </>
   );

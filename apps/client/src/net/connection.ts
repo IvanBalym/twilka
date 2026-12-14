@@ -2,6 +2,8 @@ import { Client, type Room } from "colyseus.js";
 import {
   INPUT_RATE_HZ,
   ITEMS,
+  MOBS,
+  type FormType,
   MSG,
   SKILLS,
   type CharacterView,
@@ -18,7 +20,7 @@ import {
 } from "@twilka/shared";
 import { platform } from "../platform/PlatformService";
 import { pushToast, useUi } from "../state/ui";
-import { addFloat, applySnapshot, entityPos, resetWorld, world } from "../state/world";
+import { addBolt, addFloat, applySnapshot, entityPos, resetWorld, world } from "../state/world";
 
 function serverUrl() {
   const env = import.meta.env.VITE_SERVER_URL as string | undefined;
@@ -39,54 +41,65 @@ export async function connect(opts: JoinOptions) {
   await enterZone("village", false);
 }
 
+let transferring = false;
+
+/**
+ * Переход между зонами: сначала входим в новую комнату (старая ещё жива и рисуется),
+ * потом сразу переключаем мир и тихо выходим из старой. Canvas и модели не пересоздаются.
+ */
 async function enterZone(zoneId: string, create: boolean) {
-  if (!joinOpts) return;
+  if (!joinOpts || transferring) return;
+  transferring = true;
   useUi.setState({ phase: "connecting", panel: null, error: null });
-  if (room) {
-    leaving = true;
-    const old = room;
-    room = null;
-    try {
-      await old.leave(true);
-    } catch {
-      /* ignore */
-    }
-    leaving = false;
-  }
-  resetWorld(zoneId);
+  const old = room;
   try {
     const r = create ? await client.create(zoneId, joinOpts) : await client.joinOrCreate(zoneId, joinOpts);
-    bind(r);
     room = r;
+    resetWorld(zoneId);
+    bind(r);
     useUi.setState({ zoneId });
   } catch (e) {
     console.error(e);
-    useUi.setState({ phase: "start", error: "Не удалось подключиться к серверу. Попробуйте ещё раз." });
+    if (!old) useUi.setState({ phase: "start", error: "Не удалось подключиться к серверу. Попробуйте ещё раз." });
+    else {
+      useUi.setState({ phase: "game" });
+      pushToast("Не удалось перейти, попробуйте ещё раз", "warn");
+    }
+  } finally {
+    transferring = false;
+  }
+  if (old && old !== room) {
+    leaving = true;
+    old.leave(true).catch(() => undefined).finally(() => (leaving = false));
   }
 }
 
 function bind(r: Room) {
   lastSent = { dx: 0, dz: 0, x: 0, z: 0 };
+  // сообщения от старой комнаты во время перехода игнорируем
+  const live = () => room === r;
   r.onMessage(MSG.INIT, (m: InitMsg) => {
+    if (!live()) return;
     world.selfId = m.selfId;
     world.autoAttack = m.character.autoAttack;
     useUi.setState({ phase: "game", character: m.character, zoneId: m.zoneId });
   });
-  r.onMessage(MSG.SNAPSHOT, (s: Snapshot) => applySnapshot(s));
-  r.onMessage(MSG.EVENTS, (evs: GameEvent[]) => evs.forEach(handleEvent));
+  r.onMessage(MSG.SNAPSHOT, (s: Snapshot) => live() && applySnapshot(s));
+  r.onMessage(MSG.EVENTS, (evs: GameEvent[]) => live() && evs.forEach(handleEvent));
   r.onMessage(MSG.CHARACTER, (c: CharacterView) => {
+    if (!live()) return;
     world.autoAttack = c.autoAttack;
     useUi.setState({ character: c });
   });
   r.onMessage(MSG.TRANSFER, (m: TransferMsg) => {
-    void enterZone(m.zoneId, m.create);
+    if (live()) void enterZone(m.zoneId, m.create);
   });
   r.onMessage(MSG.UI_OPEN, (m: UiOpenMsg) => {
     useUi.setState({ panel: m.panel, shop: m.shop || [] });
   });
   r.onMessage(MSG.TOAST, (m: ToastMsg) => pushToast(m.text, m.kind || "info"));
   r.onLeave(() => {
-    if (leaving) return;
+    if (leaving || !live()) return;
     room = null;
     useUi.setState({ phase: "start", error: "Соединение потеряно" });
   });
@@ -99,6 +112,9 @@ function handleEvent(e: GameEvent) {
     case "hit": {
       const pos = entityPos(e.t);
       if (!pos) break;
+      const src = world.mobs.get(e.s) || world.players.get(e.s);
+      const ranged = src && (src.kind === "mob" ? MOBS[src.key]?.ranged : src.w.includes("staff"));
+      if (src && ranged && e.k !== "dot") addBolt(src.x, src.z, pos.x, pos.z, src.kind === "mob" ? "#9a7cff" : "#ffb347");
       const target = world.players.get(e.t) || world.mobs.get(e.t);
       if (target) target.hitAt = performance.now();
       const toMe = e.t === me;
@@ -192,5 +208,8 @@ export const net = {
   },
   addStat(stat: StatKey) {
     room?.send(MSG.STAT_ADD, { stat });
+  },
+  switchForm(form: FormType) {
+    room?.send(MSG.FORM_SWITCH, { form });
   },
 };

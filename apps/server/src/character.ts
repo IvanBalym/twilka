@@ -86,6 +86,40 @@ export function createCharacter(userId: string, name: string, gender: Gender): C
   return ch;
 }
 
+/** Открыть форму (если ещё нет) и сразу принять её. Стартовые предметы формы надеваются. */
+export function unlockForm(ch: Character, type: FormType): { isNew: boolean } {
+  const isNew = !ch.forms[type];
+  if (isNew) ch.forms[type] = newFormState(type);
+  ch.activeForm = type;
+  if (isNew) {
+    for (const itemId of getForm(type).starterItems || []) {
+      addItem(ch, itemId, 1, true);
+      const inst = formItems(ch).find((i) => i.itemId === itemId && i.storage === "BACKPACK");
+      if (inst) equipItem(ch, inst.id);
+    }
+  }
+  return { isNew };
+}
+
+export function switchForm(ch: Character, type: FormType): InvResult {
+  if (!ch.forms[type]) return { ok: false, reason: "Форма ещё не открыта" };
+  ch.activeForm = type;
+  return { ok: true };
+}
+
+/** id пропов в руках для отображения у других игроков */
+export function heldModels(ch: Character): { w: string; o: string } {
+  let w = "";
+  let o = "";
+  for (const it of formItems(ch)) {
+    if (it.storage !== "EQUIPPED") continue;
+    const m = ITEMS[it.itemId]?.model || "";
+    if (it.slot === "WEAPON") w = m;
+    if (it.slot === "OFFHAND") o = m;
+  }
+  return { w, o };
+}
+
 export function activeForm(ch: Character): FormState {
   return ch.forms[ch.activeForm]!;
 }
@@ -274,6 +308,7 @@ export function viewOf(ch: Character): CharacterView {
     name: ch.name,
     gender: ch.gender,
     gold: ch.gold,
+    forms: (Object.values(ch.forms) as FormState[]).map((f) => ({ type: f.type, name: getForm(f.type).name, level: f.level })),
     form: {
       type: fs.type,
       name: def.name,

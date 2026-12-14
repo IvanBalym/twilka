@@ -29,6 +29,7 @@ import {
   type Anim,
   type AutoAttackMsg,
   type DerivedStats,
+  type FormSwitchMsg,
   type GameEvent,
   type InteractMsg,
   type InputMsg,
@@ -54,7 +55,10 @@ import {
   equipItem,
   formItems,
   grantExp,
+  heldModels,
   moveToBackpack,
+  switchForm,
+  unlockForm,
   removeItem,
   setRotation,
   viewOf,
@@ -92,6 +96,7 @@ interface PlayerEnt {
   mp: number;
   derived: DerivedStats;
   weight: number;
+  held: { w: string; o: string };
   targetId: string | null;
   nextAttackAt: number;
   cooldowns: Map<string, number>;
@@ -236,6 +241,17 @@ export class ZoneRoom extends Room {
       p.dirty = true;
     });
 
+    this.onMessage(MSG.FORM_SWITCH, (c, m: FormSwitchMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      const altar = this.zone.interactables.find((i) => i.type === "altar" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2);
+      if (!altar) return this.toast(c, "Сменить облик можно только у Алтаря Отражений", "warn");
+      const res = switchForm(p.ch, m.form);
+      if (!res.ok) return this.toast(c, res.reason, "warn");
+      this.onFormChanged(p);
+      this.toast(c, `Облик: ${viewOf(p.ch).form.name}`, "good");
+    });
+
     this.setSimulationInterval((dt) => this.tick(dt), TICK_MS);
   }
 
@@ -278,6 +294,7 @@ export class ZoneRoom extends Room {
       mp: Math.min(ch.mp ?? derived.maxMp, derived.maxMp),
       derived,
       weight: weightOf(ch),
+      held: heldModels(ch),
       targetId: null,
       nextAttackAt: 0,
       cooldowns: new Map(),
@@ -396,6 +413,15 @@ export class ZoneRoom extends Room {
     if (!inst) return;
     const def = ITEMS[inst.itemId];
     if (!def?.use) return this.toast(c, "Этот предмет нельзя использовать", "warn");
+    if (def.use.transform) {
+      // Поглощение сущности: предмет исчезает, форма открывается и сразу принимается
+      inst.qty -= 1;
+      if (inst.qty <= 0) removeItem(p.ch, inst.id);
+      const { isNew } = unlockForm(p.ch, def.use.transform);
+      this.onFormChanged(p);
+      this.toast(c, isNew ? `Сосуд поглотил сущность: вы — ${viewOf(p.ch).form.name}! Вернуть облик можно у Алтаря Отражений` : `Облик: ${viewOf(p.ch).form.name}`, "good");
+      return;
+    }
     const now = Date.now();
     if (now - p.lastPotionAt < 1000) return;
     p.lastPotionAt = now;
@@ -431,6 +457,16 @@ export class ZoneRoom extends Room {
 
   // ---------------- Вспомогательное ----------------
 
+  private onFormChanged(p: PlayerEnt) {
+    this.refreshDerived(p);
+    p.hp = p.derived.maxHp;
+    p.mp = p.derived.maxMp;
+    p.buffs = [];
+    p.cooldowns.clear();
+    this.resetRotationState(p);
+    p.dirty = true;
+  }
+
   private resetRotationState(p: PlayerEnt) {
     const fs = activeForm(p.ch);
     p.seqIndex = 0;
@@ -441,6 +477,7 @@ export class ZoneRoom extends Room {
   private refreshDerived(p: PlayerEnt) {
     p.derived = derivedOf(p.ch);
     p.weight = weightOf(p.ch);
+    p.held = heldModels(p.ch);
     p.hp = Math.min(p.hp, p.derived.maxHp);
     p.mp = Math.min(p.mp, p.derived.maxMp);
   }
@@ -538,6 +575,8 @@ export class ZoneRoom extends Room {
         tg: p.targetId,
         seq: p.seq,
         fs: p.forceSeq,
+        w: p.held.w,
+        o: p.held.o,
       })),
       m: [...this.mobs.values()].map((m) => ({
         id: m.id,

@@ -76,8 +76,8 @@
       {
         "id": "v_gate",
         "type": "portal",
-        "name": "Врата в Лес Сатиров",
-        "action": "Войти в Лес",
+        "name": "Врата в Проклятый лес",
+        "action": "Войти в лес",
         "x": 0,
         "z": -17,
         "radius": 2.6,
@@ -164,7 +164,7 @@
   },
   "forest": {
     "id": "forest",
-    "name": "Окраина Леса Сатиров",
+    "name": "Окраина Проклятого леса",
     "safe": false,
     "width": 70,
     "depth": 70,
@@ -216,8 +216,8 @@
       {
         "id": "f_cave",
         "type": "dungeon_entrance",
-        "name": "Пещера Сатиров",
-        "action": "Войти в пещеру",
+        "name": "Склеп",
+        "action": "Войти в склеп",
         "x": 0,
         "z": -31,
         "radius": 3,
@@ -227,7 +227,7 @@
     ],
     "mobSpawns": [
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": -2,
         "z": 21,
         "count": 1,
@@ -239,7 +239,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": 6,
         "z": 15,
         "count": 1,
@@ -251,7 +251,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": -6,
         "z": 12,
         "count": 1,
@@ -263,7 +263,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": 10,
         "z": 10,
         "count": 1,
@@ -275,7 +275,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": -9,
         "z": 6,
         "count": 1,
@@ -287,7 +287,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": -14,
         "z": 3,
         "count": 1,
@@ -299,7 +299,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_mage",
         "x": 13,
         "z": 4,
         "count": 1,
@@ -311,7 +311,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": 12,
         "z": -3,
         "count": 1,
@@ -323,7 +323,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_mage",
         "x": -5,
         "z": -1,
         "count": 1,
@@ -335,7 +335,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": -17,
         "z": -5,
         "count": 1,
@@ -347,7 +347,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_mage",
         "x": 8,
         "z": -8,
         "count": 1,
@@ -359,7 +359,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": 2,
         "z": -12,
         "count": 1,
@@ -371,7 +371,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": -17,
         "z": -11,
         "count": 1,
@@ -383,7 +383,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_mage",
         "x": -10,
         "z": -16,
         "count": 1,
@@ -395,7 +395,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": 3,
         "z": -17,
         "count": 1,
@@ -407,7 +407,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_mage",
         "x": -2,
         "z": -23,
         "count": 1,
@@ -419,7 +419,7 @@
         "respawnMs": 25000
       },
       {
-        "mobId": "satyr_scout",
+        "mobId": "skeleton_minion",
         "x": 3,
         "z": -25,
         "count": 1,
@@ -587,7 +587,7 @@
   },
   "dungeon": {
     "id": "dungeon",
-    "name": "Пещера Сатиров",
+    "name": "Склеп Костяного Владыки",
     "safe": false,
     "instanced": true,
     "width": 24,
@@ -616,8 +616,8 @@
       {
         "id": "d_exit",
         "type": "portal",
-        "name": "Выход из пещеры",
-        "action": "Покинуть пещеру",
+        "name": "Выход из склепа",
+        "action": "Покинуть склеп",
         "x": 0,
         "z": 30.5,
         "radius": 2.4,
@@ -636,7 +636,7 @@
     ],
     "mobSpawns": [
       {
-        "mobId": "satyr_elite",
+        "mobId": "skeleton_warrior",
         "x": -4,
         "z": 15,
         "count": 2,
@@ -648,7 +648,7 @@
         "respawnMs": null
       },
       {
-        "mobId": "satyr_elite",
+        "mobId": "skeleton_warrior",
         "x": 4,
         "z": 4,
         "count": 2,
@@ -660,7 +660,7 @@
         "respawnMs": null
       },
       {
-        "mobId": "satyr_elite",
+        "mobId": "skeleton_warrior",
         "x": -3,
         "z": -8,
         "count": 3,
@@ -672,7 +672,7 @@
         "respawnMs": null
       },
       {
-        "mobId": "satyr_boss",
+        "mobId": "skeleton_lord",
         "x": 0,
         "z": -22,
         "count": 1,

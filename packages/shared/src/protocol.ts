@@ -20,6 +20,7 @@ export const MSG = {
   INV_USE: "inv_use",
   SHOP_BUY: "shop_buy",
   STAT_ADD: "stat_add",
+  FORM_SWITCH: "form_switch",
   // сервер -> клиент
   INIT: "init",
   SNAPSHOT: "snap",
@@ -74,6 +75,9 @@ export interface ShopBuyMsg {
 export interface StatAddMsg {
   stat: StatKey;
 }
+export interface FormSwitchMsg {
+  form: FormType;
+}
 
 // ---- сервер -> клиент ----
 export type Anim = "idle" | "run" | "attack" | "cast" | "dead";
@@ -96,6 +100,9 @@ export interface PlayerSnap {
   seq: number;
   /** счётчик принудительных телепортов (респаун/коррекция) — клиент при смене прыгает в серверную позицию */
   fs: number;
+  /** проп оружия в правой руке и в левой (id из props.glb или "") */
+  w: string;
+  o: string;
 }
 
 export interface MobSnap {
@@ -167,6 +174,8 @@ export interface CharacterView {
   gender: Gender;
   gold: number;
   form: FormView;
+  /** все открытые формы аккаунта */
+  forms: { type: FormType; name: string; level: number }[];
   items: ItemInstance[];
   weight: number;
   autoAttack: boolean;
