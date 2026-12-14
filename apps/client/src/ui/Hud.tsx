@@ -1,17 +1,8 @@
-import { getZone, ITEMS } from "@twilka/shared";
+import { CurrencyPill, WcBadge, WcButton, WcIcon, WcLevel, WcProgressBar } from "@twilka/ui";
+import { getZone, OVERWEIGHT_THRESHOLD } from "@twilka/shared";
 import { net } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
-
-function Bar({ value, max, color, label }: { value: number; max: number; color: string; label?: string }) {
-  const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
-  return (
-    <div className="bar">
-      <div className="bar-fill" style={{ width: `${pct}%`, background: color }} />
-      {label && <span className="bar-label">{label}</span>}
-    </div>
-  );
-}
 
 export function Hud() {
   const hud = useUi((s) => s.hud);
@@ -25,38 +16,45 @@ export function Hud() {
   const zone = getZone(zoneId);
   const potion = ch.items.find((i) => i.storage === "BACKPACK" && i.itemId === "health_potion");
   const potionCount = ch.items.filter((i) => i.itemId === "health_potion").reduce((a, i) => a + i.qty, 0);
-  const overweight = ch.weight > ch.form.derived.maxWeight * 0.8;
+  const overweight = ch.weight > ch.form.derived.maxWeight * OVERWEIGHT_THRESHOLD;
+  const open = (p: "inventory" | "rotation") => {
+    platform.haptic("light");
+    useUi.setState({ panel: p });
+  };
 
   return (
-    <>
+    <div className="wc-root">
       {/* ---------- верх ---------- */}
       <div className="hud-top">
-        <div className="portrait">
-          <div className="portrait-lv">{ch.form.level}</div>
+        <div className="hud-portrait">
+          <span className="hud-portrait-face">{ch.form.type === "SKELETON_FORM" ? "💀" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
+          <WcLevel level={ch.form.level} className="hud-portrait-lv" />
         </div>
         <div className="hud-bars">
           <div className="hud-name">
-            {ch.name} · {ch.form.name}
+            {ch.name} <span>· {ch.form.name}</span>
           </div>
-          <Bar value={hud.hp} max={hud.mhp} color="linear-gradient(#e04848,#a02020)" label={`${hud.hp}/${hud.mhp}`} />
-          <Bar value={hud.mp} max={hud.mmp} color="linear-gradient(#4a8cff,#2350b0)" label={`${hud.mp}/${hud.mmp}`} />
-          <div className="exp-bar">
-            <div style={{ width: `${(ch.form.exp / Math.max(1, ch.form.expNext)) * 100}%` }} />
-          </div>
+          <WcProgressBar value={hud.hp} max={hud.mhp} label height={15} />
+          <WcProgressBar value={hud.mp} max={hud.mmp} kind="mana" label height={13} />
+          <WcProgressBar value={ch.form.exp} max={ch.form.expNext} kind="exp" height={5} />
         </div>
         <div className="hud-right">
-          <div className="gold">🪙 {ch.gold}</div>
-          <div className="zone-name">{zone?.name}</div>
-          {overweight && <div className="warn-chip">Перегруз</div>}
+          <CurrencyPill amount={ch.gold} />
+          <span className="wc-label hud-zone">{zone?.name}</span>
+          {overweight && (
+            <WcBadge icon="scales" tone="warn">
+              Перегруз
+            </WcBadge>
+          )}
         </div>
       </div>
 
       {target && (
-        <div className="target-frame">
-          <div className="target-name">
-            {target.name} <span>ур. {target.lv}</span>
+        <div className="hud-target">
+          <div className="hud-target-name wc-title">
+            {target.name} <span>· {target.lv}</span>
           </div>
-          <Bar value={target.hp} max={target.mhp} color="linear-gradient(#e04848,#902020)" />
+          <WcProgressBar value={target.hp} max={target.mhp} kind="danger" height={12} />
         </div>
       )}
 
@@ -70,50 +68,60 @@ export function Hud() {
 
       {/* ---------- низ: кнопки по бокам от зоны джойстика ---------- */}
       {nearby && !panel && (
-        <button
-          className="interact-btn"
-          onClick={() => {
-            platform.haptic("light");
-            net.interact(nearby.id);
-          }}
-        >
-          {nearby.action}
-        </button>
+        <div className="interact-wrap">
+          <WcButton
+            variant="gold"
+            onClick={() => {
+              platform.haptic("light");
+              net.interact(nearby.id);
+            }}
+          >
+            {nearby.action}
+          </WcButton>
+        </div>
       )}
 
       <div className="hud-bottom-left">
-        <button className="round-btn" onClick={() => useUi.setState({ panel: "inventory" })}>
-          🎒
-          {ch.form.statPoints > 0 && <span className="badge">{ch.form.statPoints}</span>}
-        </button>
-        <button className="round-btn" onClick={() => useUi.setState({ panel: "rotation" })}>
-          📜
-        </button>
+        <WcButton icon round iconSize={54} variant="stone" badge={ch.form.statPoints > 0 ? ch.form.statPoints : undefined} onClick={() => open("inventory")} aria-label="Инвентарь">
+          <WcIcon name="backpack" size={26} />
+        </WcButton>
+        <WcButton icon round iconSize={54} variant="stone" onClick={() => open("rotation")} aria-label="Умения">
+          <WcIcon name="scroll" size={26} />
+        </WcButton>
       </div>
 
       <div className="hud-bottom-right">
-        <button
-          className="round-btn"
+        <WcButton
+          icon
+          round
+          iconSize={54}
+          variant="stone"
           disabled={!potion}
-          onClick={() => {
-            if (potion) net.use(potion.id);
-          }}
+          badge={potionCount || undefined}
+          onClick={() => potion && net.use(potion.id)}
+          aria-label="Зелье здоровья"
         >
-          <span style={{ color: ITEMS.health_potion.color }}>⚗</span>
-          <span className="badge dim">{potionCount}</span>
-        </button>
-        <button
-          className={`round-btn big ${ch.autoAttack ? "on" : ""}`}
-          onClick={() => {
-            platform.haptic("medium");
-            net.setAutoAttack(!ch.autoAttack);
-            useUi.setState({ character: { ...ch, autoAttack: !ch.autoAttack } });
-          }}
-        >
-          ⚔️
-          <span className="btn-cap">{ch.autoAttack ? "Авто" : "Выкл"}</span>
-        </button>
+          <span style={{ fontSize: 24 }}>🧪</span>
+        </WcButton>
+        <div className="hud-attack">
+          <WcButton
+            icon
+            round
+            iconSize={72}
+            variant={ch.autoAttack ? "danger" : "stone"}
+            pressed={ch.autoAttack}
+            onClick={() => {
+              platform.haptic("medium");
+              net.setAutoAttack(!ch.autoAttack);
+              useUi.setState({ character: { ...ch, autoAttack: !ch.autoAttack } });
+            }}
+            aria-label="Автобой"
+          >
+            <WcIcon name="sword" size={32} />
+          </WcButton>
+          <span className="wc-label">{ch.autoAttack ? "Автобой" : "Выкл"}</span>
+        </div>
       </div>
-    </>
+    </div>
   );
 }

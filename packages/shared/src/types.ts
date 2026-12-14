@@ -83,6 +83,8 @@ export interface ItemDef {
   /** null/undefined — доступно всем формам */
   allowedForms?: FormType[] | null;
   model?: string;
+  /** значок в интерфейсе (эмодзи; позже — id иконки) */
+  icon?: string;
   /** модель предмета, лежащего на земле (props.glb); по умолчанию — model */
   dropModel?: string;
   color?: string;

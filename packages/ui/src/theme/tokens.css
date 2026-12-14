@@ -1,0 +1,78 @@
+/*
+ * ДНК стиля Warcraft III. Все компоненты берут цвета, объёмы и шрифты только отсюда.
+ * Переопределить тему можно, задав эти переменные на любом родителе.
+ */
+:root {
+  /* Камень — подложки окон */
+  --wc-stone-dark: #151618;
+  --wc-stone-base: #26282b;
+  --wc-stone-light: #34373a;
+
+  /* Металл — рамки, уголки, заклёпки */
+  --wc-iron-dark: #2c3038;
+  --wc-iron-mid: #5a6270;
+  --wc-iron-highlight: #9aa5b8;
+  --wc-gold-trim: #c89b3c;
+  --wc-gold-bright: #f0e6d2;
+  --wc-gold-deep: #7a5a1e;
+
+  /* Синие кнопки (Human / Classic Blue) */
+  --wc-btn-blue-top: #2b5899;
+  --wc-btn-blue-mid: #1a3a6c;
+  --wc-btn-blue-bot: #0f2242;
+  --wc-btn-blue-hover: #386fc2;
+  --wc-btn-bevel-light: rgba(145, 195, 255, 0.45);
+  --wc-btn-bevel-dark: rgba(5, 10, 20, 0.85);
+
+  /* Багровая (опасное действие) и золотая (ритуал/подтверждение) */
+  --wc-btn-red-top: #8e2b23;
+  --wc-btn-red-bot: #3e0f0b;
+  --wc-btn-gold-top: #d7a94a;
+  --wc-btn-gold-bot: #6b4a12;
+
+  /* Семантика: полоски */
+  --wc-hp-from: #1e7e34;
+  --wc-hp-to: #2ecc71;
+  --wc-mana-from: #1a5276;
+  --wc-mana-to: #3498db;
+  --wc-exp-from: #6c3483;
+  --wc-exp-to: #a569bd;
+  --wc-cast-from: #9a6a12;
+  --wc-cast-to: #f1c40f;
+  --wc-danger-from: #7b1a12;
+  --wc-danger-to: #e74c3c;
+  --wc-weight-from: #6b5530;
+  --wc-weight-to: #d8c090;
+
+  /* Редкость */
+  --wc-rarity-common: #6c757d;
+  --wc-rarity-uncommon: #2ecc71;
+  --wc-rarity-rare: #3498db;
+  --wc-rarity-epic: #9b59b6;
+  --wc-rarity-artifact: #f39c12;
+
+  /* Текст */
+  --wc-text: #e8e2d4;
+  --wc-text-muted: #9a958a;
+  --wc-text-title: var(--wc-gold-bright);
+  --wc-valid: rgba(46, 204, 113, 0.28);
+  --wc-invalid: rgba(231, 76, 60, 0.26);
+
+  /* Шрифты: без загрузки файлов — берём засечки, которые уже есть в системе */
+  --wc-font-title: "Cinzel", "Trajan Pro", "Friz Quadrata", "Palatino Linotype", Palatino, Georgia, serif;
+  --wc-font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Геометрия */
+  --wc-radius: 6px;
+  --wc-frame: 11px;
+  --wc-gap: 10px;
+  --wc-cell: 40px;
+  --wc-safe-top: env(safe-area-inset-top, 0px);
+  --wc-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Процедурные фактуры (inline SVG, ноль сетевых запросов) */
+  --wc-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.32 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --wc-cracks: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1024' height='1024'><filter id='c'><feTurbulence type='turbulence' baseFrequency='0.0078125 0.009765625' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.04  0 0 0 0 0.04  0 0 0 0 0.05  0 0 0 -7 0.95'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+  --wc-mottle: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.015625' numOctaves='3' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.52  0 0 0 0.7 -0.2'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>");
+  --wc-chain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='44' viewBox='0 0 22 44'><defs><linearGradient id='m' x1='0' x2='1'><stop offset='0' stop-color='%232c3038'/><stop offset='.45' stop-color='%239aa5b8'/><stop offset='1' stop-color='%23363c46'/></linearGradient></defs><rect x='3' y='2' width='16' height='22' rx='8' fill='none' stroke='url(%23m)' stroke-width='4'/><rect x='9' y='20' width='4' height='24' rx='2' fill='url(%23m)' stroke='%23141619' stroke-width='.8'/></svg>");
+}

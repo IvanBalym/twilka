@@ -18,7 +18,8 @@
     },
     "price": 15,
     "model": "sword_1handed",
-    "color": "#9a8f85"
+    "color": "#9a8f85",
+    "icon": "🗡️"
   },
   "iron_sword": {
     "id": "iron_sword",
@@ -39,7 +40,8 @@
     },
     "price": 60,
     "model": "sword_1handed",
-    "color": "#c0c6cc"
+    "color": "#c0c6cc",
+    "icon": "⚔️"
   },
   "great_axe": {
     "id": "great_axe",
@@ -59,7 +61,8 @@
     },
     "price": 90,
     "model": "axe_2handed",
-    "color": "#8b6b4a"
+    "color": "#8b6b4a",
+    "icon": "🪓"
   },
   "oak_staff": {
     "id": "oak_staff",
@@ -81,7 +84,8 @@
     },
     "price": 55,
     "model": "staff",
-    "color": "#7a5a3a"
+    "color": "#7a5a3a",
+    "icon": "🪄"
   },
   "goat_cleaver": {
     "id": "goat_cleaver",
@@ -103,7 +107,8 @@
     },
     "price": 200,
     "model": "Skeleton_Blade",
-    "color": "#b04040"
+    "color": "#b04040",
+    "icon": "🔪"
   },
   "wooden_shield": {
     "id": "wooden_shield",
@@ -118,7 +123,8 @@
     },
     "price": 25,
     "model": "shield_round",
-    "color": "#8b5a2b"
+    "color": "#8b5a2b",
+    "icon": "🛡️"
   },
   "leather_cap": {
     "id": "leather_cap",
@@ -133,7 +139,8 @@
     },
     "price": 20,
     "color": "#7a5230",
-    "dropModel": "box_small"
+    "dropModel": "box_small",
+    "icon": "🪖"
   },
   "leather_armor": {
     "id": "leather_armor",
@@ -149,7 +156,8 @@
     },
     "price": 40,
     "color": "#7a5230",
-    "dropModel": "box_small"
+    "dropModel": "box_small",
+    "icon": "🥋"
   },
   "leather_pauldrons": {
     "id": "leather_pauldrons",
@@ -164,7 +172,8 @@
     },
     "price": 20,
     "color": "#7a5230",
-    "dropModel": "box_small"
+    "dropModel": "box_small",
+    "icon": "🎽"
   },
   "leather_boots": {
     "id": "leather_boots",
@@ -180,7 +189,8 @@
     },
     "price": 20,
     "color": "#5a3a20",
-    "dropModel": "box_small"
+    "dropModel": "box_small",
+    "icon": "🥾"
   },
   "bone_ring": {
     "id": "bone_ring",
@@ -195,7 +205,8 @@
     },
     "price": 50,
     "color": "#e8e0c8",
-    "dropModel": "Silver_Nugget_Large"
+    "dropModel": "Silver_Nugget_Large",
+    "icon": "💍"
   },
   "satyr_totem": {
     "id": "satyr_totem",
@@ -210,7 +221,8 @@
     },
     "price": 80,
     "color": "#5c8a3a",
-    "dropModel": "Gold_Nuggets"
+    "dropModel": "Gold_Nuggets",
+    "icon": "🗿"
   },
   "health_potion": {
     "id": "health_potion",
@@ -226,7 +238,8 @@
     },
     "price": 8,
     "color": "#e33",
-    "dropModel": "bottle_A_brown"
+    "dropModel": "bottle_A_brown",
+    "icon": "🧪"
   },
   "mana_potion": {
     "id": "mana_potion",
@@ -242,7 +255,8 @@
     },
     "price": 8,
     "color": "#36f",
-    "dropModel": "bottle_A_green"
+    "dropModel": "bottle_A_green",
+    "icon": "💧"
   },
   "satyr_horn": {
     "id": "satyr_horn",
@@ -255,7 +269,8 @@
     "stackSize": 20,
     "price": 3,
     "color": "#d8c8a0",
-    "dropModel": "Stone_Chunks_Small"
+    "dropModel": "Stone_Chunks_Small",
+    "icon": "📯"
   },
   "satyr_fur": {
     "id": "satyr_fur",
@@ -268,7 +283,8 @@
     "stackSize": 20,
     "price": 4,
     "color": "#6b4a2a",
-    "dropModel": "Iron_Nuggets"
+    "dropModel": "Iron_Nuggets",
+    "icon": "🧶"
   },
   "satyr_head": {
     "id": "satyr_head",
@@ -280,7 +296,8 @@
     "weight": 3,
     "price": 0,
     "color": "#a040ff",
-    "dropModel": "Silver_Nugget_Large"
+    "dropModel": "Silver_Nugget_Large",
+    "icon": "🐐"
   },
   "bone_blade": {
     "id": "bone_blade",
@@ -304,7 +321,8 @@
       "SKELETON_FORM"
     ],
     "model": "Skeleton_Blade",
-    "color": "#e8e0c8"
+    "color": "#e8e0c8",
+    "icon": "🦴"
   },
   "bone_fragment": {
     "id": "bone_fragment",
@@ -317,7 +335,8 @@
     "stackSize": 20,
     "price": 2,
     "color": "#e8e0c8",
-    "dropModel": "Stone_Chunks_Small"
+    "dropModel": "Stone_Chunks_Small",
+    "icon": "🦴"
   },
   "grave_dust": {
     "id": "grave_dust",
@@ -330,7 +349,8 @@
     "stackSize": 20,
     "price": 3,
     "color": "#8a8478",
-    "dropModel": "Iron_Nuggets"
+    "dropModel": "Iron_Nuggets",
+    "icon": "⚱️"
   },
   "skeleton_essence": {
     "id": "skeleton_essence",
@@ -345,6 +365,7 @@
       "transform": "SKELETON_FORM"
     },
     "color": "#7cff9a",
-    "dropModel": "Silver_Nugget_Large"
+    "dropModel": "Silver_Nugget_Large",
+    "icon": "💀"
   }
 }

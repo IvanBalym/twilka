@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StonePanel, WcButton, WcDivider } from "@twilka/ui";
 import type { Gender } from "@twilka/shared";
 import { connect } from "../net/connection";
 import { platform } from "../platform/PlatformService";
@@ -35,27 +36,27 @@ export function StartScreen() {
   };
 
   return (
-    <div className="start">
+    <div className="start wc-root">
       <div className="start-card">
-        <div className="logo">TWILKA</div>
-        <div className="subtitle">Сосуд и Сущности</div>
-        <p className="lore">
-          Вы — Пустой Сосуд. Обычный человек без магической печати, способный впитывать отпечатки других существ.
-        </p>
-        <input className="name-input" value={name} maxLength={20} placeholder="Имя героя" onChange={(e) => setName(e.target.value)} />
-        <div className="gender">
-          <button className={gender === "MALE" ? "on" : ""} onClick={() => setGender("MALE")}>
-            Мужчина
-          </button>
-          <button className={gender === "FEMALE" ? "on" : ""} onClick={() => setGender("FEMALE")}>
-            Женщина
-          </button>
-        </div>
-        {error && <div className="error">{error}</div>}
-        <button className="primary wide" disabled={busy} onClick={start}>
-          {busy ? "Подключение…" : "Начать"}
-        </button>
-        <div className="hint small">Пол выбирается при создании героя</div>
+        <div className="logo wc-title">Twilka</div>
+        <StonePanel title="Сосуд и Сущности">
+          <p className="lore">Вы — Пустой Сосуд. Обычный человек без магической печати, способный впитывать отпечатки других существ.</p>
+          <WcDivider />
+          <input className="wc-input name-input" value={name} maxLength={20} placeholder="Имя героя" onChange={(e) => setName(e.target.value)} />
+          <div className="gender">
+            <WcButton variant={gender === "MALE" ? "primary" : "stone"} pressed={gender === "MALE"} onClick={() => setGender("MALE")} block>
+              Мужчина
+            </WcButton>
+            <WcButton variant={gender === "FEMALE" ? "primary" : "stone"} pressed={gender === "FEMALE"} onClick={() => setGender("FEMALE")} block>
+              Женщина
+            </WcButton>
+          </div>
+          {error && <div className="error">{error}</div>}
+          <WcButton variant="gold" size="lg" block disabled={busy} onClick={start}>
+            {busy ? "Подключение…" : "Начать"}
+          </WcButton>
+          <div className="wc-muted hint-small">Пол выбирается при создании героя</div>
+        </StonePanel>
       </div>
     </div>
   );

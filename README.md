@@ -64,6 +64,10 @@ python3 tools/assets/build_assets.py ../twilka-assets/packs
 Что именно брать (персонажи, клипы, пропы окружения и лута) — списки в начале скрипта. Сырые паки живут в отдельном репозитории [twilka-assets](https://github.com/IvanBalym/twilka-assets).
 Модели можно отдавать с CDN: задайте `VITE_ASSETS_URL` при сборке клиента.
 
+## Интерфейс
+
+Окна, кнопки и HUD собраны на UI-ките в стиле Warcraft III ([twilka-styles-ui](https://github.com/IvanBalym/twilka-styles-ui)). Его копия лежит в `packages/ui`. Здесь её не правим: изменения вносим в кит и подтягиваем командой `tools/sync-ui.sh`.
+
 ## Структура
 
 ```
