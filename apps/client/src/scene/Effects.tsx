@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
+import { cloneProp, urls } from "./assets";
 import * as THREE from "three";
 import { ITEMS } from "@twilka/shared";
 import { useUi } from "../state/ui";
@@ -12,34 +14,34 @@ const RARITY_COLOR: Record<string, string> = {
   epic: "#c070ff",
 };
 
+function LootModel({ itemId }: { itemId: string }) {
+  const { scene } = useGLTF(urls.props);
+  const isGold = itemId === "gold";
+  const def = isGold ? undefined : ITEMS[itemId];
+  const model = isGold ? "coin_stack_small" : def?.dropModel || def?.model || "box_small";
+  const obj = useMemo(() => cloneProp(scene, model), [scene, model]);
+  if (!obj) return null;
+  const lying = def?.category === "WEAPON";
+  const scale = isGold ? 0.6 : lying ? 0.9 : model === "box_small" ? 0.45 : model.startsWith("bottle") ? 0.7 : 0.8;
+  return <primitive object={obj} scale={scale} rotation={lying ? [Math.PI / 2, 0, 0.6] : [0, 0, 0]} position={[0, lying ? 0.1 : -0.25, 0]} />;
+}
+
 function LootView({ id }: { id: string }) {
   const ref = useRef<THREE.Group>(null);
   const l = world.loot.get(id);
   const isGold = l?.i === "gold";
   const def = l && !isGold ? ITEMS[l.i] : undefined;
-  const color = isGold ? "#ffd23f" : def?.color || "#ddd";
-  const glow = isGold ? "#ffd23f" : RARITY_COLOR[def?.rarity || "common"];
+  const glow = isGold ? "#ffd23f" : def?.id === "skeleton_essence" ? "#7cff9a" : RARITY_COLOR[def?.rarity || "common"];
   useFrame(({ clock }) => {
     const cur = world.loot.get(id);
     if (!ref.current || !cur) return;
-    ref.current.position.set(cur.x, 0.3 + Math.sin(clock.elapsedTime * 3 + cur.x) * 0.08, cur.z);
-    ref.current.rotation.y = clock.elapsedTime * 1.5;
+    ref.current.position.set(cur.x, 0.3 + Math.sin(clock.elapsedTime * 3 + cur.x) * 0.06, cur.z);
   });
   return (
     <group ref={ref}>
-      {isGold ? (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.18, 0.18, 0.06, 10]} />
-          <meshBasicMaterial color={color} />
-        </mesh>
-      ) : (
-        <mesh>
-          <boxGeometry args={[0.32, 0.32, 0.32]} />
-          <meshLambertMaterial color={color} emissive={glow} emissiveIntensity={0.35} />
-        </mesh>
-      )}
+      <Suspense fallback={null}>{l && <LootModel itemId={l.i} />}</Suspense>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.27, 0]}>
-        <ringGeometry args={[0.25, 0.42, 18]} />
+        <ringGeometry args={[0.3, 0.48, 18]} />
         <meshBasicMaterial color={glow} transparent opacity={0.6} depthWrite={false} />
       </mesh>
     </group>

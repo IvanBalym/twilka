@@ -8,7 +8,7 @@ import { FORMS, MOBS, ZONES, generateProps, getObstacles, type FormType, type Ge
  * VITE_ASSETS_URL позволяет отдавать их с CDN/отдельного репозитория без пересборки клиента.
  */
 export const ASSETS_URL = ((import.meta.env.VITE_ASSETS_URL as string | undefined) || "/assets/models").replace(/\/$/, "");
-const VERSION = "v2";
+const VERSION = "v3";
 
 export const urls = {
   character: (id: string) => `${ASSETS_URL}/characters/${id}.glb?${VERSION}`,
@@ -128,4 +128,60 @@ export function prepareCharacter(scene: THREE.Object3D): THREE.Object3D {
   }
   prepared.set(scene, scene);
   return scene;
+}
+
+/** Части пропа из props.glb, запечённые в локальные координаты корня пропа (для InstancedMesh) */
+export interface PropPart {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+}
+const partsCache = new Map<string, PropPart[]>();
+const lambertByUuid = new Map<string, THREE.Material>();
+
+export function toLambert(m: THREE.Material): THREE.Material {
+  let out = lambertByUuid.get(m.uuid);
+  if (!out) {
+    const src = m as THREE.MeshStandardMaterial;
+    out = new THREE.MeshLambertMaterial({
+      map: src.map ?? null,
+      color: src.color?.clone() ?? new THREE.Color(0xffffff),
+      emissive: src.emissive?.clone() ?? new THREE.Color(0),
+      emissiveMap: src.emissiveMap ?? null,
+      transparent: src.transparent,
+      alphaTest: src.alphaTest,
+      side: src.side,
+    });
+    lambertByUuid.set(m.uuid, out);
+  }
+  return out;
+}
+
+export function getPropParts(propsScene: THREE.Object3D, id: string): PropPart[] {
+  const cached = partsCache.get(id);
+  if (cached) return cached;
+  const root = propsScene.getObjectByName(`prop_${id}`);
+  const parts: PropPart[] = [];
+  if (root) {
+    root.updateWorldMatrix(true, true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      const rel = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
+      const g = mesh.geometry.clone().applyMatrix4(rel);
+      g.computeBoundingSphere();
+      parts.push({ geometry: g, material: toLambert(mesh.material) });
+    });
+  }
+  partsCache.set(id, parts);
+  return parts;
+}
+
+/** Клон пропа как обычного объекта (лут на земле, сундук и т.п.) */
+export function cloneProp(propsScene: THREE.Object3D, id: string): THREE.Object3D | null {
+  const parts = getPropParts(propsScene, id);
+  if (!parts.length) return null;
+  const g = new THREE.Group();
+  for (const p of parts) g.add(new THREE.Mesh(p.geometry, p.material));
+  return g;
 }

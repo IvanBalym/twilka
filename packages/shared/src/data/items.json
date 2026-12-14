@@ -132,7 +132,8 @@
       "def": 2
     },
     "price": 20,
-    "color": "#7a5230"
+    "color": "#7a5230",
+    "dropModel": "box_small"
   },
   "leather_armor": {
     "id": "leather_armor",
@@ -147,7 +148,8 @@
       "hp": 10
     },
     "price": 40,
-    "color": "#7a5230"
+    "color": "#7a5230",
+    "dropModel": "box_small"
   },
   "leather_pauldrons": {
     "id": "leather_pauldrons",
@@ -161,7 +163,8 @@
       "def": 2
     },
     "price": 20,
-    "color": "#7a5230"
+    "color": "#7a5230",
+    "dropModel": "box_small"
   },
   "leather_boots": {
     "id": "leather_boots",
@@ -176,7 +179,8 @@
       "moveSpeed": 5
     },
     "price": 20,
-    "color": "#5a3a20"
+    "color": "#5a3a20",
+    "dropModel": "box_small"
   },
   "bone_ring": {
     "id": "bone_ring",
@@ -190,7 +194,8 @@
       "crit": 3
     },
     "price": 50,
-    "color": "#e8e0c8"
+    "color": "#e8e0c8",
+    "dropModel": "Silver_Nugget_Large"
   },
   "satyr_totem": {
     "id": "satyr_totem",
@@ -204,7 +209,8 @@
       "atkSpeed": 6
     },
     "price": 80,
-    "color": "#5c8a3a"
+    "color": "#5c8a3a",
+    "dropModel": "Gold_Nuggets"
   },
   "health_potion": {
     "id": "health_potion",
@@ -219,7 +225,8 @@
       "heal": 60
     },
     "price": 8,
-    "color": "#e33"
+    "color": "#e33",
+    "dropModel": "bottle_A_brown"
   },
   "mana_potion": {
     "id": "mana_potion",
@@ -234,7 +241,8 @@
       "mana": 40
     },
     "price": 8,
-    "color": "#36f"
+    "color": "#36f",
+    "dropModel": "bottle_A_green"
   },
   "satyr_horn": {
     "id": "satyr_horn",
@@ -246,7 +254,8 @@
     "weight": 0.4,
     "stackSize": 20,
     "price": 3,
-    "color": "#d8c8a0"
+    "color": "#d8c8a0",
+    "dropModel": "Stone_Chunks_Small"
   },
   "satyr_fur": {
     "id": "satyr_fur",
@@ -258,7 +267,8 @@
     "weight": 0.5,
     "stackSize": 20,
     "price": 4,
-    "color": "#6b4a2a"
+    "color": "#6b4a2a",
+    "dropModel": "Iron_Nuggets"
   },
   "satyr_head": {
     "id": "satyr_head",
@@ -269,7 +279,8 @@
     "gridH": 2,
     "weight": 3,
     "price": 0,
-    "color": "#a040ff"
+    "color": "#a040ff",
+    "dropModel": "Silver_Nugget_Large"
   },
   "bone_blade": {
     "id": "bone_blade",
@@ -305,7 +316,8 @@
     "weight": 0.2,
     "stackSize": 20,
     "price": 2,
-    "color": "#e8e0c8"
+    "color": "#e8e0c8",
+    "dropModel": "Stone_Chunks_Small"
   },
   "grave_dust": {
     "id": "grave_dust",
@@ -317,7 +329,8 @@
     "weight": 0.1,
     "stackSize": 20,
     "price": 3,
-    "color": "#8a8478"
+    "color": "#8a8478",
+    "dropModel": "Iron_Nuggets"
   },
   "skeleton_essence": {
     "id": "skeleton_essence",
@@ -331,6 +344,7 @@
     "use": {
       "transform": "SKELETON_FORM"
     },
-    "color": "#7cff9a"
+    "color": "#7cff9a",
+    "dropModel": "Silver_Nugget_Large"
   }
 }

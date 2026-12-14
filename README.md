@@ -57,10 +57,11 @@ npm run serve        # собрать клиент и запустить сер�
 оружие `props/props.glb`. Собираются скриптом из распакованных паков KayKit:
 
 ```bash
-python3 tools/assets/build_assets.py /путь/к/распакованным/пакам
+git clone https://github.com/IvanBalym/twilka-assets ../twilka-assets
+python3 tools/assets/build_assets.py ../twilka-assets/packs
 ```
 
-Что именно брать (персонажи, клипы, пропы) — списки в начале скрипта. Сырые паки в этот репозиторий не кладём.
+Что именно брать (персонажи, клипы, пропы окружения и лута) — списки в начале скрипта. Сырые паки живут в отдельном репозитории [twilka-assets](https://github.com/IvanBalym/twilka-assets).
 Модели можно отдавать с CDN: задайте `VITE_ASSETS_URL` при сборке клиента.
 
 ## Структура

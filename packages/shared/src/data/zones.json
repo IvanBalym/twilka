@@ -158,7 +158,8 @@
             ]
           }
         ]
-      }
+      },
+      "theme": "village"
     },
     "cameraZones": []
   },
@@ -569,7 +570,8 @@
             ]
           }
         ]
-      }
+      },
+      "theme": "forest"
     },
     "cameraZones": [
       {
@@ -592,7 +594,7 @@
     "instanced": true,
     "width": 24,
     "depth": 64,
-    "ground": "#2b2633",
+    "ground": "#2a2630",
     "groundAlt": "#3a2f2a",
     "sky": "#0b0a10",
     "fog": {
@@ -687,9 +689,9 @@
     "props": {
       "seed": 7,
       "trees": 0,
-      "rocks": 30,
-      "mushrooms": 40,
-      "borderTrees": 90,
+      "rocks": 0,
+      "mushrooms": 25,
+      "borderTrees": 0,
       "borderKind": "rock",
       "clearings": [
         {
@@ -717,7 +719,8 @@
           "z": -21,
           "r": 9
         }
-      ]
+      ],
+      "theme": "crypt"
     },
     "cameraZones": [
       {

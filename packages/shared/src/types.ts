@@ -83,6 +83,8 @@ export interface ItemDef {
   /** null/undefined — доступно всем формам */
   allowedForms?: FormType[] | null;
   model?: string;
+  /** модель предмета, лежащего на земле (props.glb); по умолчанию — model */
+  dropModel?: string;
   color?: string;
 }
 
@@ -323,6 +325,8 @@ export interface ZoneDef {
     clearings?: Circle[];
     /** Лес в стиле WC3: сплошные стены деревьев, в которых прорезаны тропы и поляны */
     forest?: ForestDef;
+    /** Набор декора: лес (кусты, трава, мёртвые деревья), деревня (лиственные деревья), склеп (плитка, стены, колонны, факелы) */
+    theme?: "forest" | "village" | "crypt";
   };
   cameraZones?: CameraZone[];
   expRules?: { softCapLevel: number; reducedMult: number };

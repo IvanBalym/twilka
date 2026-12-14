@@ -12,7 +12,7 @@ export function mulberry32(seed: number) {
   };
 }
 
-export type PropKind = "spruce" | "tree" | "pine" | "rock" | "mushroom";
+export type PropKind = "spruce" | "tree" | "pine" | "rock" | "mushroom" | "model";
 
 export interface ZoneProp {
   kind: PropKind;
@@ -22,6 +22,12 @@ export interface ZoneProp {
   rot: number;
   /** блокирует движение */
   solid: boolean;
+  /** для kind="model": id пропа из props.glb */
+  model?: string;
+  /** высота установки (факелы на стенах) */
+  y?: number;
+  /** радиус коллизии (для model) */
+  r?: number;
 }
 
 /** Радиус коллизии ели при масштабе 1 — деревья смыкаются в непроходимую стену */
@@ -89,7 +95,17 @@ export function generateProps(zone: ZoneDef): ZoneProp[] {
         const wd = walkableDistance(zone, x, z);
         // ствол не должен залезать на тропу; слишком глубоко в чаще — пропускаем
         if (wd < SPRUCE_RADIUS * s * 0.6 || wd > f.edgeDepth) continue;
-        props.push({ kind: "spruce", x, z, s, rot, solid: true });
+        const roll = rnd();
+        const theme = zone.props.theme;
+        if (theme === "forest" && roll < 0.1) {
+          // проклятый лес: мёртвые деревья среди елей
+          props.push({ kind: "model", model: roll < 0.05 ? "Tree_Bare_1_A" : "Tree_Bare_2_A", x, z, s: s * 1.3, rot, solid: true, r: 0.5 * s });
+        } else if (theme === "village" && roll < 0.35) {
+          const m = roll < 0.12 ? "Tree_1_A" : roll < 0.24 ? "Tree_2_A" : "Tree_4_A";
+          props.push({ kind: "model", model: m, x, z, s: s * 0.95, rot, solid: true, r: 0.6 * s });
+        } else {
+          props.push({ kind: "spruce", x, z, s, rot, solid: true });
+        }
       }
     }
   }
@@ -127,14 +143,53 @@ export function generateProps(zone: ZoneDef): ZoneProp[] {
     props.push({ kind: bKind, x: px, z: pz, s, rot: rnd() * 6.28, solid: true });
   }
 
-  if (f) {
-    // в лесу камни и редкие ели — по краям троп
-    const edge = (x: number, z: number) => {
+  // декор-модели по краям проходимой области
+  const scatter = (models: string[], count: number, dMin: number, dMax: number, sMin: number, sMax: number, solid: boolean, r = 0) => {
+    let tries = 0;
+    let placed = 0;
+    while (placed < count && tries < count * 40) {
+      tries++;
+      const x = (rnd() * 2 - 1) * (hw - 1);
+      const z = (rnd() * 2 - 1) * (hd - 1);
       const d = walkableDistance(zone, x, z);
-      return d > 0.6 && d < 2.5;
-    };
-    place("rock", zone.props.rocks, true, 0.5, 1.1, edge);
-    place("mushroom", zone.props.mushrooms, false, 0.5, 1.2, edge);
+      if (d < dMin || d > dMax) continue;
+      if (zone.interactables.some((i) => (i.x - x) ** 2 + (i.z - z) ** 2 < 9)) continue;
+      if (solid && Object.values(zone.spawnPoints).some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 9)) continue;
+      const s = sMin + rnd() * (sMax - sMin);
+      props.push({ kind: "model", model: models[Math.floor(rnd() * models.length)], x, z, s, rot: rnd() * Math.PI * 2, solid, r: r * s });
+      placed++;
+    }
+  };
+
+  const theme = zone.props.theme;
+  if (theme === "forest" || theme === "village") {
+    scatter(["Rock_1_A", "Rock_2_B", "Rock_3_C"], zone.props.rocks, 0.4, 2.2, 1.4, 2.4, true, 0.45);
+    scatter(["Bush_2_A", "Bush_2_C", "Bush_4_A"], theme === "forest" ? 60 : 30, 0.2, 2.5, 2.0, 3.2, false);
+    scatter(["Grass_1_A", "Grass_2_A"], theme === "forest" ? 220 : 120, -2.5, 1.5, 1.3, 2.0, false);
+  } else if (theme === "crypt") {
+    // пол из плиток 4×4
+    for (let gz = -hd + 2; gz < hd; gz += 4)
+      for (let gx = -hw + 2; gx < hw; gx += 4) {
+        const dirt = rnd() < 0.25;
+        props.push({ kind: "model", model: dirt ? "floor_dirt_large" : "floor_tile_large", x: gx, z: gz, s: 1, rot: Math.floor(rnd() * 4) * (Math.PI / 2), solid: false });
+      }
+    // стены по бокам и сзади (переднюю не ставим — закрывала бы обзор)
+    for (let gz = -hd + 2; gz < hd; gz += 4) {
+      props.push({ kind: "model", model: "wall", x: -hw - 0.5, z: gz, s: 1, rot: Math.PI / 2, solid: false });
+      props.push({ kind: "model", model: "wall", x: hw + 0.5, z: gz, s: 1, rot: -Math.PI / 2, solid: false });
+    }
+    for (let gx = -hw + 2; gx < hw; gx += 4) props.push({ kind: "model", model: "wall", x: gx, z: -hd - 0.5, s: 1, rot: 0, solid: false });
+    // колонны и факелы вдоль стен
+    for (let gz = -hd + 6; gz < hd - 4; gz += 8) {
+      for (const sx of [-1, 1]) {
+        const px = sx * (hw - 1.4);
+        if (walkableDistance(zone, px, gz) < -3) continue;
+        props.push({ kind: "model", model: "pillar", x: px, z: gz, s: 0.8, rot: 0, solid: true, r: 0.65 });
+        props.push({ kind: "model", model: "torch_mounted", x: sx * (hw - 0.05), z: gz + 2, y: 2.2, s: 1, rot: sx > 0 ? -Math.PI / 2 : Math.PI / 2, solid: false });
+      }
+    }
+    scatter(["barrel_large", "barrel_small", "crates_stacked", "rubble_large"], 16, 0.5, 6, 0.55, 0.8, true, 0.9);
+    place("mushroom", zone.props.mushrooms, false, 0.5, 1.2, (x, z) => walkableDistance(zone, x, z) > 0.3);
   } else {
     place("tree", Math.floor(zone.props.trees * 0.45), true, 0.8, 1.4);
     place("spruce", Math.ceil(zone.props.trees * 0.55), true, 0.8, 1.3);
@@ -168,7 +223,7 @@ function getGrid(zone: ZoneDef): ObstacleGrid {
   for (const b of zone.buildings || []) list.push({ x: b.x, z: b.z, r: Math.max(b.w, b.d) * 0.55 });
   for (const p of generateProps(zone)) {
     if (!p.solid) continue;
-    const r = p.kind === "rock" ? 0.7 * p.s : p.kind === "spruce" ? SPRUCE_RADIUS * p.s : 0.45 * p.s;
+    const r = p.kind === "model" ? p.r ?? 0.5 : p.kind === "rock" ? 0.7 * p.s : p.kind === "spruce" ? SPRUCE_RADIUS * p.s : 0.45 * p.s;
     list.push({ x: p.x, z: p.z, r });
   }
   for (const i of zone.interactables) {

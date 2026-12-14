@@ -78,11 +78,6 @@ export function PlayerView({ id, form, gender, weapon, offhand }: { id: string; 
   return (
     <group ref={group}>
       <mesh geometry={shadowGeo} material={shadowMat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} />
-      {isSelf && (
-        <mesh geometry={ringGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-          <meshBasicMaterial color="#58e07a" transparent opacity={0.5} depthWrite={false} />
-        </mesh>
-      )}
       <group ref={inner}>
         <Suspense fallback={null}>
           <CharacterModel model={model} weapon={weapon} offhand={offhand} scale={CHARACTER_SCALE} select={select} />

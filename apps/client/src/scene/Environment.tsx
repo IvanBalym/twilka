@@ -1,9 +1,10 @@
-import { useMemo, useRef, useEffect, type ReactElement } from "react";
+import { Suspense, useMemo, useRef, useEffect, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { Html, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { generateProps, type Building, type Interactable, type ZoneDef, type ZoneProp } from "@twilka/shared";
 import { getSpruceGeometry } from "./models";
+import { cloneProp, getPropParts, urls } from "./assets";
 
 /** Общие геометрии/материалы — переиспользуются, чтобы не плодить draw calls и память */
 const geo = {
@@ -86,9 +87,13 @@ function Props({ zone }: { zone: ZoneDef }) {
   );
   const groups = useMemo(() => {
     const props: ZoneProp[] = generateProps(zone);
-    const g = { spruce: [] as InstItem[], trunk: [] as InstItem[], crown: [] as InstItem[], pine: [] as InstItem[], rock: [] as InstItem[], stem: [] as InstItem[], cap: [] as InstItem[] };
+    const g = { models: new Map<string, InstItem[]>(), spruce: [] as InstItem[], trunk: [] as InstItem[], crown: [] as InstItem[], pine: [] as InstItem[], rock: [] as InstItem[], stem: [] as InstItem[], cap: [] as InstItem[] };
     for (const p of props) {
-      if (p.kind === "spruce") {
+      if (p.kind === "model" && p.model) {
+        const arr = g.models.get(p.model) || [];
+        arr.push({ x: p.x, y: p.y ?? 0, z: p.z, s: p.s, rot: p.rot });
+        g.models.set(p.model, arr);
+      } else if (p.kind === "spruce") {
         g.spruce.push({ x: p.x, y: 0, z: p.z, s: p.s, rot: p.rot });
       } else if (p.kind === "tree") {
         g.trunk.push({ x: p.x, y: 0.6 * p.s, z: p.z, s: p.s, sy: 1.2 * p.s, rot: p.rot });
@@ -108,6 +113,9 @@ function Props({ zone }: { zone: ZoneDef }) {
   return (
     <>
       <ChunkedInstances geometry={getSpruceGeometry()} material={mats.spruce} items={groups.spruce} />
+      <Suspense fallback={null}>
+        <PropModels groups={groups.models} />
+      </Suspense>
       <Instanced geometry={geo.trunk} material={mats.trunk} items={groups.trunk} />
       <Instanced geometry={geo.crown} material={mats.crown} items={groups.crown} />
       <Instanced geometry={geo.pine} material={mats.pine} items={groups.pine} />
@@ -116,6 +124,27 @@ function Props({ zone }: { zone: ZoneDef }) {
       <Instanced geometry={geo.cap} material={mats.cap} items={groups.cap} />
     </>
   );
+}
+
+/** Декор из props.glb: каждая часть пропа — свой InstancedMesh, разбитый на чанки */
+function PropModels({ groups }: { groups: Map<string, InstItem[]> }) {
+  const { scene } = useGLTF(urls.props);
+  return (
+    <>
+      {[...groups.entries()].map(([id, items]) =>
+        getPropParts(scene, id).map((part, i) => (
+          <ChunkedInstances key={`${id}:${i}`} geometry={part.geometry} material={part.material} items={items} chunk={16} />
+        )),
+      )}
+    </>
+  );
+}
+
+function PropObject({ id, position, rotation = 0, scale = 1 }: { id: string; position: [number, number, number]; rotation?: number; scale?: number }) {
+  const { scene } = useGLTF(urls.props);
+  const obj = useMemo(() => cloneProp(scene, id), [scene, id]);
+  if (!obj) return null;
+  return <primitive object={obj} position={position} rotation={[0, rotation, 0]} scale={scale} />;
 }
 
 function House({ b }: { b: Building }) {
@@ -230,22 +259,19 @@ function Merchant({ it }: { it: Interactable }) {
         <sphereGeometry args={[0.24, 10, 8]} />
         <meshLambertMaterial color="#e0b48a" />
       </mesh>
+      <Suspense fallback={null}>
+        <PropObject id="barrel_large" position={[-1.9, 0, -0.6]} scale={0.55} />
+        <PropObject id="crates_stacked" position={[1.9, 0, -0.9]} rotation={0.4} scale={0.6} />
+      </Suspense>
     </group>
   );
 }
 
 function Stash({ it }: { it: Interactable }) {
   return (
-    <group position={[it.x, 0, it.z]}>
-      <mesh position={[0, 0.35, 0]}>
-        <boxGeometry args={[1.2, 0.7, 0.8]} />
-        <meshLambertMaterial color="#8a5a2a" />
-      </mesh>
-      <mesh position={[0, 0.75, 0]}>
-        <boxGeometry args={[1.25, 0.15, 0.85]} />
-        <meshLambertMaterial color="#c9a23a" />
-      </mesh>
-    </group>
+    <Suspense fallback={null}>
+      <PropObject id="chest_gold" position={[it.x, 0, it.z]} scale={0.8} />
+    </Suspense>
   );
 }
 
