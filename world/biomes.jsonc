@@ -1,0 +1,100 @@
+// Биомы. extends — наследование: списки ground/doodads/particles дополняются
+// (или заменяются, если перечислены в replace), остальные поля переопределяются.
+// ground: weight — обычная доля (пятнами по шуму); без weight + where — накладка поверх.
+// doodads: density — вероятность посадки в узле сетки набора; where — условия места.
+[
+  {
+    "id": "wild", "name": "Дикая местность", "abstract": true,
+    // только накладки: базовую траву задают потомки
+    "ground": [
+      { "material": "rock", "where": { "slopeAbove": 34 } }
+    ],
+    "cliffMaterial": "rock", "shoreMaterial": "mud",
+    "doodads": [
+      { "set": "rocks", "density": 0.05 },
+      { "set": "cliff_edge_rocks", "density": 0.35, "where": { "nearCliff": 1.5 }, "maxSlope": 90 }
+    ],
+    "ambience": { "sky": "#9fc5e8", "ambient": 0.7, "sun": 1.15 }
+  },
+  {
+    "id": "meadow", "name": "Луг", "extends": "wild", "color": "#8cc04a",
+    "ground": [{ "material": "grass_lush", "weight": 100 }, { "material": "dirt", "weight": 6 }],
+    "doodads": [
+      { "set": "leafy_trees", "density": 0.12 },
+      { "set": "flower_bushes", "density": 0.3, "where": { "nearPath": [0.5, 6] } },
+      { "set": "grass_tufts", "density": 0.45, "where": { "nearPath": [-1.5, 40] } }
+    ],
+    "ambience": { "fog": { "color": "#a9c7d8", "near": 40, "far": 110 } },
+    "particles": [{ "type": "butterflies", "density": 0.2 }]
+  },
+  {
+    "id": "village", "name": "Деревня", "extends": "meadow", "color": "#d8b35a",
+    "replace": ["doodads"],
+    "ground": [{ "material": "dirt", "weight": 18 }],
+    "doodads": [
+      { "set": "grass_tufts", "density": 0.25, "where": { "nearPath": [0, 30] } },
+      { "set": "flower_bushes", "density": 0.15, "where": { "nearPath": [2, 30] } }
+    ],
+    "mobs": { "pool": [] },
+    "particles": [{ "type": "chimney_smoke", "density": 0.3 }]
+  },
+  {
+    "id": "forest", "name": "Ельник", "extends": "wild", "color": "#2f6b2a",
+    "ground": [
+      { "material": "grass_dark", "weight": 55 },
+      { "material": "moss", "weight": 25 },
+      { "material": "leaves", "weight": 20 },
+      { "material": "dirt", "where": { "nearPath": 1.2 } }
+    ],
+    "doodads": [
+      // сплошной ельник: стены вдоль троп и сплошной массив вглубь
+      { "set": "spruce_wall", "density": 0.92, "blocks": true, "where": { "awayFromPath": [1.2, 12] } },
+      // вглубь чащи — реже и крупнее (сверху выглядит так же сплошь, треугольников вдвое меньше)
+      { "set": "spruce_deep", "density": 0.9, "blocks": true, "where": { "awayFromPath": 12 } },
+      { "set": "path_bushes", "density": 0.35, "where": { "nearPath": [0.4, 2.8] } },
+      { "set": "rocks", "density": 0.18, "where": { "nearPath": [0.6, 3] } },
+      { "set": "grass_tufts", "density": 0.5, "where": { "nearPath": [-1.5, 3] } }
+    ],
+    "ambience": { "sky": "#7fa08a", "fog": { "color": "#5a7a65", "near": 28, "far": 80 }, "ambient": 0.6, "sun": 1.05 },
+    "mobs": { "pool": ["skeleton_minion"], "levelBand": [1, 2] }
+  },
+  {
+    "id": "cursed_forest", "name": "Проклятый лес", "extends": "forest", "color": "#2a4a3a",
+    "ground": [{ "material": "grass_dead", "weight": 25 }, { "material": "mud", "weight": 10 }],
+    "doodads": [{ "set": "dead_trees", "density": 0.22, "where": { "awayFromPath": 1.5 } }],
+    "particles": [{ "type": "fireflies", "density": 0.35 }, { "type": "ground_fog", "density": 0.4 }],
+    "ambience": { "sky": "#6f8f7a", "fog": { "color": "#4a6a55", "near": 24, "far": 68 }, "ambient": 0.55, "sun": 1.0, "music": "forest_dark" },
+    "mobs": { "pool": ["skeleton_minion", "skeleton_minion", "skeleton_mage"], "levelBand": [1, 5] }
+  },
+  {
+    "id": "crypt_approach", "name": "Подход к склепу", "extends": "cursed_forest", "color": "#4a4458",
+    "replace": ["doodads"],
+    "ground": [{ "material": "gravel", "weight": 30 }, { "material": "rock_dark", "weight": 15 }, { "material": "grass_dead", "weight": 30 }],
+    "cliffMaterial": "rock_dark",
+    "doodads": [
+      { "set": "dead_trees", "density": 0.45, "where": { "awayFromPath": 1.5 } },
+      { "set": "spruce_wall", "density": 0.35, "where": { "awayFromPath": 4 } },
+      { "set": "crypt_ruins", "density": 0.18, "where": { "nearPath": [0.8, 7] } },
+      { "set": "cliff_edge_rocks", "density": 0.45, "where": { "nearCliff": 1.5 }, "maxSlope": 90 },
+      { "set": "grass_tufts", "density": 0.25, "where": { "nearPath": [-1, 4] } }
+    ],
+    "particles": [{ "type": "ground_fog", "density": 0.8 }, { "type": "embers", "density": 0.1 }],
+    "ambience": { "sky": "#4a4a5a", "fog": { "color": "#3a3848", "near": 18, "far": 55 }, "ambient": 0.45, "sun": 0.8, "music": "crypt_approach" },
+    "mobs": { "pool": ["skeleton_minion", "skeleton_mage"], "levelBand": [5, 6] }
+  },
+  {
+    "id": "lakeside", "name": "Берег озера", "extends": "forest", "color": "#4a8a7a",
+    "replace": ["doodads"],
+    "ground": [{ "material": "sand", "where": { "nearWater": 3 } }, { "material": "moss", "weight": 30 }],
+    "shoreMaterial": "sand",
+    "doodads": [
+      { "set": "leafy_trees", "density": 0.25, "where": { "awayFromPath": 1.5 } },
+      { "set": "spruce_wall", "density": 0.5, "where": { "awayFromPath": 6 } },
+      { "set": "path_bushes", "density": 0.4, "where": { "nearWater": 4 } },
+      { "set": "rocks", "density": 0.2, "where": { "nearWater": 3 } },
+      { "set": "grass_tufts", "density": 0.4 }
+    ],
+    "particles": [{ "type": "dragonflies", "density": 0.3 }],
+    "ambience": { "fog": { "color": "#6a8a85", "near": 30, "far": 85 } }
+  }
+]

@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * world — сборка открытого мира из рецептов.
+ *
+ *   world build                 рецепты → apps/client/public/world + превью + проверки
+ *   world preview [--layer full|biome|height|walk|ground] [--at x,z --radius r] [--ppm 8] [--out file.png]
+ *   world validate              только проверки
+ *   world inspect --at x,z      что в точке
+ *   world stats                 бюджеты по чанкам
+ */
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { bake, type Baked } from "./bake";
+import { WorldModel } from "./fields";
+import { loadEdits, loadLibrary, loadWorld } from "./library";
+import { writeOutput, type ChunkStat } from "./output";
+import { renderPreview, type Layer } from "./preview";
+import { inspectAt, validate } from "./validate";
+
+function findRoot(start: string) {
+  let d = start;
+  for (;;) {
+    if (fs.existsSync(path.join(d, "world", "world.jsonc"))) return d;
+    const up = path.dirname(d);
+    if (up === d) throw new Error("Не найден world/world.jsonc — запускайте из репозитория twilka");
+    d = up;
+  }
+}
+
+function args(argv: string[]) {
+  const out: Record<string, string> = {};
+  const pos: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i].startsWith("--")) {
+      const k = argv[i].slice(2);
+      const v = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[++i] : "1";
+      out[k] = v;
+    } else pos.push(argv[i]);
+  }
+  return { out, pos };
+}
+
+function load(root: string, quiet = false): Baked {
+  const worldDir = path.join(root, "world");
+  const t0 = Date.now();
+  const lib = loadLibrary(worldDir);
+  const { def, recipes } = loadWorld(worldDir);
+  const model = new WorldModel(def, lib, recipes);
+  const b = bake(model, loadEdits(worldDir), quiet ? () => {} : (s) => console.log(s));
+  if (!quiet) console.log(`  запекание: ${((Date.now() - t0) / 1000).toFixed(1)} с`);
+  return b;
+}
+
+function chunkStatsOnly(b: Baked): ChunkStat[] {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "world-"));
+  try {
+    return writeOutput(b, tmp);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+function printIssues(issues: ReturnType<typeof validate>) {
+  if (!issues.length) console.log("✔ проверки пройдены");
+  for (const i of issues) console.log(`${i.level === "error" ? "✖" : "⚠"} ${i.text}`);
+}
+
+function main() {
+  const [cmd = "build", ...rest] = process.argv.slice(2);
+  const { out: opt } = args(rest);
+  const root = findRoot(process.cwd());
+  const previews = path.join(root, "world", "previews");
+  fs.mkdirSync(previews, { recursive: true });
+
+  if (cmd === "build") {
+    console.log("world build");
+    const b = load(root);
+    const outDir = path.join(root, "apps", "client", "public", "world");
+    const stats = writeOutput(b, outDir);
+    for (const layer of ["full", "biome", "height", "walk"] as Layer[]) fs.writeFileSync(path.join(previews, `${layer}.png`), renderPreview(b, layer));
+    const issues = validate(b, stats);
+    const gz = stats.reduce((a, s) => a + s.gzBytes, 0);
+    const summary = [
+      `# Сборка мира «${b.model.def.name}»`,
+      "",
+      `- чанков: ${stats.length}, декораций: ${b.doodads.length} (твёрдых ${b.doodads.filter((d) => d.solid).length}), спавнов: ${b.spawns.length}, интерактивов: ${b.objects.interactables.length}`,
+      `- данные: ${(gz / 1024).toFixed(0)} КБ в gzip`,
+      `- превью: full.png, biome.png, height.png, walk.png`,
+      "",
+      "## Проверки",
+      ...(issues.length ? issues.map((i) => `- ${i.level === "error" ? "✖" : "⚠"} ${i.text}`) : ["- ✔ всё в порядке"]),
+    ].join("\n");
+    fs.writeFileSync(path.join(previews, "REPORT.md"), summary + "\n");
+    console.log(summary);
+    if (issues.some((i) => i.level === "error")) process.exitCode = 1;
+    return;
+  }
+
+  if (cmd === "preview") {
+    const b = load(root, true);
+    const layer = (opt.layer as Layer) || "full";
+    let view = {};
+    if (opt.at) {
+      const [x, z] = opt.at.split(",").map(Number);
+      const r = Number(opt.radius || 20);
+      view = { x0: x - r, z0: z - r, x1: x + r, z1: z + r, ppm: Number(opt.ppm || 10) };
+    } else if (opt.ppm) view = { ppm: Number(opt.ppm) };
+    const file = opt.out || path.join(previews, `${layer}${opt.at ? "_" + opt.at.replace(",", "_") : ""}.png`);
+    fs.writeFileSync(file, renderPreview(b, layer, view));
+    console.log(file);
+    return;
+  }
+
+  if (cmd === "validate" || cmd === "stats") {
+    const b = load(root, true);
+    const stats = chunkStatsOnly(b);
+    if (cmd === "stats") {
+      const top = [...stats].sort((a, c) => c.tris - a.tris).slice(0, 10);
+      console.log("чанк     декор   треуг.   КБ(gz)  палитра");
+      for (const s of top) console.log(`${s.id.padEnd(8)} ${String(s.doodads).padStart(5)} ${String(Math.round(s.tris / 1000) + "k").padStart(8)} ${(s.gzBytes / 1024).toFixed(0).padStart(7)}  ${s.palette.join(",")}`);
+    }
+    printIssues(validate(b, stats));
+    return;
+  }
+
+  if (cmd === "inspect") {
+    if (!opt.at) throw new Error("нужно --at x,z");
+    const [x, z] = opt.at.split(",").map(Number);
+    console.log(inspectAt(load(root, true), x, z));
+    return;
+  }
+
+  console.log("команды: build | preview | validate | inspect | stats");
+}
+
+main();

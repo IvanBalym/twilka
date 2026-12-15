@@ -1,0 +1,4 @@
+{
+  // Ручные правки поверх сборки: move | remove | add | rotate | scale (id — из inspect/превью)
+  "ops": []
+}

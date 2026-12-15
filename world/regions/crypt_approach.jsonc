@@ -1,0 +1,22 @@
+// Подход к склепу: два яруса утёсов с пандусами, руины, вход в подземелье.
+{
+  "region": { "id": "crypt_approach", "name": "Подход к склепу", "shape": { "polygon": [[-80, -82], [80, -86], [80, -144], [-80, -144]] }, "biome": "crypt_approach", "edge": 18, "levelBand": [5, 6], "music": "crypt_approach" },
+  "steps": [
+    // первый ярус (+3.5 м) и пандус на дороге
+    { "cliff": { "level": 1, "jag": 0.8, "shape": { "polygon": [[-80, -84], [-30, -88], [-8, -86], [12, -88], [40, -92], [80, -88], [80, -144], [-80, -144]] } } },
+    { "ramp": { "from": [1, -79], "to": [0, -96], "width": 8 } },
+    // второй ярус (+7 м) у склепа
+    { "cliff": { "level": 2, "jag": 0.6, "shape": { "polygon": [[-30, -114], [30, -116], [34, -144], [-34, -144]] } } },
+    { "ramp": { "from": [1, -106], "to": [0, -123], "width": 7 } },
+
+    { "clearing": { "at": [0, -131], "radius": 8 } },
+    { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "name": "Склеп", "action": "Войти в склеп", "at": [0, -136], "radius": 3, "targetZone": "dungeon", "targetSpawn": "default" } },
+    { "player_spawn": { "id": "crypt_return", "at": [0, -127] } },
+    { "light": { "at": [-4, -135], "y": 2.2, "color": "#ff8a3a", "intensity": 4, "radius": 7, "flicker": true } },
+    { "light": { "at": [4, -135], "y": 2.2, "color": "#ff8a3a", "intensity": 4, "radius": 7, "flicker": true } },
+    { "scatter": { "set": "crypt_ruins", "shape": { "circle": [0, -124, 12] }, "count": 8 } },
+    { "camera_region": { "shape": { "circle": [0, -130, 10] }, "distance": 21, "pitch": 48 } },
+
+    { "spawns_from_biome": { "count": 3, "minSpacing": 10, "level": [5, 6] } }
+  ]
+}

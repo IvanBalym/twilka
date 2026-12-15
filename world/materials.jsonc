@@ -1,0 +1,18 @@
+// Материалы земли. procedural — описание тайлящейся текстуры (генерируется в игре),
+// texture — путь к настоящей текстуре (позже, переопределяет procedural).
+// priority: при смешивании материал с большим приоритетом ложится поверх.
+[
+  { "id": "grass_lush",  "name": "Сочная трава",   "priority": 10, "procedural": { "base": "#5d8a3c", "accent": "#78a64a", "dark": "#3e6427", "pattern": "grass",  "scale": 0.35 } },
+  { "id": "grass_dark",  "name": "Тёмная трава",   "priority": 12, "procedural": { "base": "#3f6e2a", "accent": "#55893a", "dark": "#284a1b", "pattern": "grass",  "scale": 0.35 } },
+  { "id": "grass_dead",  "name": "Мёртвая трава",  "priority": 13, "procedural": { "base": "#6b6a3c", "accent": "#857f4a", "dark": "#4a4828", "pattern": "grass",  "scale": 0.35 } },
+  { "id": "moss",        "name": "Мох",            "priority": 15, "procedural": { "base": "#4c6b3a", "accent": "#5f8045", "dark": "#33492a", "pattern": "moss",   "scale": 0.5 } },
+  { "id": "leaves",      "name": "Опавшая хвоя",   "priority": 16, "procedural": { "base": "#6b5a32", "accent": "#7f6a3a", "dark": "#4a3d22", "pattern": "litter", "scale": 0.6 } },
+  { "id": "dirt",        "name": "Земля",          "priority": 20, "procedural": { "base": "#7a6040", "accent": "#8c7050", "dark": "#5a452c", "pattern": "dirt",   "scale": 0.5 } },
+  { "id": "dirt_road",   "name": "Дорога",         "priority": 30, "procedural": { "base": "#8a7050", "accent": "#9c8260", "dark": "#6a5338", "pattern": "road",   "scale": 0.4 } },
+  { "id": "mud",         "name": "Грязь",          "priority": 25, "procedural": { "base": "#4a3d2c", "accent": "#5a4a36", "dark": "#33291d", "pattern": "mud",    "scale": 0.5 } },
+  { "id": "sand",        "name": "Песок",          "priority": 22, "procedural": { "base": "#b8a272", "accent": "#c9b588", "dark": "#97845a", "pattern": "sand",   "scale": 0.4 } },
+  { "id": "gravel",      "name": "Гравий",         "priority": 35, "procedural": { "base": "#77746c", "accent": "#8b887e", "dark": "#55524c", "pattern": "gravel", "scale": 0.3 } },
+  { "id": "rock",        "name": "Камень",         "priority": 40, "procedural": { "base": "#7d7a72", "accent": "#928f86", "dark": "#58554f", "pattern": "rock",   "scale": 0.6 } },
+  { "id": "rock_dark",   "name": "Тёмный камень",  "priority": 42, "procedural": { "base": "#4e4b48", "accent": "#625e5a", "dark": "#353330", "pattern": "rock",   "scale": 0.6 } },
+  { "id": "crypt_tiles", "name": "Плиты склепа",   "priority": 50, "procedural": { "base": "#5a5560", "accent": "#6c6772", "dark": "#3e3a44", "pattern": "tiles",  "scale": 0.5 } }
+]

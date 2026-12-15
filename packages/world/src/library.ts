@@ -1,0 +1,254 @@
+import fs from "fs";
+import path from "path";
+import type { Shape, Vec } from "./geom";
+
+// ---------------- типы библиотек ----------------
+
+export interface MaterialDef {
+  id: string;
+  name: string;
+  /** при смешивании материал с большим приоритетом «ложится поверх» */
+  priority: number;
+  procedural: { base: string; accent: string; dark: string; pattern: string; scale: number };
+  texture?: string | null;
+  walk?: { speedMult?: number; footstep?: string };
+}
+
+/** Условия по месту. Числа — метры/градусы; [a, b] — диапазон */
+export interface Where {
+  nearPath?: number | [number, number];
+  awayFromPath?: number | [number, number];
+  slopeAbove?: number;
+  slopeBelow?: number;
+  heightAbove?: number;
+  heightBelow?: number;
+  nearWater?: number;
+  nearCliff?: number;
+}
+
+export interface GroundEntry {
+  material: string;
+  /** обычный вес; если не задан и есть where — это «накладка», которая перекрывает остальное */
+  weight?: number;
+  where?: Where;
+}
+
+export interface DoodadRule {
+  /** одна модель из каталога или набор */
+  model?: string;
+  set?: string;
+  /** вероятность посадки в узле сетки 0..1 */
+  density: number;
+  /** шаг сетки кандидатов, м (по умолчанию из набора/каталога) */
+  spacing?: number;
+  scale?: [number, number];
+  where?: Where;
+  maxSlope?: number;
+  solid?: boolean;
+  /** «чаща»: где правило действует в полную силу, местность непроходима (как лес в WC3),
+   *  даже если между деревьями случайно остались просветы */
+  blocks?: boolean;
+}
+
+export interface BiomeDef {
+  id: string;
+  name: string;
+  extends?: string;
+  abstract?: boolean;
+  /** цвет на превью */
+  color?: string;
+  ground?: GroundEntry[];
+  cliffMaterial?: string;
+  shoreMaterial?: string;
+  doodads?: DoodadRule[];
+  particles?: { type: string; density: number }[];
+  ambience?: { sky?: string; fog?: { color: string; near: number; far: number }; ambient?: number; sun?: number; music?: string };
+  mobs?: { pool: string[]; levelBand?: [number, number] };
+  /** заменить, а не дополнить списки родителя */
+  replace?: ("ground" | "doodads" | "particles")[];
+}
+
+export interface CatalogEntry {
+  id: string;
+  /** id модели для рендера: prop из props.glb или особая (spruce) */
+  model: string;
+  radius: number;
+  solid: boolean;
+  tags: string[];
+  scale: [number, number];
+  /** треугольников при масштабе 1 (для бюджетов) */
+  tris: number;
+  /** цвет точки на превью */
+  color?: string;
+  align?: "up" | "slope";
+}
+
+export interface DoodadSet {
+  id: string;
+  spacing: number;
+  items: { model: string; weight: number; scale?: [number, number] }[];
+}
+
+export interface Library {
+  materials: Record<string, MaterialDef>;
+  biomes: Record<string, BiomeDef>;
+  catalog: Record<string, CatalogEntry>;
+  sets: Record<string, DoodadSet>;
+}
+
+// ---------------- рецепты ----------------
+
+export type Step =
+  | { paint_biome: { biome: string; shape: Shape; edge?: number } }
+  | { cliff: { level: number; shape: Shape; jag?: number } }
+  | { ramp: { from: Vec; to: Vec; width: number } }
+  | { hill: { at: Vec; radius: number; height: number; profile?: "dome" | "plateau" | "cone" } }
+  | { flatten: { shape: Shape; height: number; edge?: number } }
+  | { water: { shape: Shape; level: number } }
+  | { path: { spline: Vec[]; width: number; material?: string; id?: string } }
+  | { clearing: { at: Vec; radius: number } }
+  | { place: { model: string; at: Vec; rot?: number; scale?: number; y?: number; id?: string } }
+  | { scatter: { set?: string; model?: string; shape: Shape; count: number; minSpacing?: number; scale?: [number, number] } }
+  | { light: { at: Vec; y?: number; color: string; intensity: number; radius: number; flicker?: boolean } }
+  | { emitter: { type: string; shape: Shape; density?: number } }
+  | { interactable: Record<string, unknown> & { id: string; type: string; at: Vec } }
+  | { building: { at: Vec; w: number; d: number; h: number; rot?: number; color: string; roof?: string } }
+  | { spawn: { mob: string; at: Vec; level?: [number, number]; count?: number; radius?: number; respawnMs?: number | null } }
+  | { spawns_from_biome: { count: number; minSpacing?: number; within?: Shape; level?: [number, number]; levelBy?: "north" | "south" | "flat" } }
+  | { player_spawn: { id: string; at: Vec } }
+  | { camera_region: { shape: Shape; distance: number; pitch: number } };
+
+export interface RegionRecipe {
+  region: { id: string; name: string; shape: Shape; biome?: string; edge?: number; levelBand?: [number, number]; music?: string };
+  steps: Step[];
+}
+
+export interface WorldDef {
+  name: string;
+  seed: number;
+  /** [minX, minZ, maxX, maxZ] в метрах */
+  bounds: [number, number, number, number];
+  chunkSize: number;
+  /** шаг сетки запекания, м */
+  resolution: number;
+  cliffStep: number;
+  defaultBiome: string;
+  /** глобальный шум высоты */
+  baseNoise?: { amplitude: number; scale: number };
+  regions: string[];
+  steps?: Step[];
+}
+
+// ---------------- загрузка ----------------
+
+/** JSON с комментариями // и /* *\/ и хвостовыми запятыми */
+export function readJsonc<T>(file: string): T {
+  const src = fs.readFileSync(file, "utf8");
+  let out = "";
+  let i = 0;
+  let inStr = false;
+  while (i < src.length) {
+    const c = src[i];
+    if (inStr) {
+      out += c;
+      if (c === "\\") {
+        out += src[i + 1];
+        i += 2;
+        continue;
+      }
+      if (c === '"') inStr = false;
+      i++;
+      continue;
+    }
+    if (c === '"') {
+      inStr = true;
+      out += c;
+      i++;
+      continue;
+    }
+    if (c === "/" && src[i + 1] === "/") {
+      while (i < src.length && src[i] !== "\n") i++;
+      continue;
+    }
+    if (c === "/" && src[i + 1] === "*") {
+      i = src.indexOf("*/", i + 2) + 2;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  out = out.replace(/,(\s*[}\]])/g, "$1");
+  try {
+    return JSON.parse(out) as T;
+  } catch (e) {
+    throw new Error(`${file}: ${(e as Error).message}`);
+  }
+}
+
+function asMap<T extends { id: string }>(list: T[] | Record<string, T>): Record<string, T> {
+  if (!Array.isArray(list)) return list;
+  return Object.fromEntries(list.map((x) => [x.id, x]));
+}
+
+/** Разворачиваем наследование биомов: списки дополняются, поля переопределяются */
+export function resolveBiomes(raw: Record<string, BiomeDef>): Record<string, BiomeDef> {
+  const done: Record<string, BiomeDef> = {};
+  const resolve = (id: string, stack: string[] = []): BiomeDef => {
+    if (done[id]) return done[id];
+    const b = raw[id];
+    if (!b) throw new Error(`Биом не найден: ${id}`);
+    if (stack.includes(id)) throw new Error(`Цикл наследования биомов: ${[...stack, id].join(" → ")}`);
+    let out: BiomeDef = { ...b };
+    if (b.extends) {
+      const p = resolve(b.extends, [...stack, id]);
+      const rep = new Set(b.replace || []);
+      out = {
+        ...p,
+        ...b,
+        abstract: b.abstract,
+        ground: rep.has("ground") ? b.ground : [...(p.ground || []), ...(b.ground || [])],
+        doodads: rep.has("doodads") ? b.doodads : [...(p.doodads || []), ...(b.doodads || [])],
+        particles: rep.has("particles") ? b.particles : [...(p.particles || []), ...(b.particles || [])],
+        ambience: { ...p.ambience, ...b.ambience },
+        mobs: b.mobs ?? p.mobs,
+      };
+    }
+    done[id] = out;
+    return out;
+  };
+  for (const id of Object.keys(raw)) resolve(id);
+  return done;
+}
+
+export function loadLibrary(worldDir: string): Library {
+  const read = <T>(f: string) => readJsonc<T>(path.join(worldDir, f));
+  return {
+    materials: asMap(read<MaterialDef[]>("materials.jsonc")),
+    biomes: resolveBiomes(asMap(read<BiomeDef[]>("biomes.jsonc"))),
+    catalog: asMap(read<CatalogEntry[]>("catalog.jsonc")),
+    sets: asMap(read<DoodadSet[]>("sets.jsonc")),
+  };
+}
+
+export function loadWorld(worldDir: string): { def: WorldDef; recipes: RegionRecipe[] } {
+  const def = readJsonc<WorldDef>(path.join(worldDir, "world.jsonc"));
+  const recipes = def.regions.map((r) => readJsonc<RegionRecipe>(path.join(worldDir, "regions", `${r}.jsonc`)));
+  return { def, recipes };
+}
+
+export interface EditOp {
+  op: "move" | "remove" | "add" | "rotate" | "scale";
+  id?: string;
+  to?: Vec;
+  rot?: number;
+  scale?: number;
+  model?: string;
+  at?: Vec;
+  note?: string;
+}
+
+export function loadEdits(worldDir: string): EditOp[] {
+  const f = path.join(worldDir, "edits.json");
+  if (!fs.existsSync(f)) return [];
+  return readJsonc<{ ops: EditOp[] }>(f).ops || [];
+}

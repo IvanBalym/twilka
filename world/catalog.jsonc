@@ -1,0 +1,26 @@
+// Каталог моделей для декора. model — id в props.glb (или особая: spruce — ель из OBJ).
+// radius — коллизия при масштабе 1; tris — треугольников (для бюджетов); color — точка на превью.
+[
+  { "id": "spruce",        "model": "spruce",        "radius": 0.85, "solid": true,  "scale": [0.95, 1.35], "tris": 721, "tags": ["tree", "conifer"],      "color": "#1f4a22" },
+  { "id": "Tree_1_A",      "model": "Tree_1_A",      "radius": 0.6,  "solid": true,  "scale": [0.9, 1.25],  "tris": 530, "tags": ["tree", "leafy"],        "color": "#3f7d2a" },
+  { "id": "Tree_2_A",      "model": "Tree_2_A",      "radius": 0.6,  "solid": true,  "scale": [0.9, 1.25],  "tris": 336, "tags": ["tree", "leafy"],        "color": "#4a8a30" },
+  { "id": "Tree_4_A",      "model": "Tree_4_A",      "radius": 0.6,  "solid": true,  "scale": [0.9, 1.25],  "tris": 404, "tags": ["tree", "leafy"],        "color": "#3a7426" },
+  { "id": "Tree_Bare_1_A", "model": "Tree_Bare_1_A", "radius": 0.5,  "solid": true,  "scale": [1.1, 1.5],   "tris": 324, "tags": ["tree", "dead"],         "color": "#5a4a3a" },
+  { "id": "Tree_Bare_2_A", "model": "Tree_Bare_2_A", "radius": 0.5,  "solid": true,  "scale": [1.1, 1.5],   "tris": 404, "tags": ["tree", "dead"],         "color": "#6a5848" },
+  { "id": "Bush_1_A",      "model": "Bush_1_A",      "radius": 0.5,  "solid": false, "scale": [2.0, 3.0],   "tris": 72,  "tags": ["bush"],                 "color": "#4d7a33" },
+  { "id": "Bush_2_A",      "model": "Bush_2_A",      "radius": 0.5,  "solid": false, "scale": [2.0, 3.2],   "tris": 44,  "tags": ["bush"],                 "color": "#4d7a33" },
+  { "id": "Bush_2_C",      "model": "Bush_2_C",      "radius": 0.5,  "solid": false, "scale": [2.0, 3.2],   "tris": 108, "tags": ["bush"],                 "color": "#557f37" },
+  { "id": "Bush_4_A",      "model": "Bush_4_A",      "radius": 0.5,  "solid": false, "scale": [2.0, 3.2],   "tris": 44,  "tags": ["bush"],                 "color": "#4d7a33" },
+  { "id": "Grass_1_A",     "model": "Grass_1_A",     "radius": 0.3,  "solid": false, "scale": [1.3, 2.0],   "tris": 44,  "tags": ["grass"],                "color": "#6a9a40" },
+  { "id": "Grass_2_A",     "model": "Grass_2_A",     "radius": 0.3,  "solid": false, "scale": [1.3, 2.0],   "tris": 44,  "tags": ["grass"],                "color": "#6a9a40" },
+  { "id": "Rock_1_A",      "model": "Rock_1_A",      "radius": 0.4,  "solid": true,  "scale": [1.4, 2.4],   "tris": 48,  "tags": ["rock"],                 "color": "#8a8780" },
+  { "id": "Rock_2_B",      "model": "Rock_2_B",      "radius": 0.4,  "solid": true,  "scale": [1.4, 2.4],   "tris": 44,  "tags": ["rock"],                 "color": "#8a8780" },
+  { "id": "Rock_3_C",      "model": "Rock_3_C",      "radius": 0.45, "solid": true,  "scale": [1.4, 2.6],   "tris": 84,  "tags": ["rock"],                 "color": "#7a7770" },
+  { "id": "rubble_large",  "model": "rubble_large",  "radius": 1.0,  "solid": true,  "scale": [0.6, 0.9],   "tris": 788, "tags": ["ruin"],                 "color": "#6a6670" },
+  { "id": "pillar",        "model": "pillar",        "radius": 0.7,  "solid": true,  "scale": [0.7, 0.9],   "tris": 136, "tags": ["ruin"],                 "color": "#9a96a0" },
+  { "id": "barrel_large",  "model": "barrel_large",  "radius": 0.5,  "solid": true,  "scale": [0.5, 0.6],   "tris": 561, "tags": ["village"],              "color": "#8a5a2b" },
+  { "id": "barrel_small",  "model": "barrel_small",  "radius": 0.35, "solid": true,  "scale": [0.5, 0.6],   "tris": 207, "tags": ["village"],              "color": "#8a5a2b" },
+  { "id": "crates_stacked","model": "crates_stacked","radius": 0.8,  "solid": true,  "scale": [0.55, 0.65], "tris": 1331,"tags": ["village"],              "color": "#9a6a3b" },
+  { "id": "banner_red",    "model": "banner_red",    "radius": 0.3,  "solid": false, "scale": [1, 1],       "tris": 97,  "tags": ["village"],              "color": "#b03030" },
+  { "id": "candle_lit",    "model": "candle_lit",    "radius": 0.2,  "solid": false, "scale": [1, 1.4],     "tris": 120, "tags": ["crypt"],                "color": "#ffd060" }
+]

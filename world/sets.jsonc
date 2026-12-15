@@ -1,0 +1,14 @@
+// Наборы декораций: на что ссылаются биомы и scatter. spacing — шаг сетки кандидатов (м).
+[
+  { "id": "spruce_wall",      "spacing": 1.9, "items": [{ "model": "spruce", "weight": 1 }] },
+  { "id": "spruce_deep",      "spacing": 2.7, "items": [{ "model": "spruce", "weight": 1, "scale": [1.25, 1.6] }] },
+  { "id": "leafy_trees",      "spacing": 3.2, "items": [{ "model": "Tree_1_A", "weight": 1 }, { "model": "Tree_2_A", "weight": 1 }, { "model": "Tree_4_A", "weight": 1 }] },
+  { "id": "dead_trees",       "spacing": 4.0, "items": [{ "model": "Tree_Bare_1_A", "weight": 1 }, { "model": "Tree_Bare_2_A", "weight": 1 }] },
+  { "id": "path_bushes",      "spacing": 3.0, "items": [{ "model": "Bush_2_A", "weight": 2 }, { "model": "Bush_2_C", "weight": 1 }, { "model": "Bush_4_A", "weight": 2 }] },
+  { "id": "flower_bushes",    "spacing": 4.0, "items": [{ "model": "Bush_1_A", "weight": 1 }, { "model": "Bush_2_C", "weight": 1 }] },
+  { "id": "grass_tufts",      "spacing": 1.6, "items": [{ "model": "Grass_1_A", "weight": 1 }, { "model": "Grass_2_A", "weight": 1 }] },
+  { "id": "rocks",            "spacing": 5.0, "items": [{ "model": "Rock_1_A", "weight": 1 }, { "model": "Rock_2_B", "weight": 1 }, { "model": "Rock_3_C", "weight": 1 }] },
+  { "id": "cliff_edge_rocks", "spacing": 2.5, "items": [{ "model": "Rock_3_C", "weight": 2 }, { "model": "Rock_2_B", "weight": 1 }] },
+  { "id": "crypt_ruins",      "spacing": 6.0, "items": [{ "model": "rubble_large", "weight": 2 }, { "model": "pillar", "weight": 1 }, { "model": "Rock_3_C", "weight": 2 }] },
+  { "id": "village_clutter",  "spacing": 5.0, "items": [{ "model": "barrel_large", "weight": 2 }, { "model": "barrel_small", "weight": 2 }, { "model": "crates_stacked", "weight": 1 }] }
+]

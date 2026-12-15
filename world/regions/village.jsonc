@@ -1,0 +1,26 @@
+// Деревня выживших: безопасная площадь с костром, торговцем, сундуком и алтарём.
+{
+  "region": { "id": "village", "name": "Деревня выживших", "shape": { "circle": [0, 44, 24] }, "biome": "village", "edge": 10, "levelBand": [0, 0], "music": "village" },
+  "steps": [
+    { "flatten": { "shape": { "circle": [0, 44, 20] }, "height": 0, "edge": 8 } },
+    { "clearing": { "at": [0, 44], "radius": 17 } },
+    { "player_spawn": { "id": "village", "at": [0, 49] } },
+
+    { "interactable": { "id": "v_fire", "type": "campfire", "name": "Костёр", "action": "Отдохнуть у костра", "at": [0, 44], "radius": 2.6 } },
+    { "interactable": { "id": "v_merchant", "type": "merchant", "name": "Торговец", "action": "Торговать", "at": [-7, 41], "radius": 2.6,
+      "shop": ["health_potion", "mana_potion", "iron_sword", "great_axe", "oak_staff", "wooden_shield", "leather_cap", "leather_armor", "leather_pauldrons", "leather_boots"] } },
+    { "interactable": { "id": "v_stash", "type": "stash", "name": "Общий сундук", "action": "Открыть сундук", "at": [7, 41], "radius": 2.2 } },
+    { "interactable": { "id": "v_altar", "type": "altar", "name": "Алтарь Отражений", "action": "Алтарь Отражений", "at": [-7, 51], "radius": 2.6 } },
+
+    { "building": { "at": [-13, 35], "w": 6, "d": 5, "h": 3, "color": "#a58a62", "roof": "#7a3b2e" } },
+    { "building": { "at": [13, 35], "w": 6, "d": 5, "h": 3, "color": "#a58a62", "roof": "#5a4a3a" } },
+    { "building": { "at": [-13, 53], "w": 5, "d": 6, "h": 3, "color": "#9c8058", "roof": "#7a3b2e" } },
+    { "building": { "at": [13, 53], "w": 5, "d": 6, "h": 3.5, "color": "#9c8058", "roof": "#5a4a3a" } },
+
+    { "scatter": { "set": "village_clutter", "shape": { "circle": [-13, 35, 5.5] }, "count": 3 } },
+    { "scatter": { "set": "village_clutter", "shape": { "circle": [13, 53, 5.5] }, "count": 3 } },
+    { "place": { "model": "banner_red", "at": [-3, 26], "rot": 0 } },
+    { "place": { "model": "banner_red", "at": [3, 26], "rot": 0 } },
+    { "light": { "at": [0, 44], "y": 1.2, "color": "#ff9a4a", "intensity": 6, "radius": 9, "flicker": true } }
+  ]
+}
