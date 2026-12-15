@@ -10,6 +10,8 @@ import {
   type EquipSlot,
   type GameEvent,
   type InitMsg,
+  type PartyInvitedMsg,
+  type PartyStateMsg,
   type JoinOptions,
   type RotationMode,
   type Snapshot,
@@ -51,7 +53,7 @@ let transferring = false;
  * Переход между зонами: сначала входим в новую комнату (старая ещё жива и рисуется),
  * потом сразу переключаем мир и тихо выходим из старой. Canvas и модели не пересоздаются.
  */
-async function enterZone(zoneId: string, create: boolean) {
+async function enterZone(zoneId: string, create: boolean, instanceKey?: string) {
   if (!joinOpts || transferring) return;
   transferring = true;
   useUi.setState({ phase: "connecting", panel: null, error: null });
@@ -59,7 +61,8 @@ async function enterZone(zoneId: string, create: boolean) {
   try {
     // данные открытого мира (индекс ~10 КБ) — до входа, чтобы герой сразу стоял на земле
     if (zoneId === OPEN_WORLD) await worldClient.init();
-    const r = create ? await client.create(zoneId, joinOpts) : await client.joinOrCreate(zoneId, joinOpts);
+    const opts = instanceKey ? { ...joinOpts, instanceKey } : joinOpts;
+    const r = create ? await client.create(zoneId, opts) : await client.joinOrCreate(zoneId, opts);
     room = r;
     resetWorld(zoneId);
     bind(r);
@@ -88,7 +91,7 @@ function bind(r: Room) {
     if (!live()) return;
     world.selfId = m.selfId;
     world.autoAttack = m.character.autoAttack;
-    useUi.setState({ phase: "game", character: m.character, zoneId: m.zoneId });
+    useUi.setState({ phase: "game", character: m.character, zoneId: m.zoneId, channel: m.channel ?? null });
   });
   r.onMessage(MSG.SNAPSHOT, (s: Snapshot) => live() && applySnapshot(s));
   r.onMessage(MSG.EVENTS, (evs: GameEvent[]) => live() && evs.forEach(handleEvent));
@@ -98,12 +101,19 @@ function bind(r: Room) {
     useUi.setState({ character: c });
   });
   r.onMessage(MSG.TRANSFER, (m: TransferMsg) => {
-    if (live()) void enterZone(m.zoneId, m.create);
+    if (live()) void enterZone(m.zoneId, m.create, m.instanceKey);
   });
   r.onMessage(MSG.UI_OPEN, (m: UiOpenMsg) => {
     useUi.setState({ panel: m.panel, shop: m.shop || [] });
   });
-  r.onMessage(MSG.TOAST, (m: ToastMsg) => pushToast(m.text, m.kind || "info"));
+  r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.text, m.kind || "info"));
+  // группа живёт между комнатами: состояние берём только от текущей
+  r.onMessage(MSG.PARTY_STATE, (m: PartyStateMsg) => live() && useUi.setState({ party: m.members }));
+  r.onMessage(MSG.PARTY_INVITED, (m: PartyInvitedMsg) => {
+    if (!live()) return;
+    useUi.setState({ partyInvite: { ...m, at: Date.now() } });
+    platform.haptic("medium");
+  });
   r.onLeave(() => {
     if (leaving || !live()) return;
     room = null;
@@ -217,5 +227,18 @@ export const net = {
   },
   switchForm(form: FormType) {
     room?.send(MSG.FORM_SWITCH, { form });
+  },
+  partyInvite(targetId: string) {
+    room?.send(MSG.PARTY_INVITE, { targetId });
+  },
+  partyRespond(inviteId: string, accept: boolean) {
+    room?.send(MSG.PARTY_RESPOND, { inviteId, accept });
+    useUi.setState({ partyInvite: null });
+  },
+  partyLeave() {
+    room?.send(MSG.PARTY_LEAVE, {});
+  },
+  partyKick(userId: string) {
+    room?.send(MSG.PARTY_KICK, { userId });
   },
 };

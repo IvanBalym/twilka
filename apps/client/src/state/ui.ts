@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import type { CharacterView, Interactable } from "@twilka/shared";
+import type { CharacterView, Interactable, PartyInvitedMsg, PartyMemberView } from "@twilka/shared";
 
-export type Panel = null | "inventory" | "rotation" | "shop" | "stash" | "altar";
+export type Panel = null | "inventory" | "rotation" | "shop" | "stash" | "altar" | "party";
 
 export interface Toast {
   id: number;
@@ -26,6 +26,12 @@ export interface UiState {
   nearby: Interactable | null;
   /** название местности под героем */
   regionName: string | null;
+  /** канал открытого мира (null — инстанс) */
+  channel: number | null;
+  /** группа: участники (пусто — не в группе) */
+  party: PartyMemberView[];
+  /** входящее приглашение */
+  partyInvite: (PartyInvitedMsg & { at: number }) | null;
 }
 
 /** UI-стейт для React. Позиции юнитов сюда НЕ кладём — они в state/world.ts */
@@ -45,6 +51,9 @@ export const useUi = create<UiState>(() => ({
   toasts: [],
   nearby: null,
   regionName: null,
+  channel: null,
+  party: [],
+  partyInvite: null,
 }));
 
 let toastSeq = 0;

@@ -3,6 +3,7 @@ import { getZone, OVERWEIGHT_THRESHOLD } from "@twilka/shared";
 import { net } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
+import { PartyFrames, PartyInvitePrompt } from "./Party";
 
 export function Hud() {
   const hud = useUi((s) => s.hud);
@@ -11,6 +12,8 @@ export function Hud() {
   const zoneId = useUi((s) => s.zoneId);
   const nearby = useUi((s) => s.nearby);
   const regionName = useUi((s) => s.regionName);
+  const channel = useUi((s) => s.channel);
+  const partySize = useUi((s) => s.party.length);
   const toasts = useUi((s) => s.toasts);
   const panel = useUi((s) => s.panel);
   if (!ch) return null;
@@ -18,7 +21,7 @@ export function Hud() {
   const potion = ch.items.find((i) => i.storage === "BACKPACK" && i.itemId === "health_potion");
   const potionCount = ch.items.filter((i) => i.itemId === "health_potion").reduce((a, i) => a + i.qty, 0);
   const overweight = ch.weight > ch.form.derived.maxWeight * OVERWEIGHT_THRESHOLD;
-  const open = (p: "inventory" | "rotation") => {
+  const open = (p: "inventory" | "rotation" | "party") => {
     platform.haptic("light");
     useUi.setState({ panel: p });
   };
@@ -41,7 +44,10 @@ export function Hud() {
         </div>
         <div className="hud-right">
           <CurrencyPill amount={ch.gold} />
-          <span className="wc-label hud-zone">{regionName ?? zone?.name}</span>
+          <span className="wc-label hud-zone">
+            {regionName ?? zone?.name}
+            {channel != null && <small> · канал {channel}</small>}
+          </span>
           {overweight && (
             <WcBadge icon="scales" tone="warn">
               Перегруз
@@ -49,6 +55,9 @@ export function Hud() {
           )}
         </div>
       </div>
+
+      <PartyFrames />
+      <PartyInvitePrompt />
 
       {target && (
         <div className="hud-target">
@@ -88,6 +97,9 @@ export function Hud() {
         </WcButton>
         <WcButton icon round iconSize={54} variant="stone" onClick={() => open("rotation")} aria-label="Умения">
           <WcIcon name="scroll" size={26} />
+        </WcButton>
+        <WcButton icon round iconSize={54} variant="stone" badge={partySize > 1 ? partySize : undefined} onClick={() => open("party")} aria-label="Группа">
+          <WcIcon name="crown" size={26} />
         </WcButton>
       </div>
 

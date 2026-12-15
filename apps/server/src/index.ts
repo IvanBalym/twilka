@@ -45,11 +45,14 @@ const gameServer = new Server({
   transport: new WebSocketTransport({ server: httpServer }),
 });
 
-// Открытый мир — одна комната-шард; подземелья — инстансы (клиент создаёт их через client.create()).
+// Открытый мир — каналы по WORLD_CHANNEL_CAP игроков (joinOrCreate сам заполняет и открывает новые);
+// подземелья — инстансы до 4 игроков по ключу группы.
 // Старые зоны village/forest оставлены для совместимости, игра в них больше не заходит.
 gameServer.define("world", ZoneRoom, { zoneId: "world" });
 for (const zone of Object.values(ZONES)) {
-  gameServer.define(zone.id, ZoneRoom, { zoneId: zone.id });
+  const def = gameServer.define(zone.id, ZoneRoom, { zoneId: zone.id });
+  // инстансы: одна комната на группу (или на соло-игрока) — ключ выдаёт сервер при входе
+  if (zone.instanced) def.filterBy(["instanceKey"]);
 }
 // данные мира грузим сразу, чтобы первый вход не ждал
 getGeometry("world");

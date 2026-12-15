@@ -5,7 +5,12 @@ import {
   ITEMS,
   LOOT,
   LOOT_LIFETIME_MS,
-  MAX_PLAYERS_PER_ROOM,
+  AOI_RADIUS,
+  INSTANCE_CAP,
+  INSTANCE_HP_SCALE,
+  MOB_WAKE_RADIUS,
+  PARTY_SHARE_RADIUS,
+  WORLD_CHANNEL_CAP,
   MSG,
   OUT_OF_COMBAT_MS,
   OVERWEIGHT_SPEED_MULT,
@@ -35,6 +40,9 @@ import {
   type JoinOptions,
   type MobDef,
   type MobSpawn,
+  type PartyInviteMsg,
+  type PartyKickMsg,
+  type PartyRespondMsg,
   type SetRotationMsg,
   type ShopBuyMsg,
   type SkillDef,
@@ -45,6 +53,7 @@ import {
 import { authenticate, type AuthResult } from "../auth";
 import { getGeometry, type ZoneGeometry } from "../geometry";
 import { store } from "../store";
+import { parties } from "../party";
 import {
   activeForm,
   addItem,
@@ -121,10 +130,14 @@ interface MobEnt {
   homeZ: number;
   hp: number;
   maxHp: number;
+  /** HP без поправки на размер группы в инстансе */
+  baseMaxHp: number;
   atk: number;
   defense: number;
   exp: number;
   state: "idle" | "chase" | "return";
+  /** нет игроков рядом — AI не считается */
+  asleep: boolean;
   targetId: string | null;
   threat: Map<string, number>;
   nextAttackAt: number;
@@ -180,6 +193,12 @@ interface AuthData {
   auth: AuthResult;
 }
 
+/** занятые номера каналов открытого мира */
+const usedChannels = new Set<number>();
+
+/** Снапшот-объект с позицией — для фильтра по видимости */
+type Positioned = { x: number; z: number };
+
 export class ZoneRoom extends Room {
   zone!: ZoneGeometry;
   players = new Map<string, PlayerEnt>();
@@ -188,17 +207,29 @@ export class ZoneRoom extends Room {
   telegraphs = new Map<string, TelegraphEnt>();
   events: GameEvent[] = [];
   private idSeq = 0;
+  /** номер канала (только открытый мир) */
+  channel: number | null = null;
+  /** множитель HP мобов инстанса — по числу игроков */
+  hpMult = 1;
 
   private nextId(prefix: string) {
     return `${prefix}${++this.idSeq}`;
   }
 
-  onCreate(options: { zoneId: string }) {
+  onCreate(options: { zoneId: string; instanceKey?: string }) {
     const zone = getGeometry(options.zoneId);
     if (!zone) throw new Error(`Unknown zone ${options.zoneId}`);
     this.zone = zone;
-    this.maxClients = MAX_PLAYERS_PER_ROOM;
-    this.setMetadata({ zoneId: zone.id });
+    if (zone.instanced) {
+      this.maxClients = INSTANCE_CAP;
+    } else {
+      this.maxClients = WORLD_CHANNEL_CAP;
+      let ch = 1;
+      while (usedChannels.has(ch)) ch++;
+      usedChannels.add(ch);
+      this.channel = ch;
+    }
+    this.setMetadata({ zoneId: zone.id, channel: this.channel, instanceKey: options.instanceKey ?? null });
 
     for (const sp of zone.mobSpawns) {
       for (let i = 0; i < sp.count; i++) this.spawnMob(getMob(sp.mobId), sp, null);
@@ -253,7 +284,51 @@ export class ZoneRoom extends Room {
       this.toast(c, `Облик: ${viewOf(p.ch).form.name}`, "good");
     });
 
+    // ---- группа ----
+    this.onMessage(MSG.PARTY_INVITE, (c, m: PartyInviteMsg) => {
+      const p = this.players.get(c.sessionId);
+      const t = m && this.players.get(m.targetId);
+      if (!p || !t) return;
+      const res = parties.invite(p.ch.userId, t.ch.userId);
+      this.toast(c, res.ok ? `Приглашение отправлено: ${t.ch.name}` : res.reason, res.ok ? "info" : "warn");
+    });
+    this.onMessage(MSG.PARTY_RESPOND, (c, m: PartyRespondMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      const res = parties.respond(p.ch.userId, m.inviteId, !!m.accept);
+      if (!res.ok) this.toast(c, res.reason, "warn");
+    });
+    this.onMessage(MSG.PARTY_LEAVE, (c) => {
+      const p = this.players.get(c.sessionId);
+      if (p) parties.leave(p.ch.userId);
+    });
+    this.onMessage(MSG.PARTY_KICK, (c, m: PartyKickMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      const res = parties.kick(p.ch.userId, m.userId);
+      if (!res.ok) this.toast(c, res.reason, "warn");
+    });
+
     this.setSimulationInterval((dt) => this.tick(dt), TICK_MS);
+  }
+
+  onDispose() {
+    if (this.channel != null) usedChannels.delete(this.channel);
+  }
+
+  /** Инстанс: HP мобов по числу игроков (×1 / ×1.8 / ×2.5 / ×3.2), процент здоровья сохраняется */
+  private rescale() {
+    if (!this.zone.instanced) return;
+    const n = Math.max(1, Math.min(INSTANCE_HP_SCALE.length, this.players.size));
+    const mult = INSTANCE_HP_SCALE[n - 1];
+    if (mult === this.hpMult) return;
+    this.hpMult = mult;
+    for (const m of this.mobs.values()) {
+      if (m.summoned) continue;
+      const pct = m.dead ? 1 : m.hp / m.maxHp;
+      m.maxHp = Math.round(m.baseMaxHp * mult);
+      if (!m.dead) m.hp = Math.max(1, Math.round(m.maxHp * pct));
+    }
   }
 
   onAuth(_client: Client, options: JoinOptions): AuthData | false {
@@ -313,7 +388,26 @@ export class ZoneRoom extends Room {
     };
     this.resetRotationState(p);
     this.players.set(client.sessionId, p);
-    client.send(MSG.INIT, { selfId: client.sessionId, zoneId: this.zone.id, character: viewOf(ch) });
+    client.send(MSG.INIT, { selfId: client.sessionId, zoneId: this.zone.id, character: viewOf(ch), channel: this.channel });
+    parties.register({
+      userId: ch.userId,
+      name: ch.name,
+      roomId: this.roomId,
+      zoneId: this.zone.id,
+      sid: client.sessionId,
+      send: (type, msg) => client.send(type, msg),
+      stats: () => ({
+        form: p.ch.activeForm,
+        level: activeForm(p.ch).level,
+        hp: Math.ceil(p.hp),
+        mhp: p.derived.maxHp,
+        mp: Math.floor(p.mp),
+        mmp: p.derived.maxMp,
+        x: p.x,
+        z: p.z,
+      }),
+    });
+    this.rescale();
   }
 
   onLeave(client: Client) {
@@ -323,6 +417,8 @@ export class ZoneRoom extends Room {
     p.ch.mp = p.mp;
     this.players.delete(client.sessionId);
     this.forgetPlayer(p.id);
+    parties.unregister(p.ch.userId, client.sessionId);
+    this.rescale();
   }
 
   // ---------------- Сообщения ----------------
@@ -395,7 +491,14 @@ export class ZoneRoom extends Room {
         p.ch.pendingTransfer = { zoneId: target.id, spawnKey: it.targetSpawn || "default" };
         p.ch.hp = p.hp;
         p.ch.mp = p.mp;
-        c.send(MSG.TRANSFER, { zoneId: target.id, create: !!target.instanced });
+        if (target.instanced) {
+          // группа попадает в один инстанс (до 4), соло — в личный
+          const party = parties.partyOf(p.ch.userId);
+          const instanceKey = party ? `party:${party.id}` : `solo:${p.ch.userId}`;
+          c.send(MSG.TRANSFER, { zoneId: target.id, create: false, instanceKey });
+        } else {
+          c.send(MSG.TRANSFER, { zoneId: target.id, create: false });
+        }
         break;
       }
       case "merchant":
@@ -511,6 +614,7 @@ export class ZoneRoom extends Room {
     const level = levelOverride ?? randInt(lvRange[0], lvRange[1]);
     const st = mobStatsAt(def, level);
     const now = Date.now();
+    const hpMult = summoned ? 1 : this.hpMult;
     const m: MobEnt = {
       id: this.nextId("m"),
       def,
@@ -521,12 +625,14 @@ export class ZoneRoom extends Room {
       spawn,
       homeX: pos.x,
       homeZ: pos.z,
-      hp: st.maxHp,
-      maxHp: st.maxHp,
+      hp: Math.round(st.maxHp * hpMult),
+      maxHp: Math.round(st.maxHp * hpMult),
+      baseMaxHp: st.maxHp,
       atk: st.atk,
       defense: st.def,
       exp: st.exp,
       state: "idle",
+      asleep: false,
       targetId: null,
       threat: new Map(),
       nextAttackAt: 0,
@@ -561,33 +667,37 @@ export class ZoneRoom extends Room {
     const now = Date.now();
 
     for (const p of this.players.values()) this.updatePlayer(p, dt, now);
-    for (const m of this.mobs.values()) this.updateMob(m, dt, now);
+    for (const m of this.mobs.values()) {
+      if (!m.dead && this.sleepCheck(m)) continue;
+      this.updateMob(m, dt, now);
+    }
     this.updateTelegraphs(now);
     this.updateLoot(now);
 
-    const snap: Snapshot = {
-      t: now,
-      p: [...this.players.values()].map((p) => ({
-        id: p.id,
-        n: p.ch.name,
-        x: r2(p.x),
-        z: r2(p.z),
-        r: r2(p.rot),
-        hp: Math.ceil(p.hp),
-        mhp: p.derived.maxHp,
-        mp: Math.floor(p.mp),
-        mmp: p.derived.maxMp,
-        lv: activeForm(p.ch).level,
-        g: p.ch.gender,
-        f: p.ch.activeForm,
-        a: p.anim,
-        tg: p.targetId,
-        seq: p.seq,
-        fs: p.forceSeq,
-        w: p.held.w,
-        o: p.held.o,
-      })),
-      m: [...this.mobs.values()].map((m) => ({
+    // ---- снапшот: собираем один раз, каждому клиенту — только то, что рядом (AOI)
+    const players = [...this.players.values()].map((p) => ({
+      id: p.id,
+      n: p.ch.name,
+      x: r2(p.x),
+      z: r2(p.z),
+      r: r2(p.rot),
+      hp: Math.ceil(p.hp),
+      mhp: p.derived.maxHp,
+      mp: Math.floor(p.mp),
+      mmp: p.derived.maxMp,
+      lv: activeForm(p.ch).level,
+      g: p.ch.gender,
+      f: p.ch.activeForm,
+      a: p.anim,
+      tg: p.targetId,
+      seq: p.seq,
+      fs: p.forceSeq,
+      w: p.held.w,
+      o: p.held.o,
+    }));
+    const mobs = [...this.mobs.values()]
+      .filter((m) => !m.asleep)
+      .map((m) => ({
         id: m.id,
         k: m.def.id,
         x: r2(m.x),
@@ -597,28 +707,84 @@ export class ZoneRoom extends Room {
         mhp: m.maxHp,
         lv: m.level,
         a: m.anim,
-      })),
-      l: [...this.loot.values()].map((l) => ({ id: l.id, i: l.itemId, q: l.qty, x: r2(l.x), z: r2(l.z) })),
-      tg: [...this.telegraphs.values()].map((t) => ({
-        id: t.id,
-        x: r2(t.x),
-        z: r2(t.z),
-        rad: t.radius,
-        left: Math.max(0, t.start + t.dur - now),
-        dur: t.dur,
-      })),
-    };
-    this.broadcast(MSG.SNAPSHOT, snap);
-    if (this.events.length) {
-      this.broadcast(MSG.EVENTS, this.events);
-      this.events = [];
+      }));
+    const loot = [...this.loot.values()].map((l) => ({ id: l.id, i: l.itemId, q: l.qty, x: r2(l.x), z: r2(l.z) }));
+    const teles = [...this.telegraphs.values()].map((t) => ({
+      id: t.id,
+      x: r2(t.x),
+      z: r2(t.z),
+      rad: t.radius,
+      left: Math.max(0, t.start + t.dur - now),
+      dur: t.dur,
+    }));
+    const posOf = new Map<string, Positioned>();
+    for (const p of players) posOf.set(p.id, p);
+    for (const m of mobs) posOf.set(m.id, m);
+    const R2 = AOI_RADIUS * AOI_RADIUS;
+    for (const viewer of this.players.values()) {
+      const near = (o: Positioned) => dist2(viewer.x, viewer.z, o.x, o.z) <= R2;
+      const snap: Snapshot = {
+        t: now,
+        p: players.filter((o) => o.id === viewer.id || near(o)),
+        m: mobs.filter(near),
+        l: loot.filter(near),
+        tg: teles.filter((t) => dist2(viewer.x, viewer.z, t.x, t.z) <= (AOI_RADIUS + t.rad) ** 2),
+      };
+      viewer.client.send(MSG.SNAPSHOT, snap);
+      if (this.events.length) {
+        const evs = this.events.filter((e) => {
+          const ids = "s" in e ? [e.s, (e as { t?: string }).t] : [(e as { t: string }).t];
+          return ids.some((id) => id === viewer.id || (id != null && posOf.has(id) && near(posOf.get(id)!)));
+        });
+        if (evs.length) viewer.client.send(MSG.EVENTS, evs);
+      }
     }
+    this.events = [];
     for (const p of this.players.values()) {
       if (p.dirty) {
         p.dirty = false;
         p.client.send(MSG.CHARACTER, viewOf(p.ch));
       }
     }
+  }
+
+  /**
+   * Сон моба: если ни одного игрока в MOB_WAKE_RADIUS, AI не считается.
+   * Засыпая, моб бросает погоню и мгновенно возвращается домой с полным HP —
+   * так он не «тащится» за игроком до деревни. true — моб спит.
+   */
+  private sleepCheck(m: MobEnt): boolean {
+    const R2 = MOB_WAKE_RADIUS * MOB_WAKE_RADIUS;
+    let awake = false;
+    for (const p of this.players.values()) {
+      if (dist2(p.x, p.z, m.x, m.z) <= R2 || dist2(p.x, p.z, m.homeX, m.homeZ) <= R2) {
+        awake = true;
+        break;
+      }
+    }
+    if (awake) {
+      m.asleep = false;
+      return false;
+    }
+    if (!m.asleep) {
+      m.asleep = true;
+      if (m.summoned) {
+        this.mobs.delete(m.id);
+        return true;
+      }
+      m.x = m.homeX;
+      m.z = m.homeZ;
+      m.hp = m.maxHp;
+      m.state = "idle";
+      m.targetId = null;
+      m.threat.clear();
+      m.dots = [];
+      m.path = null;
+      m.castingUntil = 0;
+      m.anim = "idle";
+      for (const [id, t] of this.telegraphs) if (t.sourceId === m.id) this.telegraphs.delete(id);
+    }
+    return true;
   }
 
   private nearestMob(x: number, z: number, radius: number): MobEnt | null {
@@ -808,9 +974,21 @@ export class ZoneRoom extends Room {
       m.respawnAt = now + m.spawn.respawnMs;
     }
 
-    // Опыт всем участникам боя (группы — следующей итерацией)
+    // Опыт: всем участникам боя и их союзникам по группе поблизости
     const rules = this.zone.expRules;
+    const recipients = new Set<string>();
+    const byUser = new Map<string, PlayerEnt>();
+    for (const pl of this.players.values()) byUser.set(pl.ch.userId, pl);
     for (const pid of m.threat.keys()) {
+      const p = this.players.get(pid);
+      if (!p) continue;
+      recipients.add(p.id);
+      for (const uid of parties.mates(p.ch.userId)) {
+        const mate = byUser.get(uid);
+        if (mate && mate.hp > 0 && dist2(mate.x, mate.z, m.x, m.z) <= PARTY_SHARE_RADIUS ** 2) recipients.add(mate.id);
+      }
+    }
+    for (const pid of recipients) {
       const p = this.players.get(pid);
       if (!p) continue;
       const fs = activeForm(p.ch);
@@ -938,7 +1116,9 @@ export class ZoneRoom extends Room {
       }
       if (ab.type === "summon") {
         const def = getMob(ab.mobId);
-        for (let i = 0; i < ab.count; i++) {
+        // в инстансе на каждого дополнительного игрока — ещё один миньон в волне
+        const extra = this.zone.instanced ? Math.max(0, Math.min(this.players.size, INSTANCE_HP_SCALE.length) - 1) : 0;
+        for (let i = 0; i < ab.count + extra; i++) {
           const s = this.spawnMob(def, null, { x: m.x, z: m.z }, true, Math.max(1, m.level - 3));
           s.state = "chase";
           s.targetId = target.id;

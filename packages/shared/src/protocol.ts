@@ -21,6 +21,10 @@ export const MSG = {
   SHOP_BUY: "shop_buy",
   STAT_ADD: "stat_add",
   FORM_SWITCH: "form_switch",
+  PARTY_INVITE: "party_invite",
+  PARTY_RESPOND: "party_respond",
+  PARTY_LEAVE: "party_leave",
+  PARTY_KICK: "party_kick",
   // сервер -> клиент
   INIT: "init",
   SNAPSHOT: "snap",
@@ -29,6 +33,8 @@ export const MSG = {
   TRANSFER: "transfer",
   UI_OPEN: "ui_open",
   TOAST: "toast",
+  PARTY_INVITED: "party_invited",
+  PARTY_STATE: "party_state",
 } as const;
 
 export interface JoinOptions {
@@ -37,6 +43,8 @@ export interface JoinOptions {
   guestId?: string;
   name?: string;
   gender?: Gender;
+  /** ключ инстанса подземелья (группа или соло) — выдаёт сервер в TRANSFER */
+  instanceKey?: string;
 }
 
 // ---- клиент -> сервер ----
@@ -185,11 +193,51 @@ export interface InitMsg {
   selfId: string;
   zoneId: string;
   character: CharacterView;
+  /** номер канала открытого мира (для инстансов — null) */
+  channel: number | null;
 }
 
 export interface TransferMsg {
   zoneId: string;
   create: boolean;
+  instanceKey?: string;
+}
+
+// ---- группа ----
+/** пригласить игрока (sessionId в той же комнате) */
+export interface PartyInviteMsg {
+  targetId: string;
+}
+export interface PartyRespondMsg {
+  inviteId: string;
+  accept: boolean;
+}
+export interface PartyKickMsg {
+  userId: string;
+}
+export interface PartyInvitedMsg {
+  inviteId: string;
+  fromName: string;
+  expiresInMs: number;
+}
+export interface PartyMemberView {
+  userId: string;
+  name: string;
+  form: string;
+  level: number;
+  hp: number;
+  mhp: number;
+  mp: number;
+  mmp: number;
+  /** где сейчас: "world" / "dungeon" / null — не в игре */
+  zone: string | null;
+  /** sessionId в комнате получателя, если вы в одной комнате */
+  sid: string | null;
+  leader: boolean;
+}
+export interface PartyStateMsg {
+  partyId: string | null;
+  members: PartyMemberView[];
 }
 
 export interface UiOpenMsg {

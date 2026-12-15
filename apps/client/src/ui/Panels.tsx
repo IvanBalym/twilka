@@ -19,6 +19,7 @@ import { allowedSlots, canPlace, ITEMS, SKILLS, STAT_KEYS } from "@twilka/shared
 import { net } from "../net/connection";
 import { useUi } from "../state/ui";
 import { ItemIcon, itemCard, itemRarity } from "./itemVisual";
+import { PartyPanel } from "./Party";
 
 const STAT_LABEL = { str: "Сила", agi: "Ловкость", int: "Интеллект" } as const;
 
@@ -322,6 +323,9 @@ export function Panels() {
       </ChainedModal>
       <ChainedModal open={panel === "altar"} onClose={close} title="Алтарь Отражений" gold width={460}>
         <AltarBody />
+      </ChainedModal>
+      <ChainedModal open={panel === "party"} onClose={close} title="Группа" width={420}>
+        <PartyPanel />
       </ChainedModal>
       <ChainedModal open={panel === "stash"} onClose={close} title="Общий сундук" width={420} footer={<WcButton onClick={close}>Закрыть</WcButton>}>
         <p style={{ margin: 0 }}>Скоро: общий склад аккаунта для передачи предметов между формами.</p>

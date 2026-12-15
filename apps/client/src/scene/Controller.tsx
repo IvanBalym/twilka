@@ -15,6 +15,7 @@ import { world } from "../state/world";
 
 const cam = { dist: CAMERA_DISTANCE, pitch: CAMERA_PITCH_DEG, x: 0, y: 0, z: 0, init: false };
 let lastRegion: string | null = null;
+const KITE_CAMERA_MULT = 1.12;
 const look = new THREE.Vector3();
 
 function angleLerp(a: number, b: number, t: number) {
@@ -74,7 +75,10 @@ export function Controller({ view }: { view: ZoneView }) {
     // --- камера
     const fx = me ? me.x : view.defaultPos.x;
     const fz = me ? me.z : view.defaultPos.z;
-    const { distance: tDist, pitch: tPitch } = view.camera(fx, fz);
+    const camWant = view.camera(fx, fz);
+    const tPitch = camWant.pitch;
+    // формы-«кайтеры» (Колода: Сатир, Скелет) видят больше пространства вокруг
+    const tDist = camWant.distance * (ch?.form.rotationMode === "DECK" ? KITE_CAMERA_MULT : 1);
     const fy = groundY(fx, fz);
     const ck = 1 - Math.exp(-3 * dt);
     if (!me) cam.init = false;
