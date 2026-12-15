@@ -1,0 +1,207 @@
+import * as THREE from "three";
+import type { WorldIndex } from "@twilka/shared";
+
+/**
+ * Процедурные текстуры земли (тайлящиеся 128×128) → один DataArrayTexture,
+ * слой на материал. Позже material.texture может указывать на настоящий файл.
+ */
+const SIZE = 128;
+
+function hexToRgb(hex: string): [number, number, number] {
+  const v = parseInt(hex.replace("#", ""), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return (s >>> 0) / 4294967296;
+  };
+}
+
+/** Рисуем с «заворотом» краёв, чтобы текстура тайлилась без швов */
+function wrapDraw(ctx: CanvasRenderingContext2D, draw: (ox: number, oy: number) => void) {
+  for (const ox of [-SIZE, 0, SIZE]) for (const oy of [-SIZE, 0, SIZE]) draw(ox, oy);
+}
+
+function paint(def: WorldIndex["materials"][string], seed: number): Uint8ClampedArray {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = SIZE;
+  const ctx = cv.getContext("2d")!;
+  const { base, accent, dark, pattern } = def.procedural;
+  const r = rng(seed * 7919 + 13);
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  const blot = (color: string, count: number, rMin: number, rMax: number, alpha: number) => {
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const x = r() * SIZE, y = r() * SIZE, rad = rMin + r() * (rMax - rMin);
+      ctx.globalAlpha = alpha * (0.5 + r() * 0.5);
+      wrapDraw(ctx, (ox, oy) => {
+        ctx.beginPath();
+        ctx.ellipse(x + ox, y + oy, rad, rad * (0.6 + r() * 0.6), r() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+  };
+  const strokes = (color: string, count: number, len: number, width: number, alpha: number) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    for (let i = 0; i < count; i++) {
+      const x = r() * SIZE, y = r() * SIZE;
+      const a = -Math.PI / 2 + (r() - 0.5) * 1.2;
+      const l = len * (0.5 + r());
+      ctx.globalAlpha = alpha * (0.5 + r() * 0.5);
+      wrapDraw(ctx, (ox, oy) => {
+        ctx.beginPath();
+        ctx.moveTo(x + ox, y + oy);
+        ctx.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l);
+        ctx.stroke();
+      });
+    }
+  };
+  // общая «пятнистость»
+  blot(dark, 14, 10, 26, 0.18);
+  blot(accent, 14, 8, 22, 0.15);
+  switch (pattern) {
+    case "grass":
+    case "moss":
+      strokes(accent, 260, 4, 1.4, 0.55);
+      strokes(dark, 180, 3, 1.2, 0.45);
+      break;
+    case "litter":
+      strokes(accent, 220, 3, 1, 0.6);
+      strokes(dark, 160, 3, 1, 0.5);
+      blot("#3d5a2a", 20, 2, 4, 0.3);
+      break;
+    case "dirt":
+    case "road":
+    case "mud":
+      blot(dark, 90, 1, 3, 0.45);
+      blot(accent, 70, 1, 2.5, 0.4);
+      if (pattern === "road") blot("#a59478", 40, 1, 2, 0.5);
+      break;
+    case "sand":
+      blot(accent, 200, 0.6, 1.4, 0.45);
+      blot(dark, 120, 0.6, 1.2, 0.3);
+      break;
+    case "gravel":
+      blot(accent, 160, 1.2, 3, 0.7);
+      blot(dark, 140, 1, 2.5, 0.6);
+      break;
+    case "rock":
+      blot(dark, 30, 6, 14, 0.35);
+      blot(accent, 30, 5, 12, 0.3);
+      strokes(dark, 25, 14, 1.2, 0.5);
+      break;
+    case "tiles": {
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = dark;
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, (i * SIZE) / 4);
+        ctx.lineTo(SIZE, (i * SIZE) / 4);
+        ctx.stroke();
+        for (let j = 0; j < 4; j++) {
+          const x = ((j + (i % 2) * 0.5) * SIZE) / 4;
+          ctx.beginPath();
+          ctx.moveTo(x, (i * SIZE) / 4);
+          ctx.lineTo(x, ((i + 1) * SIZE) / 4);
+          ctx.stroke();
+        }
+      }
+      blot(accent, 40, 2, 5, 0.25);
+      break;
+    }
+    default:
+      blot(accent, 80, 1, 3, 0.4);
+  }
+  ctx.globalAlpha = 1;
+  return ctx.getImageData(0, 0, SIZE, SIZE).data;
+}
+
+export interface GroundTextures {
+  texture: THREE.DataArrayTexture;
+  layer: Record<string, number>;
+  scale: Record<string, number>;
+}
+
+let cached: { key: string; value: GroundTextures } | null = null;
+
+export function getGroundTextures(index: WorldIndex): GroundTextures {
+  const ids = Object.keys(index.materials);
+  const key = ids.join(",");
+  if (cached?.key === key) return cached.value;
+  const data = new Uint8Array(SIZE * SIZE * 4 * ids.length);
+  ids.forEach((id, i) => data.set(paint(index.materials[id], i + 1), i * SIZE * SIZE * 4));
+  const tex = new THREE.DataArrayTexture(data, SIZE, SIZE, ids.length);
+  tex.format = THREE.RGBAFormat;
+  tex.type = THREE.UnsignedByteType;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  const value: GroundTextures = {
+    texture: tex,
+    layer: Object.fromEntries(ids.map((id, i) => [id, i])),
+    scale: Object.fromEntries(ids.map((id) => [id, index.materials[id].procedural.scale ?? 0.4])),
+  };
+  cached = { key, value };
+  return value;
+}
+
+/** Lambert с подменой цвета на смесь до 8 материалов (веса — атрибуты вершин) */
+export function createTerrainMaterial(tex: GroundTextures, palette: string[]): THREE.MeshLambertMaterial {
+  const layers = new Array(8).fill(0);
+  const scales = new Array(8).fill(0.4);
+  palette.forEach((id, i) => {
+    layers[i] = tex.layer[id] ?? 0;
+    scales[i] = tex.scale[id] ?? 0.4;
+  });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uMats = { value: tex.texture };
+    shader.uniforms.uLayer = { value: layers };
+    shader.uniforms.uScale = { value: scales };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nattribute vec4 aW0;\nattribute vec4 aW1;\nvarying vec4 vW0;\nvarying vec4 vW1;\nvarying vec2 vXZ;",
+      )
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvW0 = aW0;\nvW1 = aW1;\nvXZ = (modelMatrix * vec4(position, 1.0)).xz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nuniform highp sampler2DArray uMats;\nuniform float uLayer[8];\nuniform float uScale[8];\nvarying vec4 vW0;\nvarying vec4 vW1;\nvarying vec2 vXZ;",
+      )
+      .replace(
+        "#include <map_fragment>",
+        `
+        float ws[8];
+        ws[0] = vW0.x; ws[1] = vW0.y; ws[2] = vW0.z; ws[3] = vW0.w;
+        ws[4] = vW1.x; ws[5] = vW1.y; ws[6] = vW1.z; ws[7] = vW1.w;
+        vec3 splat = vec3(0.0);
+        float wsum = 0.0;
+        for (int i = 0; i < 8; i++) {
+          if (ws[i] > 0.004) {
+            splat += ws[i] * texture(uMats, vec3(vXZ * uScale[i], uLayer[i])).rgb;
+            wsum += ws[i];
+          }
+        }
+        diffuseColor.rgb *= splat / max(wsum, 0.001);
+        `,
+      );
+  };
+  mat.customProgramCacheKey = () => "twilka-terrain-splat";
+  // у каждого чанка свои слои — uniform-ы надо обновлять при смене материала
+  (mat as unknown as { userData: { layers: number[]; scales: number[] } }).userData = { layers, scales };
+  return mat;
+}

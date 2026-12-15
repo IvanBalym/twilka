@@ -7,13 +7,14 @@ import {
   OVERWEIGHT_SPEED_MULT,
   OVERWEIGHT_THRESHOLD,
   dist2,
-  moveWithCollision,
-  type ZoneDef,
 } from "@twilka/shared";
+import { groundY } from "./ground";
+import type { ZoneView } from "./zoneView";
 import { useUi } from "../state/ui";
 import { world } from "../state/world";
 
-const cam = { dist: CAMERA_DISTANCE, pitch: CAMERA_PITCH_DEG, x: 0, z: 0, init: false };
+const cam = { dist: CAMERA_DISTANCE, pitch: CAMERA_PITCH_DEG, x: 0, y: 0, z: 0, init: false };
+let lastRegion: string | null = null;
 const look = new THREE.Vector3();
 
 function angleLerp(a: number, b: number, t: number) {
@@ -27,7 +28,7 @@ function angleLerp(a: number, b: number, t: number) {
  * Каждый кадр: предсказание своего героя, интерполяция остальных,
  * камера ~40° с динамическими зонами и поиск ближайшего интерактива.
  */
-export function Controller({ zone }: { zone: ZoneDef }) {
+export function Controller({ view }: { view: ZoneView }) {
   useFrame(({ camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const k = 1 - Math.exp(-12 * dt);
@@ -42,7 +43,7 @@ export function Controller({ zone }: { zone: ZoneDef }) {
         const d = ch.form.derived;
         const speed = d.moveSpeed * (ch.weight > d.maxWeight * OVERWEIGHT_THRESHOLD ? OVERWEIGHT_SPEED_MULT : 1);
         const len = Math.max(1, Math.hypot(dx, dz));
-        const np = moveWithCollision(zone, world.self.x, world.self.z, dx / len, dz / len, speed * dt);
+        const np = view.move(world.self.x, world.self.z, dx / len, dz / len, speed * view.speedMult(world.self.x, world.self.z) * dt);
         world.self.x = np.x;
         world.self.z = np.z;
         me.rot = angleLerp(me.rot, Math.atan2(dx, dz), 1 - Math.exp(-18 * dt));
@@ -71,23 +72,15 @@ export function Controller({ zone }: { zone: ZoneDef }) {
     }
 
     // --- камера
-    const fx = me ? me.x : zone.spawnPoints.default.x;
-    const fz = me ? me.z : zone.spawnPoints.default.z;
-    let tDist = CAMERA_DISTANCE;
-    let tPitch = CAMERA_PITCH_DEG;
-    for (const cz of zone.cameraZones || []) {
-      const d = Math.sqrt(dist2(fx, fz, cz.x, cz.z));
-      if (d < cz.radius) {
-        const w = 1 - d / cz.radius;
-        const s = w * w * (3 - 2 * w);
-        tDist = THREE.MathUtils.lerp(tDist, cz.distance, s);
-        tPitch = THREE.MathUtils.lerp(tPitch, cz.pitchDeg, s);
-      }
-    }
+    const fx = me ? me.x : view.defaultPos.x;
+    const fz = me ? me.z : view.defaultPos.z;
+    const { distance: tDist, pitch: tPitch } = view.camera(fx, fz);
+    const fy = groundY(fx, fz);
     const ck = 1 - Math.exp(-3 * dt);
     if (!me) cam.init = false;
     if (!cam.init) {
       cam.x = fx;
+      cam.y = fy;
       cam.z = fz;
       cam.init = true;
     }
@@ -95,16 +88,17 @@ export function Controller({ zone }: { zone: ZoneDef }) {
     cam.pitch += (tPitch - cam.pitch) * ck;
     cam.x += (fx - cam.x) * (1 - Math.exp(-8 * dt));
     cam.z += (fz - cam.z) * (1 - Math.exp(-8 * dt));
+    cam.y += (fy - cam.y) * (1 - Math.exp(-5 * dt)); // по высоте — мягче, чтобы не трясло на пандусах
     const p = THREE.MathUtils.degToRad(cam.pitch);
-    camera.position.set(cam.x, Math.sin(p) * cam.dist, cam.z - CAMERA_LOOK_AHEAD + Math.cos(p) * cam.dist);
-    look.set(cam.x, 0.8, cam.z - CAMERA_LOOK_AHEAD);
+    camera.position.set(cam.x, cam.y + Math.sin(p) * cam.dist, cam.z - CAMERA_LOOK_AHEAD + Math.cos(p) * cam.dist);
+    look.set(cam.x, cam.y + 0.8, cam.z - CAMERA_LOOK_AHEAD);
     camera.lookAt(look);
 
     // --- ближайший интерактив (кнопка «Взаимодействие»)
     let near = null;
     if (me) {
       let best = Infinity;
-      for (const it of zone.interactables) {
+      for (const it of view.interactables) {
         const d = dist2(me.x, me.z, it.x, it.z);
         if (d <= it.radius * it.radius && d < best) {
           best = d;
@@ -113,6 +107,13 @@ export function Controller({ zone }: { zone: ZoneDef }) {
       }
     }
     if (useUi.getState().nearby !== near) useUi.setState({ nearby: near });
+
+    // --- подпись местности
+    const region = view.regionName(fx, fz);
+    if (region !== lastRegion) {
+      lastRegion = region;
+      useUi.setState({ regionName: region });
+    }
   });
   return null;
 }

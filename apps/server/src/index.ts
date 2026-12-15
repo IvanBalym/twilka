@@ -6,6 +6,7 @@ import { Server } from "colyseus";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ZONES } from "@twilka/shared";
 import { ZoneRoom } from "./rooms/ZoneRoom";
+import { getGeometry } from "./geometry";
 
 const PORT = Number(process.env.PORT || 2567);
 
@@ -44,10 +45,14 @@ const gameServer = new Server({
   transport: new WebSocketTransport({ server: httpServer }),
 });
 
-// Одна комната на зону. Инстансные зоны (данж) клиент создаёт через client.create()
+// Открытый мир — одна комната-шард; подземелья — инстансы (клиент создаёт их через client.create()).
+// Старые зоны village/forest оставлены для совместимости, игра в них больше не заходит.
+gameServer.define("world", ZoneRoom, { zoneId: "world" });
 for (const zone of Object.values(ZONES)) {
   gameServer.define(zone.id, ZoneRoom, { zoneId: zone.id });
 }
+// данные мира грузим сразу, чтобы первый вход не ждал
+getGeometry("world");
 
 gameServer.listen(PORT).then(() => {
   console.log(`[twilka] listening on :${PORT}`);

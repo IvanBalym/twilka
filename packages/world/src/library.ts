@@ -119,7 +119,7 @@ export type Step =
   | { camera_region: { shape: Shape; distance: number; pitch: number } };
 
 export interface RegionRecipe {
-  region: { id: string; name: string; shape: Shape; biome?: string; edge?: number; levelBand?: [number, number]; music?: string };
+  region: { id: string; name: string; shape: Shape; biome?: string; edge?: number; levelBand?: [number, number]; music?: string; /** без боя (деревня) */ safe?: boolean };
   steps: Step[];
 }
 

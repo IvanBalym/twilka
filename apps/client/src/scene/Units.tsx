@@ -7,6 +7,7 @@ import { useUi } from "../state/ui";
 import { world, type Ent } from "../state/world";
 import { CharacterModel, type ClipChoice } from "./CharacterModel";
 import { CHARACTER_SCALE, playerModelId } from "./assets";
+import { groundY } from "./ground";
 
 const shadowGeo = new THREE.CircleGeometry(0.55, 16);
 const shadowMat = new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.32, depthWrite: false });
@@ -14,7 +15,7 @@ const ringGeo = new THREE.RingGeometry(0.75, 0.92, 28);
 
 /** Позиция/поворот группы из мутабельного состояния + лёгкий «пульс» при попадании */
 function place(ent: Ent, group: THREE.Group, inner: THREE.Group | null) {
-  group.position.set(ent.x, 0, ent.z);
+  group.position.set(ent.x, groundY(ent.x, ent.z), ent.z);
   group.rotation.y = ent.rot;
   if (inner) inner.scale.setScalar(performance.now() - ent.hitAt < 120 ? 1.06 : 1);
 }

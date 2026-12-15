@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { ITEMS } from "@twilka/shared";
 import { useUi } from "../state/ui";
 import { world } from "../state/world";
+import { groundY } from "./ground";
 
 const RARITY_COLOR: Record<string, string> = {
   common: "#e8e8e8",
@@ -35,7 +36,7 @@ function LootView({ id }: { id: string }) {
   useFrame(({ clock }) => {
     const cur = world.loot.get(id);
     if (!ref.current || !cur) return;
-    ref.current.position.set(cur.x, 0.3 + Math.sin(clock.elapsedTime * 3 + cur.x) * 0.06, cur.z);
+    ref.current.position.set(cur.x, groundY(cur.x, cur.z) + 0.3 + Math.sin(clock.elapsedTime * 3 + cur.x) * 0.06, cur.z);
   });
   return (
     <group ref={ref}>
@@ -56,7 +57,7 @@ function TelegraphView({ id }: { id: string }) {
   useFrame(() => {
     const t = world.telegraphs.get(id);
     if (!t || !inner.current || !root.current) return;
-    root.current.position.set(t.x, 0.05, t.z);
+    root.current.position.set(t.x, groundY(t.x, t.z) + 0.05, t.z);
     const p = 1 - Math.max(0, t.endsAt - performance.now()) / Math.max(1, t.dur);
     inner.current.scale.setScalar(Math.max(0.01, p));
   });
@@ -124,11 +125,11 @@ function OverlayText() {
     world.floats = world.floats.filter((f) => now - f.born < 1000);
     for (const f of world.floats) {
       const age = (now - f.born) / 1000;
-      place(`f${f.id}`, f.x, f.y + age * 1.4, f.z, f.text, f.big ? "float big" : "float", f.color, 1 - age * age);
+      place(`f${f.id}`, f.x, groundY(f.x, f.z) + f.y + age * 1.4, f.z, f.text, f.big ? "float big" : "float", f.color, 1 - age * age);
     }
     for (const p of world.players.values()) {
       if (p.id === world.selfId) continue;
-      place(`n${p.id}`, p.x, 2.65, p.z, `${p.name} · ${p.lv}`, "name", "#cfe6ff", 1);
+      place(`n${p.id}`, p.x, groundY(p.x, p.z) + 2.65, p.z, `${p.name} · ${p.lv}`, "name", "#cfe6ff", 1);
     }
     for (const [key, el] of nodes.current) {
       if (!alive.has(key)) {
@@ -154,7 +155,7 @@ function Bolts() {
       m.visible = !!b;
       if (!b) return;
       const t = (now - b.born) / 260;
-      m.position.set(b.fx + (b.tx - b.fx) * t, 1.3 + Math.sin(t * Math.PI) * 0.4, b.fz + (b.tz - b.fz) * t);
+      m.position.set(b.fx + (b.tx - b.fx) * t, groundY(b.fx + (b.tx - b.fx) * t, b.fz + (b.tz - b.fz) * t) + 1.3 + Math.sin(t * Math.PI) * 0.4, b.fz + (b.tz - b.fz) * t);
       mats[i].color.set(b.color);
     });
   });

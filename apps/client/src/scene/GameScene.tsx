@@ -1,4 +1,4 @@
-import { Fragment, Suspense } from "react";
+import { Fragment, Suspense, useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { getZone } from "@twilka/shared";
 import { useUi } from "../state/ui";
@@ -6,14 +6,21 @@ import { Controller } from "./Controller";
 import { Environment } from "./Environment";
 import { Units } from "./Units";
 import { Effects } from "./Effects";
+import { legacyView } from "./zoneView";
+import { WorldScene } from "../world/WorldScene";
+import { useWorld, worldClient } from "../world/worldClient";
 
 /**
  * Canvas живёт всё время игры: при переходе через портал меняется только содержимое зоны,
  * WebGL-контекст, шейдеры и загруженные модели переиспользуются.
+ * "world" — открытый мир из чанков; остальные зоны (подземелья) — старые ручные карты.
  */
 export function GameScene() {
   const zoneId = useUi((s) => s.zoneId);
-  const zone = getZone(zoneId);
+  const worldReady = useWorld((s) => s.ready);
+  const isWorld = zoneId === "world";
+  const zone = isWorld ? null : getZone(zoneId);
+  const view = useMemo(() => (isWorld ? (worldReady ? worldClient.view() : null) : zone ? legacyView(zone) : null), [isWorld, worldReady, zone]);
   return (
     <Canvas
       dpr={[1, 1.5]}
@@ -21,10 +28,10 @@ export function GameScene() {
       gl={{ antialias: true, powerPreference: "high-performance" }}
       style={{ position: "absolute", inset: 0 }}
     >
-      {zone && (
-        <Fragment key={zone.id}>
-          <Controller zone={zone} />
-          <Environment zone={zone} />
+      {view && (
+        <Fragment key={zoneId}>
+          <Controller view={view} />
+          {isWorld ? <WorldScene /> : zone && <Environment zone={zone} />}
           <Suspense fallback={null}>
             <Units />
             <Effects />

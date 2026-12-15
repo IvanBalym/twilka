@@ -623,8 +623,8 @@
         "x": 0,
         "z": 30.5,
         "radius": 2.4,
-        "targetZone": "forest",
-        "targetSpawn": "fromDungeon"
+        "targetZone": "world",
+        "targetSpawn": "crypt_return"
       },
       {
         "id": "d_fire",

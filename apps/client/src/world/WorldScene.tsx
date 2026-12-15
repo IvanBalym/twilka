@@ -1,0 +1,334 @@
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import { shapeSdf, type Interactable, type WorldChunk, type WorldIndex, type WorldShape } from "@twilka/shared";
+import { world } from "../state/world";
+import { urls, getPropParts } from "../scene/assets";
+import { getSpruceGeometry } from "../scene/models";
+import { House, InteractableView } from "../scene/Environment";
+import { setGroundProvider } from "../scene/ground";
+import { createTerrainMaterial, getGroundTextures } from "./groundMaterials";
+import { useWorld, worldClient } from "./worldClient";
+
+/**
+ * Открытый мир: ландшафт чанками (LOD по расстоянию), вода, декор инстансами,
+ * постройки и интерактивы из index.json, атмосфера по биому под героем.
+ */
+export function WorldScene() {
+  const ready = useWorld((s) => s.ready);
+  const chunks = useWorld((s) => s.chunks);
+  const index = worldClient.index;
+
+  useEffect(() => {
+    setGroundProvider(worldClient.heightAt);
+    return () => setGroundProvider(null);
+  }, []);
+
+  // подгрузка чанков вокруг героя (дешёвая проверка: работа только при смене чанка)
+  useFrame(() => {
+    if (!ready) return;
+    const me = world.players.get(world.selfId);
+    const x = me ? me.x : world.self.x;
+    const z = me ? me.z : world.self.z;
+    void worldClient.ensureAround(x, z);
+  });
+
+  if (!ready || !index) return null;
+  return (
+    <>
+      <Atmosphere index={index} />
+      {chunks.map((c) => {
+        const chunk = worldClient.field!.chunks.get(c.id);
+        return chunk ? <TerrainChunk key={c.id} chunk={chunk} lod={c.lod} index={index} /> : null;
+      })}
+      <Water index={index} />
+      <Suspense fallback={null}>
+        {chunks.map((c) => {
+          const chunk = worldClient.field!.chunks.get(c.id);
+          return chunk ? <ChunkDoodads key={c.id} chunk={chunk} index={index} /> : null;
+        })}
+      </Suspense>
+      <Placed index={index} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- ландшафт
+
+const SKIRT = 2.5;
+
+function buildTerrainGeometry(c: WorldChunk, lod: 1 | 2, res: number, palette: number): THREE.BufferGeometry {
+  const n = c.n;
+  const step = lod;
+  const m = Math.floor((n - 1) / step) + 1; // вершин по стороне
+  const P = palette;
+  const vcount = m * m + 4 * m; // + юбки
+  const pos = new Float32Array(vcount * 3);
+  const w0 = new Float32Array(vcount * 4);
+  const w1 = new Float32Array(vcount * 4);
+  const setW = (v: number, gi: number, gj: number) => {
+    const base = (gj * n + gi) * P;
+    let sum = 0;
+    for (let k = 0; k < P; k++) sum += c.weights[base + k];
+    const inv = sum > 0 ? 1 / sum : 0;
+    for (let k = 0; k < Math.min(P, 8); k++) {
+      const val = c.weights[base + k] * inv;
+      if (k < 4) w0[v * 4 + k] = val;
+      else w1[v * 4 + (k - 4)] = val;
+    }
+    if (sum === 0) w0[v * 4] = 1;
+  };
+  let v = 0;
+  for (let j = 0; j < m; j++)
+    for (let i = 0; i < m; i++) {
+      const gi = i * step, gj = j * step;
+      pos[v * 3] = c.x + gi * res;
+      pos[v * 3 + 1] = c.heights[gj * n + gi] / 100;
+      pos[v * 3 + 2] = c.z + gj * res;
+      setW(v, gi, gj);
+      v++;
+    }
+  const idx: number[] = [];
+  for (let j = 0; j < m - 1; j++)
+    for (let i = 0; i < m - 1; i++) {
+      const a = j * m + i, b = a + 1, d = a + m, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+  // юбки по четырём краям: копия края, опущенная вниз — закрывает щели между LOD
+  const edges: number[][] = [
+    Array.from({ length: m }, (_, i) => i), // z = min
+    Array.from({ length: m }, (_, i) => (m - 1) * m + i), // z = max
+    Array.from({ length: m }, (_, j) => j * m), // x = min
+    Array.from({ length: m }, (_, j) => j * m + m - 1), // x = max
+  ];
+  for (const edge of edges) {
+    const start = v;
+    for (const src of edge) {
+      pos[v * 3] = pos[src * 3];
+      pos[v * 3 + 1] = pos[src * 3 + 1] - SKIRT;
+      pos[v * 3 + 2] = pos[src * 3 + 2];
+      for (let k = 0; k < 4; k++) {
+        w0[v * 4 + k] = w0[src * 4 + k];
+        w1[v * 4 + k] = w1[src * 4 + k];
+      }
+      v++;
+    }
+    for (let k = 0; k < edge.length - 1; k++) {
+      const a = edge[k], b = edge[k + 1], sa = start + k, sb = start + k + 1;
+      idx.push(a, b, sa, b, sb, sa, a, sa, b, b, sa, sb); // обе стороны — проще, чем следить за ориентацией
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aW0", new THREE.BufferAttribute(w0, 4));
+  g.setAttribute("aW1", new THREE.BufferAttribute(w1, 4));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // нормали юбок = нормали края, чтобы не было тёмной полосы
+  const nrm = g.getAttribute("normal") as THREE.BufferAttribute;
+  let s = m * m;
+  for (const edge of edges) for (const src of edge) nrm.setXYZ(s++, nrm.getX(src), nrm.getY(src), nrm.getZ(src));
+  g.computeBoundingSphere();
+  return g;
+}
+
+function TerrainChunk({ chunk, lod, index }: { chunk: WorldChunk; lod: 1 | 2; index: WorldIndex }) {
+  const geometry = useMemo(() => buildTerrainGeometry(chunk, lod, index.res, chunk.palette.length), [chunk, lod, index.res]);
+  const material = useMemo(() => createTerrainMaterial(getGroundTextures(index), chunk.palette), [chunk, index]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => material.dispose(), [material]);
+  return <mesh geometry={geometry} material={material} />;
+}
+
+// ---------------------------------------------------------------- вода
+
+function shapeBox(shape: WorldShape, index: WorldIndex): [number, number, number, number] {
+  if (typeof shape === "object") {
+    if ("circle" in shape) {
+      const [x, z, r] = shape.circle;
+      return [x - r, z - r, x + r, z + r];
+    }
+    if ("rect" in shape) return shape.rect;
+    const pts = "polygon" in shape ? shape.polygon : "spline" in shape ? shape.spline : null;
+    if (pts) {
+      const pad = "width" in shape ? shape.width : 0;
+      const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+      return [Math.min(...xs) - pad, Math.min(...zs) - pad, Math.max(...xs) + pad, Math.max(...zs) + pad];
+    }
+  }
+  return index.bounds;
+}
+
+function buildWaterGeometry(shape: WorldShape, level: number, index: WorldIndex) {
+  const PAD = 3, STEP = 1;
+  const [x0, z0, x1, z1] = shapeBox(shape, index);
+  const pos: number[] = [];
+  for (let z = z0 - PAD; z < z1 + PAD; z += STEP)
+    for (let x = x0 - PAD; x < x1 + PAD; x += STEP) {
+      // чуть шире фигуры: берег перекроет край, щелей не будет
+      if (shapeSdf(shape, x + STEP / 2, z + STEP / 2) > 2) continue;
+      pos.push(x, level, z, x, level, z + STEP, x + STEP, level, z, x + STEP, level, z, x, level, z + STEP, x + STEP, level, z + STEP);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+
+function Water({ index }: { index: WorldIndex }) {
+  const geos = useMemo(() => index.waters.map((w) => buildWaterGeometry(w.shape, w.level, index)), [index]);
+  const mat = useMemo(
+    () => new THREE.MeshLambertMaterial({ color: "#3f7f98", emissive: "#0d2a38", transparent: true, opacity: 0.62, depthWrite: false }),
+    [],
+  );
+  useFrame(({ clock }) => {
+    mat.opacity = 0.6 + Math.sin(clock.elapsedTime * 0.8) * 0.03;
+  });
+  return (
+    <>
+      {geos.map((g, i) => (
+        <mesh key={i} geometry={g} material={mat} renderOrder={1} />
+      ))}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- декор
+
+interface Inst {
+  x: number;
+  y: number;
+  z: number;
+  s: number;
+  rot: number;
+}
+
+const spruceMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+function InstancedPart({ geometry, material, items }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: Inst[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    items.forEach((it, i) => {
+      q.setFromEuler(e.set(0, it.rot, 0));
+      m.compose(p.set(it.x, it.y, it.z), q, s.setScalar(it.s));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [items]);
+  if (!items.length) return null;
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} />;
+}
+
+function ChunkDoodads({ chunk, index }: { chunk: WorldChunk; index: WorldIndex }) {
+  const { scene } = useGLTF(urls.props);
+  const groups = useMemo(() => {
+    const map = new Map<string, Inst[]>();
+    for (const d of chunk.doodads) {
+      const model = index.catalog[d.c]?.model ?? d.c;
+      let arr = map.get(model);
+      if (!arr) map.set(model, (arr = []));
+      arr.push({ x: d.x, y: d.y, z: d.z, s: d.s, rot: d.r });
+    }
+    return [...map.entries()];
+  }, [chunk, index]);
+  return (
+    <>
+      {groups.map(([model, items]) =>
+        model === "spruce" ? (
+          <InstancedPart key={model} geometry={getSpruceGeometry()} material={spruceMat} items={items} />
+        ) : (
+          getPropParts(scene, model).map((part, i) => <InstancedPart key={`${model}:${i}`} geometry={part.geometry} material={part.material} items={items} />)
+        ),
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- постройки, интерактивы, свет
+
+function Placed({ index }: { index: WorldIndex }) {
+  const fires = index.interactables.filter((i) => i.type === "campfire");
+  // свет костров рисует сам Campfire — лишние точечные источники не дублируем
+  const lights = index.lights.filter((l) => !fires.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < 1.5));
+  return (
+    <>
+      {index.buildings.map((b, i) => (
+        <group key={i} position={[0, b.y, 0]}>
+          <House b={b} />
+        </group>
+      ))}
+      <Suspense fallback={null}>
+        {index.interactables.map((it) => (
+          <group key={it.id} position={[0, it.y, 0]}>
+            <InteractableView it={it as unknown as Interactable} />
+          </group>
+        ))}
+      </Suspense>
+      {lights.map((l, i) => (
+        <pointLight key={i} position={[l.x, l.y, l.z]} color={l.color} intensity={l.intensity} distance={l.radius} decay={1.6} />
+      ))}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- атмосфера
+
+function Atmosphere({ index }: { index: WorldIndex }) {
+  const { scene } = useThree();
+  const amb = useRef<THREE.AmbientLight>(null);
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const state = useMemo(() => {
+    const b = index.biomes[0]?.ambience ?? {};
+    return {
+      sky: new THREE.Color(b.sky ?? "#9fc5e8"),
+      fog: new THREE.Fog(b.fog?.color ?? "#a9c7d8", b.fog?.near ?? 40, b.fog?.far ?? 110),
+      ambient: b.ambient ?? 0.7,
+      sun: b.sun ?? 1.1,
+      tmp: new THREE.Color(),
+    };
+  }, [index]);
+  useEffect(() => {
+    scene.background = state.sky;
+    scene.fog = state.fog;
+    return () => {
+      scene.background = null;
+      scene.fog = null;
+    };
+  }, [scene, state]);
+  useFrame((_, dt) => {
+    const me = world.players.get(world.selfId);
+    const x = me ? me.x : world.self.x, z = me ? me.z : world.self.z;
+    const bi = worldClient.field?.biomeAt(x, z) ?? -1;
+    const a = index.biomes[bi]?.ambience;
+    if (!a) return;
+    const k = 1 - Math.exp(-1.2 * dt); // плавный переход ~2 с
+    if (a.sky) state.sky.lerp(state.tmp.set(a.sky), k);
+    if (a.fog) {
+      state.fog.color.lerp(state.tmp.set(a.fog.color), k);
+      state.fog.near += (a.fog.near - state.fog.near) * k;
+      state.fog.far += (a.fog.far - state.fog.far) * k;
+    }
+    if (a.ambient != null) state.ambient += (a.ambient - state.ambient) * k;
+    if (a.sun != null) state.sun += (a.sun - state.sun) * k;
+    if (amb.current) amb.current.intensity = state.ambient * 1.3;
+    if (sun.current) {
+      sun.current.intensity = state.sun * 1.6;
+      sun.current.position.set(x + 20, 40, z + 12);
+      sun.current.target.position.set(x, 0, z);
+      sun.current.target.updateMatrixWorld();
+    }
+  });
+  return (
+    <>
+      <ambientLight ref={amb} intensity={0.9} />
+      <hemisphereLight args={["#cfe3ff", "#3a4a2a", 0.35]} />
+      <directionalLight ref={sun} intensity={1.6} />
+    </>
+  );
+}

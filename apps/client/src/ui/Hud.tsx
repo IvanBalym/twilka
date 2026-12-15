@@ -10,6 +10,7 @@ export function Hud() {
   const target = useUi((s) => s.target);
   const zoneId = useUi((s) => s.zoneId);
   const nearby = useUi((s) => s.nearby);
+  const regionName = useUi((s) => s.regionName);
   const toasts = useUi((s) => s.toasts);
   const panel = useUi((s) => s.panel);
   if (!ch) return null;
@@ -40,7 +41,7 @@ export function Hud() {
         </div>
         <div className="hud-right">
           <CurrencyPill amount={ch.gold} />
-          <span className="wc-label hud-zone">{zone?.name}</span>
+          <span className="wc-label hud-zone">{regionName ?? zone?.name}</span>
           {overweight && (
             <WcBadge icon="scales" tone="warn">
               Перегруз

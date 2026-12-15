@@ -147,7 +147,7 @@ function PropObject({ id, position, rotation = 0, scale = 1 }: { id: string; pos
   return <primitive object={obj} position={position} rotation={[0, rotation, 0]} scale={scale} />;
 }
 
-function House({ b }: { b: Building }) {
+export function House({ b }: { b: Building }) {
   return (
     <group position={[b.x, 0, b.z]} rotation={[0, b.rot || 0, 0]}>
       <mesh position={[0, b.h / 2, 0]}>
@@ -298,7 +298,7 @@ function Altar({ it }: { it: Interactable }) {
   );
 }
 
-function InteractableView({ it }: { it: Interactable }) {
+export function InteractableView({ it }: { it: Interactable }) {
   let body: ReactElement | null = null;
   switch (it.type) {
     case "campfire":

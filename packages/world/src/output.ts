@@ -125,7 +125,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
     }),
     materials: Object.fromEntries(model.materialIds.map((id) => [id, { name: lib.materials[id].name, procedural: lib.materials[id].procedural, texture: lib.materials[id].texture ?? null, priority: lib.materials[id].priority }])),
     catalog: Object.fromEntries(Object.values(lib.catalog).map((c) => [c.id, { model: c.model, radius: c.radius, solid: c.solid }])),
-    regions: model.regions.map((r) => ({ id: r.id, name: r.name, levelBand: r.levelBand, music: r.music, shape: r.raw.shape })),
+    regions: model.regions.map((r) => ({ id: r.id, name: r.name, levelBand: r.levelBand, music: r.music, safe: !!r.raw.safe, shape: r.raw.shape })),
     playerSpawns: b.objects.playerSpawns,
     interactables: b.objects.interactables,
     buildings: b.objects.buildings,

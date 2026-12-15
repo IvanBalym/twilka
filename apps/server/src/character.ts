@@ -49,6 +49,8 @@ export interface Character {
   mp: number | null;
   autoAttack: boolean;
   pendingTransfer: { zoneId: string; spawnKey: string } | null;
+  /** последний костёр/алтарь, у которого отдыхал герой */
+  checkpoint: { zoneId: string; x: number; z: number } | null;
 }
 
 export function newFormState(type: FormType): FormState {
@@ -80,6 +82,7 @@ export function createCharacter(userId: string, name: string, gender: Gender): C
     mp: null,
     autoAttack: true,
     pendingTransfer: null,
+    checkpoint: null,
   };
   ch.items.push({ id: randomUUID(), itemId: "rusty_sword", formId: "HUMAN_BASE", storage: "EQUIPPED", slot: "WEAPON", x: null, y: null, qty: 1 });
   addItem(ch, "health_potion", 3, true);

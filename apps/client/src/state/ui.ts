@@ -24,13 +24,15 @@ export interface UiState {
   shop: string[];
   toasts: Toast[];
   nearby: Interactable | null;
+  /** название местности под героем */
+  regionName: string | null;
 }
 
 /** UI-стейт для React. Позиции юнитов сюда НЕ кладём — они в state/world.ts */
 export const useUi = create<UiState>(() => ({
   phase: "start",
   error: null,
-  zoneId: "village",
+  zoneId: "world",
   character: null,
   playerIds: [],
   mobIds: [],
@@ -42,6 +44,7 @@ export const useUi = create<UiState>(() => ({
   shop: [],
   toasts: [],
   nearby: null,
+  regionName: null,
 }));
 
 let toastSeq = 0;

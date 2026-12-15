@@ -21,6 +21,10 @@ import {
 import { platform } from "../platform/PlatformService";
 import { pushToast, useUi } from "../state/ui";
 import { addBolt, addFloat, applySnapshot, entityPos, resetWorld, world } from "../state/world";
+import { worldClient } from "../world/worldClient";
+
+/** Комната открытого мира (деревня, лес, подход к склепу — без загрузок между ними) */
+export const OPEN_WORLD = "world";
 
 function serverUrl() {
   const env = import.meta.env.VITE_SERVER_URL as string | undefined;
@@ -38,7 +42,7 @@ let seq = 0;
 
 export async function connect(opts: JoinOptions) {
   joinOpts = opts;
-  await enterZone("village", false);
+  await enterZone(OPEN_WORLD, false);
 }
 
 let transferring = false;
@@ -53,6 +57,8 @@ async function enterZone(zoneId: string, create: boolean) {
   useUi.setState({ phase: "connecting", panel: null, error: null });
   const old = room;
   try {
+    // данные открытого мира (индекс ~10 КБ) — до входа, чтобы герой сразу стоял на земле
+    if (zoneId === OPEN_WORLD) await worldClient.init();
     const r = create ? await client.create(zoneId, joinOpts) : await client.joinOrCreate(zoneId, joinOpts);
     room = r;
     resetWorld(zoneId);

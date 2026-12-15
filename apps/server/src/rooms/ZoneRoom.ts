@@ -2,7 +2,6 @@ import { Room, type Client } from "colyseus";
 import {
   dist2,
   getMob,
-  getZone,
   ITEMS,
   LOOT,
   LOOT_LIFETIME_MS,
@@ -16,7 +15,6 @@ import {
   DEATH_EXP_PENALTY,
   MOVE_TOLERANCE_ABS,
   MOVE_TOLERANCE_MULT,
-  isFree,
   SKILLS,
   STAT_KEYS,
   TARGET_RADIUS,
@@ -25,7 +23,6 @@ import {
   levelDiffExpMult,
   mitigate,
   mobStatsAt,
-  moveWithCollision,
   type Anim,
   type AutoAttackMsg,
   type DerivedStats,
@@ -44,9 +41,9 @@ import {
   type Snapshot,
   type StatAddMsg,
   type ToastMsg,
-  type ZoneDef,
 } from "@twilka/shared";
 import { authenticate, type AuthResult } from "../auth";
+import { getGeometry, type ZoneGeometry } from "../geometry";
 import { store } from "../store";
 import {
   activeForm,
@@ -138,6 +135,10 @@ interface MobEnt {
   dead: boolean;
   respawnAt: number | null;
   removeAt: number | null;
+  path: [number, number][] | null;
+  pathUntil: number;
+  pathTx: number;
+  pathTz: number;
   anim: Anim;
   animUntil: number;
   summoned: boolean;
@@ -180,7 +181,7 @@ interface AuthData {
 }
 
 export class ZoneRoom extends Room {
-  zone!: ZoneDef;
+  zone!: ZoneGeometry;
   players = new Map<string, PlayerEnt>();
   mobs = new Map<string, MobEnt>();
   loot = new Map<string, LootEnt>();
@@ -193,7 +194,7 @@ export class ZoneRoom extends Room {
   }
 
   onCreate(options: { zoneId: string }) {
-    const zone = getZone(options.zoneId);
+    const zone = getGeometry(options.zoneId);
     if (!zone) throw new Error(`Unknown zone ${options.zoneId}`);
     this.zone = zone;
     this.maxClients = MAX_PLAYERS_PER_ROOM;
@@ -269,13 +270,14 @@ export class ZoneRoom extends Room {
         other.client.leave();
       }
     }
-    let pos = this.zone.spawnPoints.default;
+    let pos = this.zone.spawnPoint();
     if (ch.pendingTransfer && ch.pendingTransfer.zoneId === this.zone.id) {
-      pos = this.zone.spawnPoints[ch.pendingTransfer.spawnKey] || pos;
+      pos = this.zone.spawnPoint(ch.pendingTransfer.spawnKey);
     }
     ch.pendingTransfer = null;
     const derived = derivedOf(ch);
-    const start = moveWithCollision(this.zone, pos.x + rand(-1, 1), pos.z + rand(-1, 1), 0, 0, 0);
+    let start = { x: pos.x + rand(-1, 1), z: pos.z + rand(-1, 1) };
+    if (!this.zone.isFree(start.x, start.z)) start = { x: pos.x, z: pos.z };
     let hp = ch.hp ?? derived.maxHp;
     if (hp <= 0) hp = derived.maxHp * RESPAWN_HP_PCT;
     const p: PlayerEnt = {
@@ -352,9 +354,9 @@ export class ZoneRoom extends Room {
     const now = Date.now();
     if (Number.isFinite(mx) && Number.isFinite(mz)) {
       const elapsed = Math.min(1, (now - p.lastMoveAt) / 1000);
-      const maxDist = this.moveSpeed(p) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
+      const maxDist = this.moveSpeed(p) * this.zone.speedMult(p.x, p.z) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
       const d = Math.hypot(mx - p.x, mz - p.z);
-      if (d <= maxDist && isFree(this.zone, mx, mz)) {
+      if (d <= maxDist && this.zone.isFree(mx, mz)) {
         if (d > 0.01) p.rot = Math.atan2(mx - p.x, mz - p.z);
         p.x = mx;
         p.z = mz;
@@ -382,11 +384,13 @@ export class ZoneRoom extends Room {
         if (now - p.lastCombatAt < OUT_OF_COMBAT_MS) return this.toast(c, "Нельзя отдыхать в бою", "warn");
         p.hp = p.derived.maxHp;
         p.mp = p.derived.maxMp;
+        // точка возрождения — рядом с этим костром
+        p.ch.checkpoint = { zoneId: this.zone.id, x: it.x + 1.5, z: it.z + 1.5 };
         this.toast(c, "Силы восстановлены. Точка возрождения сохранена", "good");
         break;
       case "portal":
       case "dungeon_entrance": {
-        const target = it.targetZone ? getZone(it.targetZone) : undefined;
+        const target = it.targetZone ? getGeometry(it.targetZone) : undefined;
         if (!target) return;
         p.ch.pendingTransfer = { zoneId: target.id, spawnKey: it.targetSpawn || "default" };
         p.ch.hp = p.hp;
@@ -501,7 +505,8 @@ export class ZoneRoom extends Room {
     const rad = near ? 2 : spawn?.radius ?? 0;
     const a = Math.random() * Math.PI * 2;
     const d = Math.random() * rad;
-    const pos = moveWithCollision(this.zone, cx + Math.cos(a) * d, cz + Math.sin(a) * d, 0, 0, 0, 0.45 * def.scale);
+    let pos = { x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d };
+    if (!this.zone.isFree(pos.x, pos.z, 0.45 * def.scale)) pos = { x: cx, z: cz };
     const lvRange = spawn?.level ?? [def.baseLevel, def.baseLevel];
     const level = levelOverride ?? randInt(lvRange[0], lvRange[1]);
     const st = mobStatsAt(def, level);
@@ -532,6 +537,10 @@ export class ZoneRoom extends Room {
       dead: false,
       respawnAt: null,
       removeAt: null,
+      path: null,
+      pathUntil: 0,
+      pathTx: 0,
+      pathTz: 0,
       anim: "idle",
       animUntil: 0,
       summoned,
@@ -641,7 +650,7 @@ export class ZoneRoom extends Room {
       p.anim = "idle";
     }
 
-    if (this.zone.safe) {
+    if (this.zone.safeAt(p.x, p.z)) {
       p.targetId = null;
       return;
     }
@@ -829,7 +838,8 @@ export class ZoneRoom extends Room {
     const drop = (itemId: string, qty: number) => {
       const a = Math.random() * Math.PI * 2;
       const d = 0.6 + Math.random() * 1.0;
-      const pos = moveWithCollision(this.zone, m.x + Math.cos(a) * d, m.z + Math.sin(a) * d, 0, 0, 0, 0.2);
+      let pos = { x: m.x + Math.cos(a) * d, z: m.z + Math.sin(a) * d };
+      if (!this.zone.isFree(pos.x, pos.z, 0.2)) pos = { x: m.x, z: m.z };
       const id = this.nextId("l");
       this.loot.set(id, { id, itemId, qty, x: pos.x, z: pos.z, expiresAt: now + LOOT_LIFETIME_MS });
     };
@@ -957,10 +967,26 @@ export class ZoneRoom extends Room {
 
   private stepMob(m: MobEnt, tx: number, tz: number, d: number, step: number) {
     if (d < 0.001) return;
-    const np = moveWithCollision(this.zone, m.x, m.z, (tx - m.x) / d, (tz - m.z) / d, step, 0.45 * m.def.scale);
+    // в открытом мире — обход препятствий по A*, если напрямую не пройти
+    let gx = tx, gz = tz;
+    const geo = this.zone;
+    if (geo.findPath && geo.lineClear && !geo.lineClear(m.x, m.z, tx, tz)) {
+      const now = Date.now();
+      const stale = !m.path || now > m.pathUntil || Math.hypot(m.pathTx - tx, m.pathTz - tz) > 2;
+      if (stale) {
+        m.path = geo.findPath(m.x, m.z, tx, tz);
+        m.pathUntil = now + 800;
+        m.pathTx = tx;
+        m.pathTz = tz;
+      }
+      while (m.path && m.path.length && Math.hypot(m.path[0][0] - m.x, m.path[0][1] - m.z) < 0.4) m.path.shift();
+      if (m.path && m.path.length) [gx, gz] = m.path[0];
+    } else m.path = null;
+    const gd = Math.hypot(gx - m.x, gz - m.z) || 0.0001;
+    const np = geo.move(m.x, m.z, (gx - m.x) / gd, (gz - m.z) / gd, Math.min(step, gd + 0.05) * geo.speedMult(m.x, m.z), 0.45 * m.def.scale);
     m.x = np.x;
     m.z = np.z;
-    m.rot = Math.atan2(tx - m.x, tz - m.z);
+    m.rot = Math.atan2(gx - m.x, gz - m.z);
     m.anim = "run";
   }
 
@@ -980,7 +1006,7 @@ export class ZoneRoom extends Room {
     const lost = Math.floor(fs.exp * DEATH_EXP_PENALTY);
     fs.exp -= lost;
     this.events.push({ type: "player_death", t: p.id, expLost: lost });
-    const cp = this.zone.checkpoint;
+    const cp = p.ch.checkpoint && p.ch.checkpoint.zoneId === this.zone.id ? p.ch.checkpoint : this.zone.defaultCheckpoint();
     p.x = cp.x;
     p.z = cp.z;
     p.forceSeq++;
