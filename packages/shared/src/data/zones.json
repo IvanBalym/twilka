@@ -45,14 +45,11 @@
         "shop": [
           "health_potion",
           "mana_potion",
-          "iron_sword",
-          "great_axe",
-          "oak_staff",
-          "wooden_shield",
-          "leather_cap",
-          "leather_armor",
-          "leather_pauldrons",
-          "leather_boots"
+          "item_rusty_cleaver",
+          "item_oak_staff",
+          "item_iron_plate",
+          "item_cracked_buckler",
+          "item_wormwood"
         ]
       },
       {

@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import type { CharacterView, Interactable, PartyInvitedMsg, PartyMemberView } from "@twilka/shared";
+import type { CharacterView, Interactable, PartyInvitedMsg, PartyMemberView, TimelineMsg } from "@twilka/shared";
 
-export type Panel = null | "inventory" | "rotation" | "shop" | "stash" | "altar" | "party";
+export type Panel = null | "inventory" | "ritual" | "shop" | "stash" | "altar" | "party";
 
 export interface Toast {
   id: number;
@@ -32,6 +32,10 @@ export interface UiState {
   party: PartyMemberView[];
   /** входящее приглашение */
   partyInvite: (PartyInvitedMsg & { at: number }) | null;
+  /** очередь «Боевого Ритуала»; at — когда пришла (performance.now) */
+  timeline: (TimelineMsg & { at: number }) | null;
+  /** время последней перетасовки колоды — для анимации */
+  shuffleAt: number;
 }
 
 /** UI-стейт для React. Позиции юнитов сюда НЕ кладём — они в state/world.ts */
@@ -54,6 +58,8 @@ export const useUi = create<UiState>(() => ({
   channel: null,
   party: [],
   partyInvite: null,
+  timeline: null,
+  shuffleAt: 0,
 }));
 
 let toastSeq = 0;

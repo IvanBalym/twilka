@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { cloneProp, urls } from "./assets";
 import * as THREE from "three";
-import { ITEMS } from "@twilka/shared";
+import { cardOf, ITEMS, SKILLS } from "@twilka/shared";
 import { useUi } from "../state/ui";
 import { world } from "../state/world";
 import { groundY } from "./ground";
@@ -13,16 +13,18 @@ const RARITY_COLOR: Record<string, string> = {
   uncommon: "#4fdc5a",
   rare: "#4aa3ff",
   epic: "#c070ff",
+  legendary: "#ff9a2a",
 };
 
 function LootModel({ itemId }: { itemId: string }) {
   const { scene } = useGLTF(urls.props);
   const isGold = itemId === "gold";
   const def = isGold ? undefined : ITEMS[itemId];
-  const model = isGold ? "coin_stack_small" : def?.dropModel || def?.model || "box_small";
+  // карта Колоды на земле — свиток-сундучок
+  const model = isGold ? "coin_stack_small" : cardOf(itemId) ? "box_small" : def?.dropModel || def?.model || "box_small";
   const obj = useMemo(() => cloneProp(scene, model), [scene, model]);
   if (!obj) return null;
-  const lying = def?.category === "WEAPON";
+  const lying = !!def?.tags?.includes("WEAPON") && !!def.model;
   const scale = isGold ? 0.6 : lying ? 0.9 : model === "box_small" ? 0.45 : model.startsWith("bottle") ? 0.7 : 0.8;
   return <primitive object={obj} scale={scale} rotation={lying ? [Math.PI / 2, 0, 0.6] : [0, 0, 0]} position={[0, lying ? 0.1 : -0.25, 0]} />;
 }
@@ -32,7 +34,8 @@ function LootView({ id }: { id: string }) {
   const l = world.loot.get(id);
   const isGold = l?.i === "gold";
   const def = l && !isGold ? ITEMS[l.i] : undefined;
-  const glow = isGold ? "#ffd23f" : def?.id === "skeleton_essence" ? "#7cff9a" : RARITY_COLOR[def?.rarity || "common"];
+  const card = l ? cardOf(l.i) : null;
+  const glow = isGold ? "#ffd23f" : card ? (SKILLS[card]?.negative ? "#c070ff" : "#7cff9a") : RARITY_COLOR[def?.rarity || "common"];
   useFrame(({ clock }) => {
     const cur = world.loot.get(id);
     if (!ref.current || !cur) return;
@@ -168,6 +171,104 @@ function Bolts() {
   );
 }
 
+/**
+ * Эффекты скиллов: дуга взмаха (Страж), шар со шлейфом (Адепт), костяные иглы (Отрекшийся),
+ * дым над головой (негативная карта), волна, рывок. Пул мешей, аддитивное смешивание.
+ */
+function SkillVfx() {
+  const pool = 24;
+  const meshes = useRef<(THREE.Mesh | null)[]>([]);
+  const geos = useMemo(
+    () => ({
+      swing: new THREE.TorusGeometry(0.9, 0.06, 4, 18, Math.PI * 0.9),
+      ball: new THREE.SphereGeometry(0.18, 10, 8),
+      needle: new THREE.ConeGeometry(0.05, 0.5, 5),
+      smoke: new THREE.SphereGeometry(0.35, 10, 8),
+      ring: new THREE.RingGeometry(0.85, 1, 32),
+    }),
+    [],
+  );
+  const mats = useMemo(() => Array.from({ length: pool }, () => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })), []);
+  useFrame(() => {
+    const now = performance.now();
+    world.vfx = world.vfx.filter((v) => now - v.born < v.dur);
+    // иглы — по 3 меша на эффект
+    const parts: { v: (typeof world.vfx)[number]; k: number }[] = [];
+    for (const v of world.vfx) {
+      const n = v.kind === "needles" ? 3 : 1;
+      for (let k = 0; k < n; k++) parts.push({ v, k });
+    }
+    meshes.current.forEach((m, i) => {
+      if (!m) return;
+      const p = parts[i];
+      m.visible = !!p;
+      if (!p) return;
+      const { v, k } = p;
+      const t = Math.min(1, (now - v.born) / v.dur);
+      const mat = mats[i];
+      mat.color.set(v.color);
+      const src = world.players.get(v.src) || world.mobs.get(v.src);
+      const sx = src?.x ?? v.x, sz = src?.z ?? v.z;
+      const gy = groundY(sx, sz);
+      m.rotation.set(0, 0, 0);
+      m.scale.setScalar(1);
+      switch (v.kind) {
+        case "swing":
+        case "bash": {
+          m.geometry = geos.swing;
+          const ang = Math.atan2(v.tx - sx, v.tz - sz);
+          m.position.set(sx + Math.sin(ang) * 0.6, gy + 1.0, sz + Math.cos(ang) * 0.6);
+          m.rotation.set(Math.PI / 2, 0, -ang + Math.PI * 0.05 + t * 1.6 - 0.8);
+          m.scale.setScalar(v.kind === "bash" ? 0.8 + t * 0.6 : 1 + t * 0.3);
+          mat.opacity = (1 - t) * 0.9;
+          break;
+        }
+        case "bolt":
+        case "needles": {
+          m.geometry = v.kind === "bolt" ? geos.ball : geos.needle;
+          const dst = v.dst ? world.mobs.get(v.dst) || world.players.get(v.dst) : undefined;
+          const tx = dst?.x ?? v.tx, tz = dst?.z ?? v.tz;
+          const ang = Math.atan2(tx - sx, tz - sz) + (v.kind === "needles" ? (k - 1) * 0.18 * (1 - t) : 0);
+          const dist = Math.hypot(tx - sx, tz - sz) * t;
+          const x = sx + Math.sin(ang) * dist, z = sz + Math.cos(ang) * dist;
+          m.position.set(x, groundY(x, z) + 1.2 + Math.sin(t * Math.PI) * 0.3, z);
+          if (v.kind === "needles") m.rotation.set(Math.PI / 2, 0, -ang);
+          mat.opacity = 1;
+          break;
+        }
+        case "smoke":
+          m.geometry = geos.smoke;
+          m.position.set(sx, gy + 2.2 + t * 0.6, sz);
+          m.scale.setScalar(0.6 + t * 1.4);
+          mat.opacity = (1 - t) * 0.7;
+          break;
+        case "nova":
+          m.geometry = geos.ring;
+          m.position.set(v.tx, groundY(v.tx, v.tz) + 0.15, v.tz);
+          m.rotation.set(-Math.PI / 2, 0, 0);
+          m.scale.setScalar(0.3 + t * 4);
+          mat.opacity = (1 - t) * 0.8;
+          break;
+        case "dash":
+        case "buff":
+          m.geometry = geos.ring;
+          m.position.set(sx, gy + 0.1 + t * 1.5, sz);
+          m.rotation.set(-Math.PI / 2, 0, 0);
+          m.scale.setScalar(0.7);
+          mat.opacity = (1 - t) * 0.8;
+          break;
+      }
+    });
+  });
+  return (
+    <>
+      {mats.map((mat, i) => (
+        <mesh key={i} ref={(m) => (meshes.current[i] = m)} geometry={geos.ball} material={mat} visible={false} frustumCulled={false} />
+      ))}
+    </>
+  );
+}
+
 export function Effects() {
   const lootIds = useUi((s) => s.lootIds);
   const teleIds = useUi((s) => s.teleIds);
@@ -180,6 +281,7 @@ export function Effects() {
         <TelegraphView key={id} id={id} />
       ))}
       <Bolts />
+      <SkillVfx />
       <OverlayText />
     </>
   );

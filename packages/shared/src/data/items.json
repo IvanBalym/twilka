@@ -1,371 +1,637 @@
 {
-  "rusty_sword": {
-    "id": "rusty_sword",
-    "name": "Ржавый меч",
-    "category": "WEAPON",
-    "rarity": "common",
-    "hands": "ONE_HAND",
-    "offhandAllowed": true,
-    "gridW": 1,
-    "gridH": 3,
+  "item_rusty_cleaver": {
+    "id": "item_rusty_cleaver",
+    "category": "GEAR",
     "weight": 3,
-    "stats": {
-      "atk": 6
-    },
-    "weapon": {
-      "range": 1.8,
-      "interval": 1300
-    },
-    "price": 15,
-    "model": "sword_1handed",
-    "color": "#9a8f85",
-    "icon": "🗡️"
-  },
-  "iron_sword": {
-    "id": "iron_sword",
-    "name": "Железный меч",
-    "category": "WEAPON",
+    "name": "Ржавый тесак",
     "rarity": "common",
-    "hands": "ONE_HAND",
-    "offhandAllowed": true,
-    "gridW": 1,
-    "gridH": 3,
-    "weight": 3.5,
+    "shape": [
+      [
+        1
+      ],
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "WEAPON",
+      "METAL"
+    ],
     "stats": {
-      "atk": 10
+      "ad": 6
     },
-    "weapon": {
-      "range": 1.8,
-      "interval": 1300
-    },
-    "price": 60,
-    "model": "sword_1handed",
-    "color": "#c0c6cc",
-    "icon": "⚔️"
-  },
-  "great_axe": {
-    "id": "great_axe",
-    "name": "Секира лесоруба",
-    "category": "WEAPON",
-    "rarity": "common",
-    "hands": "TWO_HAND",
-    "gridW": 2,
-    "gridH": 4,
-    "weight": 8,
-    "stats": {
-      "atk": 18
-    },
-    "weapon": {
-      "range": 2.0,
-      "interval": 1900
-    },
-    "price": 90,
-    "model": "axe_2handed",
-    "color": "#8b6b4a",
-    "icon": "🪓"
-  },
-  "oak_staff": {
-    "id": "oak_staff",
-    "name": "Дубовый посох",
-    "category": "WEAPON",
-    "rarity": "common",
-    "hands": "TWO_HAND",
-    "gridW": 1,
-    "gridH": 4,
-    "weight": 3,
-    "stats": {
-      "atk": 4,
-      "mp": 15
-    },
-    "weapon": {
-      "range": 6,
-      "interval": 1500,
-      "school": "magic"
-    },
-    "price": 55,
-    "model": "staff",
-    "color": "#7a5a3a",
-    "icon": "🪄"
-  },
-  "goat_cleaver": {
-    "id": "goat_cleaver",
-    "name": "Тесак Костяного Владыки",
-    "category": "WEAPON",
-    "rarity": "rare",
-    "hands": "ONE_HAND",
-    "offhandAllowed": true,
-    "gridW": 1,
-    "gridH": 3,
-    "weight": 4,
-    "stats": {
-      "atk": 16,
-      "crit": 4
-    },
-    "weapon": {
-      "range": 1.9,
-      "interval": 1200
-    },
-    "price": 200,
-    "model": "Skeleton_Blade",
-    "color": "#b04040",
-    "icon": "🔪"
-  },
-  "wooden_shield": {
-    "id": "wooden_shield",
-    "name": "Деревянный щит",
-    "category": "OFFHAND",
-    "rarity": "common",
-    "gridW": 2,
-    "gridH": 2,
-    "weight": 4,
-    "stats": {
-      "def": 4
+    "negativeStats": {
+      "haste": -0.03
     },
     "price": 25,
-    "model": "shield_round",
-    "color": "#8b5a2b",
-    "icon": "🛡️"
+    "model": "sword_1handed",
+    "icon": "🗡️",
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": 0,
+            "dy": -1
+          }
+        ],
+        "requiredTags": [
+          "FIRE",
+          "POISON"
+        ],
+        "bonusStats": {
+          "ad": 5
+        },
+        "removeNegativeStats": true,
+        "text": "Сверху FIRE или POISON: +5 AD и без штрафа к Haste"
+      }
+    ]
   },
-  "leather_cap": {
-    "id": "leather_cap",
-    "name": "Кожаный шлем",
-    "category": "HELMET",
-    "rarity": "common",
-    "gridW": 2,
-    "gridH": 2,
+  "item_ember_whetstone": {
+    "id": "item_ember_whetstone",
+    "category": "GEAR",
     "weight": 1,
+    "name": "Осколок огненного точила",
+    "rarity": "uncommon",
+    "shape": [
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "FIRE",
+      "RUNE"
+    ],
     "stats": {
-      "def": 2
+      "ap": 3
     },
-    "price": 20,
-    "color": "#7a5230",
-    "dropModel": "box_small",
-    "icon": "🪖"
+    "negativeStats": {
+      "hp": -5
+    },
+    "icon": "🔥",
+    "dropModel": "Stone_Chunks_Small",
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": 0,
+            "dy": -1
+          },
+          {
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "dx": 1,
+            "dy": 0
+          },
+          {
+            "dx": 0,
+            "dy": 1
+          }
+        ],
+        "requiredTags": [
+          "WEAPON"
+        ],
+        "mode": "each",
+        "boostNeighborsPct": 0.2,
+        "text": "Каждое соседнее оружие (крестом) получает +20% к своему AD/AP"
+      }
+    ]
   },
-  "leather_armor": {
-    "id": "leather_armor",
-    "name": "Кожаная куртка",
-    "category": "ARMOR",
+  "item_cracked_buckler": {
+    "id": "item_cracked_buckler",
+    "category": "GEAR",
+    "weight": 4,
+    "name": "Потрескавшийся щит стражи",
     "rarity": "common",
-    "gridW": 2,
-    "gridH": 3,
-    "weight": 5,
+    "shape": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "tags": [
+      "ARMOR",
+      "METAL"
+    ],
     "stats": {
-      "def": 5,
-      "hp": 10
+      "hp": 35,
+      "armor": 3
+    },
+    "negativeStats": {
+      "moveSpeedPct": -0.08
     },
     "price": 40,
-    "color": "#7a5230",
-    "dropModel": "box_small",
-    "icon": "🥋"
+    "icon": "🛡️",
+    "dropModel": "shield_round",
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": 2,
+            "dy": 0
+          },
+          {
+            "dx": 2,
+            "dy": 1
+          }
+        ],
+        "requiredTags": [
+          "WEAPON"
+        ],
+        "grantsSkillId": "shield_bash",
+        "text": "Справа оружие: открывает скилл «Толчок щитом»"
+      }
+    ]
   },
-  "leather_pauldrons": {
-    "id": "leather_pauldrons",
-    "name": "Кожаные наплечники",
-    "category": "SHOULDERS",
-    "rarity": "common",
-    "gridW": 2,
-    "gridH": 1,
-    "weight": 1.5,
-    "stats": {
-      "def": 2
-    },
-    "price": 20,
-    "color": "#7a5230",
-    "dropModel": "box_small",
-    "icon": "🎽"
-  },
-  "leather_boots": {
-    "id": "leather_boots",
-    "name": "Кожаные сапоги",
-    "category": "BOOTS",
-    "rarity": "common",
-    "gridW": 2,
-    "gridH": 2,
-    "weight": 1.5,
-    "stats": {
-      "def": 1,
-      "moveSpeed": 5
-    },
-    "price": 20,
-    "color": "#5a3a20",
-    "dropModel": "box_small",
-    "icon": "🥾"
-  },
-  "bone_ring": {
-    "id": "bone_ring",
-    "name": "Костяное кольцо",
-    "category": "ARTIFACT",
+  "item_forest_bile": {
+    "id": "item_forest_bile",
+    "category": "GEAR",
+    "weight": 1,
+    "name": "Флакон лесной желчи",
     "rarity": "uncommon",
-    "gridW": 1,
-    "gridH": 1,
-    "weight": 0.1,
+    "shape": [
+      [
+        1
+      ],
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "POISON",
+      "ALCHEMY"
+    ],
     "stats": {
-      "crit": 3
+      "haste": 0.08
     },
-    "price": 50,
-    "color": "#e8e0c8",
+    "negativeStats": {
+      "hp": -10
+    },
+    "icon": "🧪",
+    "dropModel": "bottle_A_green",
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "dx": -1,
+            "dy": 1
+          }
+        ],
+        "requiredTags": [
+          "BONE",
+          "WEAPON"
+        ],
+        "bonusStats": {
+          "poisonChance": 0.2
+        },
+        "text": "Слева BONE или WEAPON: атаки с шансом 20% вешают Яд"
+      }
+    ]
+  },
+  "item_satyr_bone_bracer": {
+    "id": "item_satyr_bone_bracer",
+    "category": "GEAR",
+    "weight": 1,
+    "name": "Костяной браслет сатира",
+    "rarity": "uncommon",
+    "shape": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "tags": [
+      "BONE",
+      "CURSED"
+    ],
+    "stats": {
+      "moveSpeedPct": 0.1,
+      "haste": 0.08
+    },
+    "negativeStats": {
+      "hp": -15
+    },
+    "icon": "🦴",
     "dropModel": "Silver_Nugget_Large",
-    "icon": "💍"
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": 1,
+            "dy": 0
+          }
+        ],
+        "requiredTags": [
+          "RUNE",
+          "ALCHEMY"
+        ],
+        "bonusStats": {
+          "haste": 0.1
+        },
+        "text": "Во внутреннем углу RUNE или ALCHEMY: ещё +10% Haste"
+      }
+    ]
   },
-  "satyr_totem": {
-    "id": "satyr_totem",
-    "name": "Тотем сатиров",
-    "category": "ARTIFACT",
-    "rarity": "uncommon",
-    "gridW": 1,
-    "gridH": 2,
+  "item_haste_rune": {
+    "id": "item_haste_rune",
+    "category": "GEAR",
     "weight": 0.5,
+    "name": "Руна ускорения",
+    "rarity": "rare",
+    "shape": [
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "RUNE",
+      "MAGIC"
+    ],
     "stats": {
-      "atkSpeed": 6
+      "haste": 0.12
     },
-    "price": 80,
-    "color": "#5c8a3a",
+    "negativeStats": {
+      "mpPct": -0.1
+    },
+    "icon": "🔷",
     "dropModel": "Gold_Nuggets",
-    "icon": "🗿"
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "dx": 1,
+            "dy": 0
+          }
+        ],
+        "requiredTags": [
+          "MAGIC",
+          "RUNE"
+        ],
+        "mode": "all",
+        "grantsSkillId": "time_rush",
+        "text": "С обеих сторон MAGIC или RUNE: открывает скилл «Рывок времени»"
+      }
+    ]
+  },
+  "item_chieftain_blade": {
+    "id": "item_chieftain_blade",
+    "category": "GEAR",
+    "weight": 5,
+    "name": "Клинок Проклятого Вожака",
+    "rarity": "rare",
+    "shape": [
+      [
+        1
+      ],
+      [
+        1
+      ],
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "WEAPON",
+      "CURSED",
+      "METAL"
+    ],
+    "stats": {
+      "ad": 18,
+      "ap": 10
+    },
+    "negativeStats": {
+      "combatDrain": 2
+    },
+    "icon": "⚔️",
+    "model": "axe_2handed",
+    "visualOverride": {
+      "weaponModel": "axe_2handed",
+      "vfxAuraId": "red_blade_glow"
+    },
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "dx": 1,
+            "dy": 0
+          }
+        ],
+        "requiredTags": [
+          "BONE",
+          "FIRE"
+        ],
+        "mode": "all",
+        "bonusStats": {
+          "lifesteal": 0.05
+        },
+        "removeNegativeStats": true,
+        "text": "У гарды с обеих сторон BONE или FIRE: проклятие снято, вампиризм 5%"
+      }
+    ],
+    "description": "Проклятие: −2 HP в секунду в бою."
+  },
+  "item_ancient_satyr_head": {
+    "id": "item_ancient_satyr_head",
+    "category": "GEAR",
+    "weight": 4,
+    "name": "Голова Древнего Сатира",
+    "rarity": "legendary",
+    "shape": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "tags": [
+      "BONE",
+      "CURSED",
+      "TROPHY"
+    ],
+    "stats": {
+      "haste": 0.15,
+      "critDmg": 0.15
+    },
+    "negativeStats": {
+      "hp": -25
+    },
+    "icon": "🐐",
+    "dropModel": "Silver_Nugget_Large",
+    "unlocksForm": "FORSAKEN",
+    "visualOverride": {
+      "attachment": "shadow_horns_aura"
+    },
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": 0,
+            "dy": -1
+          },
+          {
+            "dx": 1,
+            "dy": -1
+          },
+          {
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "dx": -1,
+            "dy": 1
+          },
+          {
+            "dx": 2,
+            "dy": 0
+          },
+          {
+            "dx": 2,
+            "dy": 1
+          }
+        ],
+        "requiredTags": [
+          "CURSED",
+          "BONE"
+        ],
+        "mode": "each",
+        "bonusStats": {
+          "moveSpeedPct": 0.05
+        },
+        "text": "За каждый соседний CURSED или BONE: +5% скорости бега"
+      }
+    ],
+    "description": "Ритуал у Алтаря навсегда открывает форму Отрекшегося."
+  },
+  "item_oak_staff": {
+    "id": "item_oak_staff",
+    "category": "GEAR",
+    "weight": 2,
+    "name": "Дубовый посох",
+    "rarity": "common",
+    "shape": [
+      [
+        1
+      ],
+      [
+        1
+      ],
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "WEAPON",
+      "MAGIC"
+    ],
+    "stats": {
+      "ap": 6
+    },
+    "negativeStats": {
+      "moveSpeedPct": -0.03
+    },
+    "price": 25,
+    "model": "staff",
+    "icon": "🪄",
+    "synergy": [
+      {
+        "offsets": [
+          {
+            "dx": 0,
+            "dy": -1
+          }
+        ],
+        "requiredTags": [
+          "RUNE",
+          "FIRE"
+        ],
+        "bonusStats": {
+          "ap": 4
+        },
+        "text": "Над навершием RUNE или FIRE: +4 AP"
+      }
+    ]
+  },
+  "item_bone_dagger": {
+    "id": "item_bone_dagger",
+    "category": "GEAR",
+    "weight": 1,
+    "name": "Костяной кинжал",
+    "rarity": "common",
+    "shape": [
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "WEAPON",
+      "BONE"
+    ],
+    "stats": {
+      "ad": 3,
+      "haste": 0.03
+    },
+    "model": "dagger",
+    "icon": "🔪"
+  },
+  "item_iron_plate": {
+    "id": "item_iron_plate",
+    "category": "GEAR",
+    "weight": 3,
+    "name": "Железная пластина",
+    "rarity": "common",
+    "shape": [
+      [
+        1,
+        1
+      ]
+    ],
+    "tags": [
+      "ARMOR",
+      "METAL"
+    ],
+    "stats": {
+      "hp": 20,
+      "armor": 3
+    },
+    "negativeStats": {
+      "moveSpeedPct": -0.04
+    },
+    "price": 30,
+    "icon": "🪖",
+    "dropModel": "box_small"
+  },
+  "item_wormwood": {
+    "id": "item_wormwood",
+    "category": "GEAR",
+    "weight": 0.3,
+    "name": "Пучок полыни",
+    "rarity": "common",
+    "shape": [
+      [
+        1
+      ]
+    ],
+    "tags": [
+      "NATURE",
+      "ALCHEMY"
+    ],
+    "stats": {
+      "hpRegen": 1.5
+    },
+    "price": 15,
+    "icon": "🌿",
+    "dropModel": "Grass_1_A"
+  },
+  "item_moss_charm": {
+    "id": "item_moss_charm",
+    "category": "GEAR",
+    "weight": 0.5,
+    "name": "Моховой оберег",
+    "rarity": "uncommon",
+    "shape": [
+      [
+        1,
+        1
+      ]
+    ],
+    "tags": [
+      "NATURE"
+    ],
+    "stats": {
+      "hp": 15,
+      "mpRegen": 0.5
+    },
+    "icon": "🍀",
+    "dropModel": "Grass_2_A"
   },
   "health_potion": {
     "id": "health_potion",
     "name": "Зелье здоровья",
     "category": "CONSUMABLE",
-    "rarity": "common",
-    "gridW": 1,
-    "gridH": 1,
-    "weight": 0.3,
-    "stackSize": 10,
+    "shape": [
+      [
+        1
+      ]
+    ],
+    "weight": 0.5,
+    "stackSize": 5,
     "use": {
       "heal": 60
     },
-    "price": 8,
-    "color": "#e33",
-    "dropModel": "bottle_A_brown",
-    "icon": "🧪"
+    "price": 10,
+    "icon": "🧪",
+    "dropModel": "bottle_A_brown"
   },
   "mana_potion": {
     "id": "mana_potion",
     "name": "Зелье маны",
     "category": "CONSUMABLE",
-    "rarity": "common",
-    "gridW": 1,
-    "gridH": 1,
-    "weight": 0.3,
-    "stackSize": 10,
-    "use": {
-      "mana": 40
-    },
-    "price": 8,
-    "color": "#36f",
-    "dropModel": "bottle_A_green",
-    "icon": "💧"
-  },
-  "satyr_horn": {
-    "id": "satyr_horn",
-    "name": "Рог сатира",
-    "category": "MATERIAL",
-    "rarity": "common",
-    "gridW": 1,
-    "gridH": 2,
-    "weight": 0.4,
-    "stackSize": 20,
-    "price": 3,
-    "color": "#d8c8a0",
-    "dropModel": "Stone_Chunks_Small",
-    "icon": "📯"
-  },
-  "satyr_fur": {
-    "id": "satyr_fur",
-    "name": "Шерсть сатира",
-    "category": "MATERIAL",
-    "rarity": "common",
-    "gridW": 2,
-    "gridH": 1,
-    "weight": 0.5,
-    "stackSize": 20,
-    "price": 4,
-    "color": "#6b4a2a",
-    "dropModel": "Iron_Nuggets",
-    "icon": "🧶"
-  },
-  "satyr_head": {
-    "id": "satyr_head",
-    "name": "Голова Сатира",
-    "category": "TRANSFORMATION_ITEM",
-    "rarity": "epic",
-    "gridW": 2,
-    "gridH": 2,
-    "weight": 3,
-    "price": 0,
-    "color": "#a040ff",
-    "dropModel": "Silver_Nugget_Large",
-    "icon": "🐐"
-  },
-  "bone_blade": {
-    "id": "bone_blade",
-    "name": "Костяной клинок",
-    "category": "WEAPON",
-    "rarity": "common",
-    "hands": "ONE_HAND",
-    "offhandAllowed": true,
-    "gridW": 1,
-    "gridH": 3,
-    "weight": 2,
-    "stats": {
-      "atk": 7
-    },
-    "weapon": {
-      "range": 1.8,
-      "interval": 1100
-    },
-    "price": 10,
-    "allowedForms": [
-      "SKELETON_FORM"
+    "shape": [
+      [
+        1
+      ]
     ],
-    "model": "Skeleton_Blade",
-    "color": "#e8e0c8",
-    "icon": "🦴"
+    "weight": 0.5,
+    "stackSize": 5,
+    "use": {
+      "mana": 50
+    },
+    "price": 12,
+    "icon": "💧",
+    "dropModel": "bottle_A_green"
   },
   "bone_fragment": {
     "id": "bone_fragment",
     "name": "Осколок кости",
     "category": "MATERIAL",
-    "rarity": "common",
-    "gridW": 1,
-    "gridH": 1,
-    "weight": 0.2,
-    "stackSize": 20,
+    "shape": [
+      [
+        1
+      ]
+    ],
+    "weight": 0.3,
+    "stackSize": 10,
     "price": 2,
-    "color": "#e8e0c8",
-    "dropModel": "Stone_Chunks_Small",
-    "icon": "🦴"
+    "icon": "🦴",
+    "dropModel": "Stone_Chunks_Small"
   },
   "grave_dust": {
     "id": "grave_dust",
     "name": "Могильная пыль",
     "category": "MATERIAL",
-    "rarity": "common",
-    "gridW": 1,
-    "gridH": 1,
-    "weight": 0.1,
-    "stackSize": 20,
-    "price": 3,
-    "color": "#8a8478",
-    "dropModel": "Iron_Nuggets",
-    "icon": "⚱️"
-  },
-  "skeleton_essence": {
-    "id": "skeleton_essence",
-    "name": "Эссенция Скелета",
-    "category": "TRANSFORMATION_ITEM",
-    "rarity": "epic",
-    "gridW": 2,
-    "gridH": 2,
-    "weight": 1,
-    "price": 0,
-    "use": {
-      "transform": "SKELETON_FORM"
-    },
-    "color": "#7cff9a",
-    "dropModel": "Silver_Nugget_Large",
-    "icon": "💀"
+    "shape": [
+      [
+        1
+      ]
+    ],
+    "weight": 0.2,
+    "stackSize": 10,
+    "price": 2,
+    "icon": "⚱️",
+    "dropModel": "Iron_Nuggets"
   }
 }

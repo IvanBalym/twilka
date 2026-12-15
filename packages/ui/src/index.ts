@@ -16,6 +16,7 @@ export { ItemTooltip, ItemCard, type ItemCardProps, type ItemStat } from "./cont
 
 // Уровень 3 — игровые виджеты
 export { TetrisInventoryGrid, fitsInGrid, type GridItem, type TetrisInventoryGridProps } from "./game-widgets/TetrisInventoryGrid";
+export { ShapeGrid, type ShapeGridItem, type ShapeGridProps } from "./game-widgets/ShapeGrid";
 export { EquipmentPaperdoll, type PaperdollSlot, type PaperdollItem } from "./game-widgets/EquipmentPaperdoll";
 export { SequenceDeckBuilder, type SkillCardDef } from "./game-widgets/SequenceDeckBuilder";
 export { PartyHudList, type PartyMember } from "./game-widgets/PartyHudList";

@@ -1,28 +1,27 @@
 import { Client, type Room } from "colyseus.js";
 import {
+  cardOf,
   INPUT_RATE_HZ,
   ITEMS,
   MOBS,
-  type FormType,
   MSG,
   SKILLS,
   type CharacterView,
-  type EquipSlot,
+  type FormType,
   type GameEvent,
   type InitMsg,
+  type JoinOptions,
   type PartyInvitedMsg,
   type PartyStateMsg,
-  type JoinOptions,
-  type RotationMode,
   type Snapshot,
-  type StatKey,
+  type TimelineMsg,
   type ToastMsg,
   type TransferMsg,
   type UiOpenMsg,
 } from "@twilka/shared";
 import { platform } from "../platform/PlatformService";
 import { pushToast, useUi } from "../state/ui";
-import { addBolt, addFloat, applySnapshot, entityPos, resetWorld, world } from "../state/world";
+import { addBolt, addFloat, addVfx, applySnapshot, entityPos, resetWorld, world } from "../state/world";
 import { worldClient } from "../world/worldClient";
 
 /** Комната открытого мира (деревня, лес, подход к склепу — без загрузок между ними) */
@@ -107,6 +106,7 @@ function bind(r: Room) {
     useUi.setState({ panel: m.panel, shop: m.shop || [] });
   });
   r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.text, m.kind || "info"));
+  r.onMessage(MSG.TIMELINE, (m: TimelineMsg) => live() && useUi.setState({ timeline: { ...m, at: performance.now() } }));
   // группа живёт между комнатами: состояние берём только от текущей
   r.onMessage(MSG.PARTY_STATE, (m: PartyStateMsg) => live() && useUi.setState({ party: m.members }));
   r.onMessage(MSG.PARTY_INVITED, (m: PartyInvitedMsg) => {
@@ -122,21 +122,39 @@ function bind(r: Room) {
   startInputLoop();
 }
 
+/** Визуал скилла: взмах, снаряд, иглы, дым, волна */
+function skillVfx(e: Extract<GameEvent, { type: "cast" }>) {
+  const sk = SKILLS[e.k];
+  const src = entityPos(e.s);
+  if (!sk || !src) return;
+  const dst = e.t ? entityPos(e.t) : null;
+  const color = sk.color || "#ffffff";
+  const kind = sk.vfx || (sk.target === "self" ? "buff" : "swing");
+  addVfx({ kind, src: e.s, dst: e.t, x: src.x, z: src.z, tx: dst?.x ?? src.x, tz: dst?.z ?? src.z, color, dur: kind === "smoke" || kind === "nova" ? 700 : kind === "bolt" || kind === "needles" ? 280 : 320 });
+}
+
 function handleEvent(e: GameEvent) {
   const me = world.selfId;
   switch (e.type) {
     case "hit": {
       const pos = entityPos(e.t);
       if (!pos) break;
-      const src = world.mobs.get(e.s) || world.players.get(e.s);
-      const ranged = src && (src.kind === "mob" ? MOBS[src.key]?.ranged : src.w.includes("staff"));
-      if (src && ranged && e.k !== "dot") addBolt(src.x, src.z, pos.x, pos.z, src.kind === "mob" ? "#9a7cff" : "#ffb347");
+      const src = world.mobs.get(e.s);
+      // снаряды мобов-магов; снаряды героев рисует cast
+      if (src && MOBS[src.key]?.ranged) addBolt(src.x, src.z, pos.x, pos.z, "#9a7cff");
       const target = world.players.get(e.t) || world.mobs.get(e.t);
       if (target) target.hitAt = performance.now();
       const toMe = e.t === me;
+      // белые — обычный урон, жёлтые — крит, зелёные — яд/кровотечение, красные — по вам
       if (e.k === "dodge") addFloat(pos.x, pos.z, "уклон", "#9cf");
-      else addFloat(pos.x, pos.z, String(e.d), toMe ? "#ff5050" : e.c ? "#ffd23f" : "#ffffff", e.c);
+      else addFloat(pos.x, pos.z, String(e.d), toMe ? "#ff5050" : e.c ? "#ffd23f" : e.k === "poison" ? "#7dff6a" : e.k === "bleed" ? "#ff8a7a" : "#ffffff", e.c);
       if (toMe && e.k === "aoe") platform.haptic("heavy");
+      break;
+    }
+    case "self_hurt": {
+      // урон по себе от негативных карт — фиолетовый
+      const pos = entityPos(e.t);
+      if (pos) addFloat(pos.x, pos.z, `−${e.v}`, "#c070ff");
       break;
     }
     case "heal": {
@@ -145,12 +163,22 @@ function handleEvent(e: GameEvent) {
       break;
     }
     case "cast": {
+      skillVfx(e);
       if (e.s !== me) break;
       const sk = SKILLS[e.k];
-      const pos = entityPos(e.s);
-      if (sk && pos) addFloat(pos.x, pos.z, sk.name, sk.color || "#ffd27a");
+      if (sk?.negative) {
+        const pos = entityPos(e.s);
+        if (pos) addFloat(pos.x, pos.z, sk.name, "#c070ff");
+        platform.haptic("light");
+      }
       break;
     }
+    case "shuffle":
+      if (e.t === me) useUi.setState({ shuffleAt: performance.now() });
+      break;
+    case "card":
+      if (e.t === me) pushToast(`Сожжена карта: ${SKILLS[e.k]?.name ?? e.k}`, "info");
+      break;
     case "exp":
       if (e.t === me) {
         const pos = entityPos(me);
@@ -159,7 +187,7 @@ function handleEvent(e: GameEvent) {
       break;
     case "levelup":
       if (e.t === me) {
-        pushToast(`Новый уровень: ${e.lv}!`, "good");
+        pushToast(`Новый уровень: ${e.lv}! Есть очко талантов`, "good");
         platform.haptic("success");
       }
       break;
@@ -172,7 +200,8 @@ function handleEvent(e: GameEvent) {
       break;
     case "pickup":
       if (e.t === me) {
-        const name = e.i === "gold" ? "Золото" : ITEMS[e.i]?.name ?? e.i;
+        const card = cardOf(e.i);
+        const name = e.i === "gold" ? "Золото" : card ? `Карта «${SKILLS[card]?.name ?? card}»` : ITEMS[e.i]?.name ?? e.i;
         pushToast(`+ ${name}${e.q > 1 ? ` ×${e.q}` : ""}`, "good");
         platform.haptic("light");
       }
@@ -207,14 +236,14 @@ export const net = {
   interact(id: string) {
     room?.send(MSG.INTERACT, { id });
   },
-  setRotation(mode: RotationMode, slots: string[], waitOnCooldown: boolean) {
-    room?.send(MSG.SET_ROTATION, { mode, slots, waitOnCooldown });
+  setSequence(slots: string[]) {
+    room?.send(MSG.SET_SEQUENCE, { slots });
   },
-  equip(itemId: string, slot?: EquipSlot) {
-    room?.send(MSG.INV_MOVE, { itemId, to: "EQUIPPED", slot });
+  setDeck(cards: string[]) {
+    room?.send(MSG.SET_DECK, { cards });
   },
-  toBackpack(itemId: string, x?: number, y?: number) {
-    room?.send(MSG.INV_MOVE, { itemId, to: "BACKPACK", x, y });
+  moveItem(itemId: string, to: "ACTIVE" | "BACKPACK", x?: number, y?: number, rot?: number) {
+    room?.send(MSG.INV_MOVE, { itemId, to, x, y, rot });
   },
   use(itemId: string) {
     room?.send(MSG.INV_USE, { itemId });
@@ -222,11 +251,17 @@ export const net = {
   buy(itemId: string) {
     room?.send(MSG.SHOP_BUY, { itemId });
   },
-  addStat(stat: StatKey) {
-    room?.send(MSG.STAT_ADD, { stat });
+  learnTalent(id: string) {
+    room?.send(MSG.TALENT_LEARN, { id });
+  },
+  resetTalents() {
+    room?.send(MSG.TALENT_RESET, {});
   },
   switchForm(form: FormType) {
     room?.send(MSG.FORM_SWITCH, { form });
+  },
+  ritual(form: FormType) {
+    room?.send(MSG.ALTAR_RITUAL, { form });
   },
   partyInvite(targetId: string) {
     room?.send(MSG.PARTY_INVITE, { targetId });

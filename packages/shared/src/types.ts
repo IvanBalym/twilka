@@ -4,63 +4,112 @@ export type Stats3 = Record<StatKey, number>;
 export const STAT_KEYS: StatKey[] = ["str", "agi", "int"];
 
 export type Gender = "MALE" | "FEMALE";
-export type FormType = "HUMAN_BASE" | "GUARDIAN" | "ADEPT" | "SATYR_FORM" | "SKELETON_FORM";
-/** Ветка развития: HUMAN — основной персонаж и его профессии, ENTITY — сущности (сатир и т.д.) */
+/** Страж (воин), Адепт (маг) — классы основного героя; Отрекшийся — скрытая форма на Колоде */
+export type FormType = "GUARDIAN" | "ADEPT" | "FORSAKEN";
+/** Классы, доступные при создании героя */
+export const STARTER_CLASSES: FormType[] = ["GUARDIAN", "ADEPT"];
 export type FormBranch = "HUMAN" | "ENTITY";
 export type RotationMode = "SEQUENCE" | "DECK";
 
-export type ItemCategory =
-  | "WEAPON"
-  | "OFFHAND"
-  | "ARMOR"
-  | "HELMET"
-  | "SHOULDERS"
-  | "BOOTS"
-  | "ARTIFACT"
-  | "CONSUMABLE"
-  | "MATERIAL"
-  | "TRANSFORMATION_ITEM";
+// ---------- Характеристики ----------
+/**
+ * Все статы героя — одна плоская таблица чисел. Предметы, таланты, сеты и баффы
+ * дают куски этой таблицы, итог считает computeStats (formulas.ts).
+ * Проценты хранятся долями: 0.1 = 10%.
+ */
+export type StatId =
+  // атрибуты: Сила → урон (AD) и HP, Ловкость → скорость (Haste) и крит, Интеллект → магия (AP) и мана
+  | "str" | "agi" | "int"
+  | "hp" | "mp" | "ad" | "ap" | "armor"
+  /** скорость тика: задержка скилла делится на (1 + haste) */
+  | "haste"
+  | "moveSpeed" | "crit" | "critDmg" | "dodge" | "hpRegen" | "mpRegen"
+  | "lifesteal" | "poisonChance"
+  /** потеря HP в секунду в бою (проклятия) */
+  | "combatDrain"
+  // процентные модификаторы итоговых значений
+  | "hpPct" | "mpPct" | "adPct" | "apPct" | "moveSpeedPct"
+  | "manaCostPct"
+  /** задержка негативных карт */
+  | "negDelayPct"
+  /** урон по целям под SLOW или POISON */
+  | "dmgVsSlowedPct"
+  /** скорость бега в бою */
+  | "combatMoveSpeedPct"
+  // триггеры (значение — сила эффекта)
+  /** каждый 3-й скилл ускоряет следующий тик на эту долю */
+  | "rhythm"
+  /** при перетасовке колоды: лечение (доля HP) и Haste на 3 с */
+  | "shuffleHealPct" | "shuffleHaste"
+  /** после каждого полного цикла Сиквенса / руки Колоды: лечение (доля HP) */
+  | "cycleHealPct";
+export type StatBlock = Partial<Record<StatId, number>>;
 
-export type EquipSlot =
-  | "WEAPON"
-  | "OFFHAND"
-  | "HELMET"
-  | "ARMOR"
-  | "SHOULDERS"
-  | "BOOTS"
-  | "ARTIFACT_1"
-  | "ARTIFACT_2"
-  | "ARTIFACT_3";
-
-export const EQUIP_SLOTS: EquipSlot[] = [
-  "WEAPON",
-  "OFFHAND",
-  "HELMET",
-  "ARMOR",
-  "SHOULDERS",
-  "BOOTS",
-  "ARTIFACT_1",
-  "ARTIFACT_2",
-  "ARTIFACT_3",
-];
-
-export type StorageType = "EQUIPPED" | "BACKPACK" | "ACCOUNT_STASH";
-export type Rarity = "common" | "uncommon" | "rare" | "epic";
+/** Итоговые статы, по которым идёт бой */
+export interface FinalStats {
+  str: number;
+  agi: number;
+  int: number;
+  maxHp: number;
+  maxMp: number;
+  ad: number;
+  ap: number;
+  armor: number;
+  haste: number;
+  moveSpeed: number;
+  crit: number;
+  critDmg: number;
+  dodge: number;
+  hpRegen: number;
+  mpRegen: number;
+  lifesteal: number;
+  poisonChance: number;
+  combatDrain: number;
+  manaCostPct: number;
+  negDelayPct: number;
+  dmgVsSlowedPct: number;
+  combatMoveSpeedPct: number;
+  rhythm: number;
+  shuffleHealPct: number;
+  shuffleHaste: number;
+  cycleHealPct: number;
+  maxWeight: number;
+}
 
 // ---------- Предметы ----------
-export interface ItemStats {
-  atk?: number;
-  def?: number;
-  hp?: number;
-  mp?: number;
-  /** проценты */
-  crit?: number;
-  /** проценты */
-  atkSpeed?: number;
-  /** проценты */
-  moveSpeed?: number;
-  /** проценты, пассивное уклонение (механика зарезервирована) */
-  dodge?: number;
+export type ItemTag = "WEAPON" | "ARMOR" | "METAL" | "FIRE" | "POISON" | "BONE" | "RUNE" | "MAGIC" | "ALCHEMY" | "CURSED" | "TROPHY" | "NATURE";
+export type ItemCategory = "GEAR" | "CONSUMABLE" | "MATERIAL";
+export type Rarity = "common" | "uncommon" | "rare" | "legendary";
+
+/** Звёзды синергии: клетки рядом с предметом, где должен лежать предмет с нужным тегом */
+export interface SynergyRule {
+  /** координаты звёзд относительно левого верхнего угла формы (до поворота) */
+  offsets: { dx: number; dy: number }[];
+  /** достаточно любого тега из списка */
+  requiredTags: ItemTag[];
+  /**
+   * any — хватит одной заполненной звезды (по умолчанию);
+   * all — нужны все звёзды;
+   * each — бонус умножается на число разных соседей-предметов
+   */
+  mode?: "any" | "all" | "each";
+  bonusStats?: StatBlock;
+  /** снять негативные статы предмета, пока синергия активна */
+  removeNegativeStats?: boolean;
+  /** скилл, доступный для Сиквенса, пока синергия активна */
+  grantsSkillId?: string;
+  /** соседи-предметы по звёздам получают +доля к своим AD/AP */
+  boostNeighborsPct?: number;
+  /** подсказка игроку */
+  text: string;
+}
+
+export interface VisualOverride {
+  /** проп из props.glb в правую руку */
+  weaponModel?: string;
+  attackAnimOverride?: string;
+  vfxAuraId?: string;
+  attachment?: string;
 }
 
 export interface ItemDef {
@@ -68,47 +117,73 @@ export interface ItemDef {
   name: string;
   category: ItemCategory;
   rarity?: Rarity;
-  /** Для оружия: одноручное / двуручное */
-  hands?: "ONE_HAND" | "TWO_HAND";
-  /** Можно надеть в OFFHAND (второе оружие в будущем) */
-  offhandAllowed?: boolean;
-  gridW: number;
-  gridH: number;
+  /** форма: строки клеток, 1 — занято. [[1],[1]] — 1×2 вертикально */
+  shape: number[][];
+  tags?: ItemTag[];
+  stats?: StatBlock;
+  negativeStats?: StatBlock;
+  synergy?: SynergyRule[];
+  visualOverride?: VisualOverride;
+  /** уровень улучшения (слияние — позже) */
+  tier?: 1 | 2 | 3;
   weight: number;
   stackSize?: number;
-  stats?: ItemStats;
-  weapon?: { range: number; interval: number; school?: "phys" | "magic" };
-  use?: { heal?: number; mana?: number; /** поглощение: открывает и сразу принимает форму */ transform?: FormType };
+  use?: { heal?: number; mana?: number };
+  /** особая роль: ритуал у Алтаря открывает форму */
+  unlocksForm?: FormType;
   price?: number;
-  /** null/undefined — доступно всем формам */
-  allowedForms?: FormType[] | null;
+  /** проп в руке, если это первое оружие на активном поле */
   model?: string;
-  /** значок в интерфейсе (эмодзи; позже — id иконки) */
   icon?: string;
-  /** модель предмета, лежащего на земле (props.glb); по умолчанию — model */
+  /** модель предмета на земле (props.glb); по умолчанию — model */
   dropModel?: string;
   color?: string;
+  description?: string;
 }
+
+/** ACTIVE — активное поле формы (даёт статы), BACKPACK — общий рюкзак, ACCOUNT_STASH — сундук в лагере */
+export type StorageType = "ACTIVE" | "BACKPACK" | "ACCOUNT_STASH";
 
 export interface ItemInstance {
   id: string;
   itemId: string;
-  /** К какой форме привязан предмет; null — общий сундук аккаунта */
+  /** для ACTIVE — форма-владелец; для рюкзака и сундука — null */
   formId: FormType | null;
   storage: StorageType;
-  slot?: EquipSlot | null;
   x?: number | null;
   y?: number | null;
+  /** поворот: 0..3 (×90° по часовой) */
+  rot?: number;
   qty: number;
 }
 
 // ---------- Умения ----------
+export type StatusId = "BLEED" | "POISON" | "SLOW" | "MARK" | "STUN";
+
 export type SkillEffect =
-  | { type: "damage"; power: number; school?: "phys" | "magic" }
-  | { type: "dot"; power: number; ticks: number; intervalMs: number; school?: "phys" | "magic" }
-  | { type: "buff"; stat: "atk" | "def" | "atkSpeed"; pct: number; durationMs: number }
-  | { type: "heal"; pctMaxHp: number }
-  | { type: "stun"; durationMs: number };
+  /** урон: доли AD и AP; ifStatus — другой множитель, если на цели статус */
+  | {
+      type: "damage";
+      ad?: number;
+      ap?: number;
+      /** по площади вокруг цели (или себя для target=self) */
+      radius?: number;
+      /** несколько снарядов (иглы) — урон делится, статусы на каждый */
+      hits?: number;
+      ifStatus?: { status: StatusId; ad?: number; ap?: number; consume?: boolean; radius?: number };
+    }
+  | { type: "status"; status: StatusId; durationMs: number; stacks?: number; maxStacks?: number; pct?: number; radius?: number; around?: "self" | "target" }
+  /** взорвать стаки яда: урон за стак + доля за каждый метр до цели */
+  | { type: "detonate"; status: "POISON"; perStackAd?: number; perStackAp?: number; perMeterPct?: number }
+  /** доля ТЕКУЩЕГО HP (отрицательная — урон по себе) */
+  | { type: "selfHpPct"; pct: number }
+  | { type: "selfHp"; value: number }
+  | { type: "selfBuff"; stat: StatId; value: number; durationMs: number }
+  | { type: "cleanseSelf" }
+  | { type: "burnNextNegative" }
+  | { type: "dash"; distance: number }
+  | { type: "puddle"; radius: number; durationMs: number; stacks: number }
+  | { type: "resetNextDelay" };
 
 export interface SkillDef {
   id: string;
@@ -116,38 +191,55 @@ export interface SkillDef {
   description: string;
   icon?: string;
   target: "enemy" | "self";
-  /** Дальность; "weapon" или не указано — дальность оружия */
-  range?: number | "weapon";
-  /** Если задан — эффект по площади (вокруг цели, либо вокруг героя при target=self) */
-  radius?: number;
-  cooldownMs: number;
+  range?: number;
+  /** пауза после применения до следующего скилла очереди (до Haste) */
+  delayMs: number;
+  cooldownMs?: number;
   manaCost: number;
+  /** негативная карта — багровая рамка, ускоряется талантом «Усмирение скверны» */
+  negative?: boolean;
+  /** не ждать (мана, дальность, КД), а пропустить слот */
+  skipIfUnavailable?: boolean;
+  /** визуальный эффект */
+  vfx?: "swing" | "bolt" | "needles" | "smoke" | "nova" | "dash" | "bash" | "buff";
   effects: SkillEffect[];
   color?: string;
 }
 
-// ---------- Формы / профессии ----------
+// ---------- Таланты ----------
+export interface TalentNode {
+  id: string;
+  name: string;
+  description: string;
+  type: "active" | "passive";
+  /** уровень формы, с которого узел доступен */
+  level: number;
+  /** активный узел открывает скилл в пул Сиквенса */
+  skillId?: string;
+  stats?: StatBlock;
+}
+
+// ---------- Формы ----------
 export interface FormDef {
   id: FormType;
   name: string;
+  /** короткое описание для выбора класса */
+  description?: string;
   branch: FormBranch;
-  /** Родитель в дереве профессий (для HUMAN) */
-  parent?: FormType | null;
-  /** Требуемый уровень родителя для открытия */
-  requiredParentLevel?: number;
-  /** Предмет, открывающий форму (для сущностей) */
+  /** предмет, открывающий форму ритуалом у Алтаря */
   unlockItem?: string | null;
   rotation: RotationMode;
-  baseStats: Stats3;
-  statsPerLevel: Stats3;
-  statPointsPerLevel: number;
+  /** статы на 1-м уровне (атрибуты и прибавки к HP/AD/… до пересчёта) */
+  baseStats: StatBlock;
+  statsPerLevel: StatBlock;
   maxLevel: number;
-  skills: string[];
-  /** Сиквенс по умолчанию или стартовая колода */
-  defaultRotation: string[];
-  /** Стартовые предметы, которые надеваются при открытии формы */
-  starterItems?: string[];
-  /** id 3D-модели; для HUMAN-ветки можно задать по полу */
+  /** стартовые скиллы Сиквенса / стартовая колода */
+  starterSkills: string[];
+  talents: TalentNode[];
+  /** каст на бегу без замедления */
+  canCastWhileMoving?: boolean;
+  /** проп в руке, если на активном поле нет оружия; "builtin" — оружие уже в модели */
+  defaultWeapon?: string;
   model: string;
   modelFemale?: string;
   color: string;
@@ -334,23 +426,5 @@ export interface ZoneDef {
   expRules?: { softCapLevel: number; reducedMult: number };
 }
 
-// ---------- Производные характеристики ----------
-export interface DerivedStats {
-  str: number;
-  agi: number;
-  int: number;
-  maxHp: number;
-  maxMp: number;
-  atk: number;
-  spell: number;
-  def: number;
-  crit: number;
-  dodge: number;
-  attackIntervalMs: number;
-  range: number;
-  school: "phys" | "magic";
-  moveSpeed: number;
-  maxWeight: number;
-  hpRegen: number;
-  mpRegen: number;
-}
+/** @deprecated оставлено для совместимости старого кода — используйте FinalStats */
+export type DerivedStats = FinalStats;

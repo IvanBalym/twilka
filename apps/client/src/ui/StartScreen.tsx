@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { StonePanel, WcButton, WcDivider } from "@twilka/ui";
-import type { Gender } from "@twilka/shared";
+import { FORMS, type FormType, type Gender } from "@twilka/shared";
 import { connect } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
 
 const PROFILE_KEY = "twilka.profile";
 
-function loadProfile(): { name: string; gender: Gender } | null {
+function loadProfile(): { name: string; gender: Gender; cls?: FormType } | null {
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -22,17 +22,18 @@ export function StartScreen() {
   const saved = loadProfile();
   const [name, setName] = useState(saved?.name || platform.getDisplayName() || "");
   const [gender, setGender] = useState<Gender>(saved?.gender || "MALE");
+  const [cls, setCls] = useState<FormType>(saved?.cls || "GUARDIAN");
   const busy = phase === "connecting";
 
   const start = () => {
     const n = name.trim() || "Путник";
     try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: n, gender }));
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: n, gender, cls }));
     } catch {
       /* ignore */
     }
     platform.haptic("medium");
-    void connect({ ...platform.getAuth(), name: n, gender });
+    void connect({ ...platform.getAuth(), name: n, gender, cls });
   };
 
   return (
@@ -51,11 +52,20 @@ export function StartScreen() {
               Женщина
             </WcButton>
           </div>
+          <div className="class-pick">
+            {(["GUARDIAN", "ADEPT"] as FormType[]).map((c) => (
+              <button key={c} className={`class-card${cls === c ? " on" : ""}`} onClick={() => setCls(c)}>
+                <span className="class-card__ico">{c === "GUARDIAN" ? "🛡️" : "🧙"}</span>
+                <b>{FORMS[c].name}</b>
+                <small>{FORMS[c].description}</small>
+              </button>
+            ))}
+          </div>
           {error && <div className="error">{error}</div>}
           <WcButton variant="gold" size="lg" block disabled={busy} onClick={start}>
             {busy ? "Подключение…" : "Начать"}
           </WcButton>
-          <div className="wc-muted hint-small">Пол выбирается при создании героя</div>
+          <div className="wc-muted hint-small">Пол и класс выбираются при создании героя</div>
         </StonePanel>
       </div>
     </div>

@@ -1,180 +1,234 @@
 {
-  "HUMAN_BASE": {
-    "id": "HUMAN_BASE",
-    "name": "Человек",
-    "branch": "HUMAN",
-    "parent": null,
-    "rotation": "SEQUENCE",
-    "baseStats": {
-      "str": 5,
-      "agi": 5,
-      "int": 5
-    },
-    "statsPerLevel": {
-      "str": 1,
-      "agi": 1,
-      "int": 1
-    },
-    "statPointsPerLevel": 2,
-    "maxLevel": 10,
-    "skills": [
-      "power_strike",
-      "rend",
-      "battle_cry",
-      "second_wind"
-    ],
-    "defaultRotation": [
-      "power_strike",
-      "rend",
-      "battle_cry"
-    ],
-    "model": "Ranger",
-    "color": "#c9a46b",
-    "modelFemale": "Rogue"
-  },
   "GUARDIAN": {
     "id": "GUARDIAN",
     "name": "Страж",
+    "description": "Воин ближнего боя: держит удар, кровотечения и сокрушения.",
     "branch": "HUMAN",
-    "parent": "HUMAN_BASE",
-    "requiredParentLevel": 10,
     "rotation": "SEQUENCE",
     "baseStats": {
-      "str": 8,
-      "agi": 4,
-      "int": 3
+      "str": 4,
+      "agi": 2,
+      "int": 1,
+      "hp": 128,
+      "mp": 47,
+      "ad": 10,
+      "ap": 3,
+      "armor": 4,
+      "haste": -0.01,
+      "moveSpeed": 4.5,
+      "hpRegen": 1,
+      "mpRegen": 1
     },
     "statsPerLevel": {
-      "str": 2,
-      "agi": 1,
-      "int": 0
+      "str": 1.5,
+      "agi": 0.5,
+      "int": 0.3,
+      "hp": 12,
+      "armor": 0.5
     },
-    "statPointsPerLevel": 2,
-    "maxLevel": 30,
-    "skills": [
-      "shield_bash",
-      "cleave",
-      "iron_skin",
-      "last_stand"
+    "maxLevel": 10,
+    "starterSkills": [
+      "war_basic_strike"
     ],
-    "defaultRotation": [
-      "shield_bash",
-      "cleave",
-      "iron_skin"
+    "talents": [
+      {
+        "id": "war_t_lunge",
+        "name": "Рваный выпад",
+        "description": "Открывает скилл: 90% AD и Кровотечение на 5 с.",
+        "type": "active",
+        "level": 2,
+        "skillId": "war_rend_lunge"
+      },
+      {
+        "id": "war_t_crush",
+        "name": "Сокрушение",
+        "description": "Открывает скилл: 150% AD, по кровоточащей цели — 210%.",
+        "type": "active",
+        "level": 3,
+        "skillId": "war_crush"
+      },
+      {
+        "id": "war_t_harden",
+        "name": "Закалка",
+        "description": "+20% к макс. HP, −5% к скорости бега.",
+        "type": "passive",
+        "level": 4,
+        "stats": {
+          "hpPct": 0.2,
+          "moveSpeedPct": -0.05
+        }
+      },
+      {
+        "id": "war_t_rhythm",
+        "name": "Ритм боя",
+        "description": "Каждый 3-й скилл ускоряет следующий тик на 20%.",
+        "type": "passive",
+        "level": 5,
+        "stats": {
+          "rhythm": 0.2
+        }
+      }
     ],
+    "defaultWeapon": "sword_1handed",
     "model": "Knight",
-    "color": "#6b7fa8"
+    "modelFemale": "Rogue",
+    "color": "#c9a04e"
   },
   "ADEPT": {
     "id": "ADEPT",
     "name": "Адепт",
+    "description": "Маг дальнего боя: метки и взрывы эфира.",
     "branch": "HUMAN",
-    "parent": "HUMAN_BASE",
-    "requiredParentLevel": 10,
     "rotation": "SEQUENCE",
     "baseStats": {
-      "str": 3,
-      "agi": 4,
-      "int": 8
+      "str": 1,
+      "agi": 2,
+      "int": 6,
+      "hp": 92,
+      "mp": 92,
+      "ad": 4,
+      "ap": 10,
+      "armor": 1,
+      "haste": 0.04,
+      "moveSpeed": 4.5,
+      "hpRegen": 0.6,
+      "mpRegen": 2
     },
     "statsPerLevel": {
-      "str": 0,
-      "agi": 1,
-      "int": 2
+      "int": 1.5,
+      "agi": 0.5,
+      "str": 0.3,
+      "hp": 8,
+      "mp": 6
     },
-    "statPointsPerLevel": 2,
-    "maxLevel": 30,
-    "skills": [
-      "firebolt",
-      "frost_nova",
-      "arcane_ward",
-      "meteor"
+    "maxLevel": 10,
+    "starterSkills": [
+      "mage_arcane_bolt"
     ],
-    "defaultRotation": [
-      "firebolt",
-      "firebolt",
-      "meteor"
+    "talents": [
+      {
+        "id": "mage_t_spark",
+        "name": "Искра метки",
+        "description": "Открывает скилл: 80% AP и Метка на 6 с.",
+        "type": "active",
+        "level": 2,
+        "skillId": "mage_mark_spark"
+      },
+      {
+        "id": "mage_t_flash",
+        "name": "Вспышка эфира",
+        "description": "Открывает скилл: 130% AP; по помеченной цели снимает метку и взрывает всех врагов в 3 м.",
+        "type": "active",
+        "level": 3,
+        "skillId": "mage_aether_flash"
+      },
+      {
+        "id": "mage_t_flow",
+        "name": "Поток маны",
+        "description": "+3 регенерации маны в секунду.",
+        "type": "passive",
+        "level": 4,
+        "stats": {
+          "mpRegen": 3
+        }
+      },
+      {
+        "id": "mage_t_unstable",
+        "name": "Нестабильность",
+        "description": "+15% к AP, но скиллы стоят на 20% больше маны.",
+        "type": "passive",
+        "level": 5,
+        "stats": {
+          "apPct": 0.15,
+          "manaCostPct": 0.2
+        }
+      }
     ],
+    "defaultWeapon": "staff",
     "model": "Mage",
-    "color": "#8e5bd1"
+    "color": "#58c6ff"
   },
-  "SATYR_FORM": {
-    "id": "SATYR_FORM",
-    "name": "Сатир",
+  "FORSAKEN": {
+    "id": "FORSAKEN",
+    "name": "Отрекшийся",
+    "description": "Скрытая форма: хрупкий кайтер на Колоде, бьёт на бегу.",
     "branch": "ENTITY",
-    "parent": null,
-    "unlockItem": "satyr_head",
+    "unlockItem": "item_ancient_satyr_head",
     "rotation": "DECK",
     "baseStats": {
-      "str": 5,
-      "agi": 8,
-      "int": 2
+      "str": 2,
+      "agi": 5,
+      "int": 2,
+      "hp": 94,
+      "mp": 74,
+      "ad": 10,
+      "ap": 10,
+      "armor": 1,
+      "haste": 0.075,
+      "moveSpeed": 5.4,
+      "hpRegen": 0.6,
+      "mpRegen": 1.5
     },
     "statsPerLevel": {
-      "str": 1,
-      "agi": 2,
-      "int": 0
+      "agi": 1.5,
+      "str": 0.5,
+      "int": 0.5,
+      "hp": 8,
+      "mp": 3
     },
-    "statPointsPerLevel": 2,
-    "maxLevel": 30,
-    "skills": [
-      "claw_swipe",
-      "goring_horns",
-      "wild_frenzy",
-      "blood_howl"
+    "maxLevel": 10,
+    "starterSkills": [
+      "satyr_bone_spike",
+      "satyr_rend_lunge",
+      "satyr_blight_spasm",
+      "satyr_blood_thirst"
     ],
-    "defaultRotation": [
-      "claw_swipe",
-      "claw_swipe",
-      "claw_swipe",
-      "goring_horns",
-      "goring_horns",
-      "wild_frenzy",
-      "blood_howl",
-      "claw_swipe"
+    "talents": [
+      {
+        "id": "fs_t_hooves",
+        "name": "Копыта ветра",
+        "description": "+10% скорости бега во время боя.",
+        "type": "passive",
+        "level": 2,
+        "stats": {
+          "combatMoveSpeedPct": 0.1
+        }
+      },
+      {
+        "id": "fs_t_tame",
+        "name": "Усмирение скверны",
+        "description": "Негативные карты тратят на 30% меньше времени тика.",
+        "type": "passive",
+        "level": 3,
+        "stats": {
+          "negDelayPct": -0.3
+        }
+      },
+      {
+        "id": "fs_t_tide",
+        "name": "Прилив перетасовки",
+        "description": "При перетасовке колоды: лечение 10% HP и +20% Haste на 3 с.",
+        "type": "passive",
+        "level": 4,
+        "stats": {
+          "shuffleHealPct": 0.1,
+          "shuffleHaste": 0.2
+        }
+      },
+      {
+        "id": "fs_t_hunter",
+        "name": "Охотник за тенью",
+        "description": "+15% урона по врагам под Замедлением или Ядом.",
+        "type": "passive",
+        "level": 5,
+        "stats": {
+          "dmgVsSlowedPct": 0.15
+        }
+      }
     ],
+    "canCastWhileMoving": true,
+    "defaultWeapon": "Skeleton_Blade",
     "model": "Skeleton_Rogue",
-    "color": "#7a4a2a"
-  },
-  "SKELETON_FORM": {
-    "id": "SKELETON_FORM",
-    "name": "Скелет",
-    "branch": "ENTITY",
-    "parent": null,
-    "unlockItem": "skeleton_essence",
-    "rotation": "DECK",
-    "baseStats": {
-      "str": 6,
-      "agi": 7,
-      "int": 3
-    },
-    "statsPerLevel": {
-      "str": 1,
-      "agi": 2,
-      "int": 0
-    },
-    "statPointsPerLevel": 2,
-    "maxLevel": 30,
-    "skills": [
-      "bone_slash",
-      "marrow_drain",
-      "rattling_frenzy",
-      "bone_armor"
-    ],
-    "defaultRotation": [
-      "bone_slash",
-      "bone_slash",
-      "bone_slash",
-      "marrow_drain",
-      "marrow_drain",
-      "rattling_frenzy",
-      "bone_armor",
-      "bone_slash"
-    ],
-    "starterItems": [
-      "bone_blade"
-    ],
-    "model": "Skeleton_Rogue",
-    "color": "#d8d2c0"
+    "color": "#8a5cff"
   }
 }

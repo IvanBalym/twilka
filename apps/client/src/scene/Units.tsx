@@ -48,14 +48,52 @@ function HpBar({ getEnt, y, width = 1, color }: { getEnt: () => Ent | undefined;
 }
 
 function attackClip(weapon: string, form: string): string {
-  if (form === "SKELETON_FORM") return "Melee_1H_Attack_Slice_Diagonal";
+  if (form === "FORSAKEN") return "Melee_1H_Attack_Slice_Diagonal";
   if (!weapon) return "Melee_Unarmed_Attack_Punch_A";
   if (weapon.includes("staff")) return "Ranged_Magic_Shoot";
   if (weapon.includes("2handed")) return "Melee_2H_Attack_Chop";
   return "Melee_1H_Attack_Chop";
 }
 
-export function PlayerView({ id, form, gender, weapon, offhand }: { id: string; form: FormType; gender: Gender; weapon: string; offhand: string }) {
+/** Ауры редких предметов: красное свечение клинка, тёмная дымка с рогами за спиной */
+function Auras({ auras }: { auras: string[] }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!ref.current) return;
+    const t = clock.elapsedTime;
+    ref.current.children.forEach((c, i) => {
+      const m = c as THREE.Mesh;
+      m.scale.setScalar(1 + Math.sin(t * 3 + i) * 0.08);
+      ((m.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(t * 2.3 + i) * 0.1);
+    });
+  });
+  return (
+    <group ref={ref}>
+      {auras.includes("red_blade_glow") && (
+        <mesh position={[0.35, 1.0, 0.25]}>
+          <sphereGeometry args={[0.32, 12, 8]} />
+          <meshBasicMaterial color="#ff2a2a" transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      )}
+      {auras.includes("shadow_horns_aura") && (
+        <>
+          <mesh position={[0, 1.15, -0.35]}>
+            <sphereGeometry args={[0.6, 14, 10]} />
+            <meshBasicMaterial color="#3a1a5a" transparent opacity={0.35} depthWrite={false} />
+          </mesh>
+          {[-1, 1].map((sx) => (
+            <mesh key={sx} position={[0.22 * sx, 2.05, -0.05]} rotation={[0.3, 0, -0.5 * sx]}>
+              <coneGeometry args={[0.07, 0.45, 6]} />
+              <meshBasicMaterial color="#b070ff" transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />
+            </mesh>
+          ))}
+        </>
+      )}
+    </group>
+  );
+}
+
+export function PlayerView({ id, form, gender, weapon, offhand, auras = [] }: { id: string; form: FormType; gender: Gender; weapon: string; offhand: string; auras?: string[] }) {
   const group = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
   const isSelf = id === world.selfId;
@@ -83,6 +121,7 @@ export function PlayerView({ id, form, gender, weapon, offhand }: { id: string; 
         <Suspense fallback={null}>
           <CharacterModel model={model} weapon={weapon} offhand={offhand} scale={CHARACTER_SCALE} select={select} />
         </Suspense>
+        {auras.length > 0 && <Auras auras={auras} />}
       </group>
       <HpBar getEnt={() => world.players.get(id)} y={2.3} width={0.9} color={isSelf ? "#3ddc5a" : "#4aa3ff"} />
     </group>
@@ -148,8 +187,8 @@ export function Units() {
   return (
     <>
       {playerIds.map((k) => {
-        const [id, form, gender, w, o] = k.split("|");
-        return <PlayerView key={k} id={id} form={form as FormType} gender={gender as Gender} weapon={w} offhand={o} />;
+        const [id, form, gender, w, o, au] = k.split("|");
+        return <PlayerView key={k} id={id} form={form as FormType} gender={gender as Gender} weapon={w} offhand={o} auras={au ? au.split(",") : []} />;
       })}
       {mobIds.map((id) => (
         <MobView key={id} id={id} />

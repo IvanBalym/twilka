@@ -1,13 +1,4 @@
-import type {
-  DerivedStats,
-  EquipSlot,
-  FormType,
-  Gender,
-  ItemInstance,
-  RotationMode,
-  Stats3,
-  StatKey,
-} from "./types";
+import type { FinalStats, FormType, Gender, ItemInstance, RotationMode, StatusId } from "./types";
 
 /** Имена сообщений (Colyseus room.send / onMessage) */
 export const MSG = {
@@ -15,12 +6,15 @@ export const MSG = {
   INPUT: "input",
   AUTO_ATTACK: "auto_attack",
   INTERACT: "interact",
-  SET_ROTATION: "set_rotation",
+  SET_SEQUENCE: "set_sequence",
+  SET_DECK: "set_deck",
   INV_MOVE: "inv_move",
   INV_USE: "inv_use",
   SHOP_BUY: "shop_buy",
-  STAT_ADD: "stat_add",
+  TALENT_LEARN: "talent_learn",
+  TALENT_RESET: "talent_reset",
   FORM_SWITCH: "form_switch",
+  ALTAR_RITUAL: "altar_ritual",
   PARTY_INVITE: "party_invite",
   PARTY_RESPOND: "party_respond",
   PARTY_LEAVE: "party_leave",
@@ -33,6 +27,8 @@ export const MSG = {
   TRANSFER: "transfer",
   UI_OPEN: "ui_open",
   TOAST: "toast",
+  /** состояние очереди «Боевого Ритуала» своего героя */
+  TIMELINE: "timeline",
   PARTY_INVITED: "party_invited",
   PARTY_STATE: "party_state",
 } as const;
@@ -43,6 +39,8 @@ export interface JoinOptions {
   guestId?: string;
   name?: string;
   gender?: Gender;
+  /** класс при создании героя (Страж / Адепт) */
+  cls?: FormType;
   /** ключ инстанса подземелья (группа или соло) — выдаёт сервер в TRANSFER */
   instanceKey?: string;
 }
@@ -62,26 +60,28 @@ export interface AutoAttackMsg {
 export interface InteractMsg {
   id: string;
 }
-export interface SetRotationMsg {
-  mode: RotationMode;
+export interface SetSequenceMsg {
   slots: string[];
-  waitOnCooldown: boolean;
 }
+export interface SetDeckMsg {
+  cards: string[];
+}
+/** Переместить предмет: в активное поле формы или в рюкзак, в клетку (x, y) с поворотом */
 export interface InvMoveMsg {
   itemId: string;
-  to: "EQUIPPED" | "BACKPACK";
-  slot?: EquipSlot;
+  to: "ACTIVE" | "BACKPACK";
   x?: number;
   y?: number;
+  rot?: number;
+}
+export interface TalentLearnMsg {
+  id: string;
 }
 export interface InvUseMsg {
   itemId: string;
 }
 export interface ShopBuyMsg {
   itemId: string;
-}
-export interface StatAddMsg {
-  stat: StatKey;
 }
 export interface FormSwitchMsg {
   form: FormType;
@@ -111,6 +111,10 @@ export interface PlayerSnap {
   /** проп оружия в правой руке и в левой (id из props.glb или "") */
   w: string;
   o: string;
+  /** ауры редких предметов */
+  au?: string[];
+  /** множитель скорости бега сейчас (замедления, каст) — только для своего героя */
+  sm?: number;
 }
 
 export interface MobSnap {
@@ -123,6 +127,8 @@ export interface MobSnap {
   mhp: number;
   lv: number;
   a: Anim;
+  /** статусы на мобе */
+  st?: StatusId[];
 }
 
 export interface LootSnap {
@@ -159,21 +165,55 @@ export type GameEvent =
   | { type: "levelup"; t: string; lv: number }
   | { type: "exp"; t: string; v: number }
   | { type: "pickup"; t: string; i: string; q: number }
-  | { type: "cast"; s: string; k: string };
+  | { type: "cast"; s: string; k: string; t?: string; x?: number; z?: number }
+  /** урон по себе (негативные карты, проклятия) */
+  | { type: "self_hurt"; t: string; v: number }
+  | { type: "shuffle"; t: string }
+  | { type: "card"; t: string; k: string };
+
+/** Скилл в пуле Сиквенса */
+export interface SkillPoolEntry {
+  id: string;
+  source: "base" | "talent" | "item";
+  /** false — источник пропал (например, синергия предмета сломана); слот в Сиквенсе будет пропускаться */
+  available: boolean;
+}
 
 export interface FormView {
   type: FormType;
   name: string;
+  mode: RotationMode;
   level: number;
   exp: number;
   expNext: number;
-  statPoints: number;
-  allocated: Stats3;
-  derived: DerivedStats;
-  rotationMode: RotationMode;
-  rotation: string[];
-  waitOnCooldown: boolean;
-  skills: string[];
+  stats: FinalStats;
+  talentPoints: number;
+  talents: string[];
+  /** Сиквенс (Страж, Адепт) */
+  sequence: string[];
+  skillPool: SkillPoolEntry[];
+  /** колода (Отрекшийся) */
+  deck: string[];
+  deckLimit: number;
+  gridSize: number;
+  canCastWhileMoving: boolean;
+}
+
+/** Очередь «Боевого Ритуала» в HUD */
+export interface TimelineMsg {
+  mode: RotationMode;
+  active: boolean;
+  /** текущий и следующие скиллы */
+  queue: { id: string; disabled?: boolean }[];
+  /** когда сработает текущий (мс от отправки) и полная длина текущей паузы */
+  readyIn: number;
+  delay: number;
+  /** что ждём: дальность, мана, кулдаун */
+  waiting?: "range" | "mana" | "cooldown" | null;
+  draw?: number;
+  discard?: number;
+  deckSize?: number;
+  shuffles?: number;
 }
 
 export interface CharacterView {
@@ -184,9 +224,14 @@ export interface CharacterView {
   form: FormView;
   /** все открытые формы аккаунта */
   forms: { type: FormType; name: string; level: number }[];
+  /** активное поле этой формы + общий рюкзак */
   items: ItemInstance[];
   weight: number;
   autoAttack: boolean;
+  /** коллекция карт Колоды: id → сколько копий */
+  cards: Record<string, number>;
+  /** у Алтаря доступен ритуал (есть трофей, форма ещё не открыта) */
+  ritualForms: FormType[];
 }
 
 export interface InitMsg {

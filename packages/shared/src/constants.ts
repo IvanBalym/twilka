@@ -20,16 +20,45 @@ export const PARTY_MAX = 4;
 export const PARTY_INVITE_TTL_MS = 30000;
 
 export const BACKPACK_W = 6;
-export const BACKPACK_H = 8;
+export const BACKPACK_H = 6;
+
+// ---- боевой тик ----
+/** нижний предел задержки между скиллами при любом Haste */
+export const HASTE_MIN_DELAY_MS = 350;
+/** скиллов в Сиквенсе / карт в руке Колоды */
+export const SEQUENCE_SLOTS = 4;
+export const HAND_SIZE = 4;
+export const DECK_MIN = 4;
+export const DECK_MAX = 20;
+/** лимит колоды по уровню формы */
+export function deckLimit(level: number) {
+  return Math.min(DECK_MAX, 4 + 2 * level);
+}
+/** размер активного поля по уровню формы: 4×4 → 5×5 (5 ур.) → 6×6 (10 ур.) */
+export function activeGridSize(level: number) {
+  return level >= 10 ? 6 : level >= 5 ? 5 : 4;
+}
+/** очков талантов: по одному за уровень начиная со 2-го */
+export function talentPoints(level: number) {
+  return Math.max(0, level - 1);
+}
+/** замедление героя на время каста, если форма не умеет кастовать на бегу */
+export const CAST_SLOW_MULT = 0.55;
+export const CAST_SLOW_MAX_MS = 600;
+/** статусы: урон за тик в долях AD/AP источника */
+export const STATUS_TICK_MS = 1000;
+export const BLEED_TICK_AD = 0.15;
+export const POISON_TICK_PER_STACK = 0.05;
+export const POISON_MAX_STACKS = 5;
 
 /** Радиус, в котором герой подсвечивает ближайшего врага (атакует только в радиусе оружия) */
-export const TARGET_RADIUS = 7;
+export const TARGET_RADIUS = 9;
 /** Радиус подбора лута «наступанием» */
 export const PICKUP_RADIUS = 1.1;
 export const LOOT_LIFETIME_MS = 90_000;
 export const UNIT_RADIUS = 0.45;
 
-export const BASE_MOVE_SPEED = 5;
+export const BASE_MOVE_SPEED = 4.5;
 /** 80–100% веса — перегруз */
 export const OVERWEIGHT_THRESHOLD = 0.8;
 export const OVERWEIGHT_SPEED_MULT = 0.7;

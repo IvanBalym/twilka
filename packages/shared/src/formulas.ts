@@ -1,53 +1,75 @@
-import type { DerivedStats, FormDef, ItemDef, Stats3 } from "./types";
-import { BASE_MOVE_SPEED } from "./constants";
+import type { FinalStats, FormDef, StatBlock, StatId } from "./types";
+import { HASTE_MIN_DELAY_MS } from "./constants";
+
+/** Сложить куски статов */
+export function addStats(...blocks: (StatBlock | undefined)[]): StatBlock {
+  const out: StatBlock = {};
+  for (const b of blocks) {
+    if (!b) continue;
+    for (const k in b) {
+      const key = k as StatId;
+      out[key] = (out[key] || 0) + (b[key] || 0);
+    }
+  }
+  return out;
+}
+
+export function scaleStats(b: StatBlock | undefined, k: number): StatBlock {
+  const out: StatBlock = {};
+  if (!b) return out;
+  for (const key in b) out[key as StatId] = (b[key as StatId] || 0) * k;
+  return out;
+}
+
+/** Статы формы на уровне (база + рост за уровни) */
+export function formStatsAt(form: FormDef, level: number): StatBlock {
+  return addStats(form.baseStats, scaleStats(form.statsPerLevel, Math.max(0, level - 1)));
+}
 
 /**
- * Дефолтные формулы. Значения намеренно умеренные — правьте здесь,
- * клиент и сервер используют одну и ту же реализацию.
+ * Итоговые статы: Сумма(форма, таланты, предметы, синергии, сеты, баффы) →
+ * атрибуты добавляют свои бонусы → проценты применяются к итогам.
+ * Сила: +3 HP и +1 AD; Ловкость: +0.5% Haste и +0.3% крита; Интеллект: +3 маны и +1 AP.
  */
-export function baseStatsAt(form: FormDef, level: number, allocated: Stats3): Stats3 {
-  const l = Math.max(0, level - 1);
+export function computeStats(...blocks: (StatBlock | undefined)[]): FinalStats {
+  const s = addStats(...blocks);
+  const g = (k: StatId) => s[k] || 0;
+  const str = g("str"), agi = g("agi"), int = g("int");
+  const r1 = (v: number) => Math.round(v * 10) / 10;
   return {
-    str: form.baseStats.str + form.statsPerLevel.str * l + (allocated.str || 0),
-    agi: form.baseStats.agi + form.statsPerLevel.agi * l + (allocated.agi || 0),
-    int: form.baseStats.int + form.statsPerLevel.int * l + (allocated.int || 0),
+    str,
+    agi,
+    int,
+    maxHp: Math.max(1, Math.round((g("hp") + str * 3) * (1 + g("hpPct")))),
+    maxMp: Math.max(0, Math.round((g("mp") + int * 3) * (1 + g("mpPct")))),
+    ad: r1(Math.max(0, (g("ad") + str) * (1 + g("adPct")))),
+    ap: r1(Math.max(0, (g("ap") + int) * (1 + g("apPct")))),
+    armor: r1(g("armor")),
+    haste: Math.max(-0.5, g("haste") + agi * 0.005),
+    moveSpeed: r1(Math.max(1, g("moveSpeed") * (1 + g("moveSpeedPct")))),
+    crit: Math.min(0.75, 0.05 + g("crit") + agi * 0.003),
+    critDmg: 1.5 + g("critDmg"),
+    dodge: Math.min(0.5, g("dodge")),
+    hpRegen: r1(g("hpRegen")),
+    mpRegen: r1(g("mpRegen")),
+    lifesteal: g("lifesteal"),
+    poisonChance: Math.min(1, g("poisonChance")),
+    combatDrain: g("combatDrain"),
+    manaCostPct: g("manaCostPct"),
+    negDelayPct: g("negDelayPct"),
+    dmgVsSlowedPct: g("dmgVsSlowedPct"),
+    combatMoveSpeedPct: g("combatMoveSpeedPct"),
+    rhythm: g("rhythm"),
+    shuffleHealPct: g("shuffleHealPct"),
+    shuffleHaste: g("shuffleHaste"),
+    cycleHealPct: g("cycleHealPct"),
+    maxWeight: Math.round(30 + str * 2),
   };
 }
 
-export function computeDerived(form: FormDef, level: number, allocated: Stats3, equipped: ItemDef[]): DerivedStats {
-  const s = baseStatsAt(form, level, allocated);
-  let eqAtk = 0, eqDef = 0, eqHp = 0, eqMp = 0, eqCrit = 0, eqAs = 0, eqMs = 0, eqDodge = 0;
-  let weapon: ItemDef | undefined;
-  for (const it of equipped) {
-    const st = it.stats || {};
-    eqAtk += st.atk || 0;
-    eqDef += st.def || 0;
-    eqHp += st.hp || 0;
-    eqMp += st.mp || 0;
-    eqCrit += st.crit || 0;
-    eqAs += st.atkSpeed || 0;
-    eqMs += st.moveSpeed || 0;
-    eqDodge += st.dodge || 0;
-    if (it.category === "WEAPON" && !weapon) weapon = it;
-  }
-  const baseInterval = weapon?.weapon?.interval ?? 1400;
-  return {
-    ...s,
-    maxHp: Math.round(60 + level * 10 + s.str * 5 + eqHp),
-    maxMp: Math.round(20 + level * 4 + s.int * 4 + eqMp),
-    atk: Math.round((2 + eqAtk + s.str * 1.2) * 10) / 10,
-    spell: Math.round((s.int * 1.5 + eqAtk * 0.5) * 10) / 10,
-    def: Math.round((eqDef + s.agi * 0.2) * 10) / 10,
-    crit: Math.min(0.5, 0.05 + s.agi * 0.002 + eqCrit / 100),
-    dodge: Math.min(0.3, eqDodge / 100),
-    attackIntervalMs: Math.round(baseInterval / (1 + s.agi * 0.008 + eqAs / 100)),
-    range: weapon?.weapon?.range ?? 1.6,
-    school: weapon?.weapon?.school ?? "phys",
-    moveSpeed: BASE_MOVE_SPEED * (1 + eqMs / 100),
-    maxWeight: Math.round(25 + s.str * 2),
-    hpRegen: 0.5 + level * 0.15,
-    mpRegen: 0.8 + s.int * 0.08,
-  };
+/** Задержка скилла с учётом Haste; жёсткий нижний предел защищает сервер от бесконечных циклов */
+export function effectiveDelay(delayMs: number, haste: number): number {
+  return Math.max(HASTE_MIN_DELAY_MS, Math.round(delayMs / Math.max(0.2, 1 + haste)));
 }
 
 /** Опыт, нужный для перехода с level на level+1 */

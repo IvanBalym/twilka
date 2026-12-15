@@ -1,360 +1,406 @@
 {
-  "power_strike": {
-    "id": "power_strike",
-    "name": "Мощный удар",
-    "icon": "💥",
-    "description": "Сильный удар оружием: 180% атаки.",
+  "war_basic_strike": {
+    "id": "war_basic_strike",
+    "name": "Тяжёлый удар",
+    "description": "100% AD физ. урона.",
+    "icon": "⚔️",
     "target": "enemy",
-    "range": "weapon",
-    "cooldownMs": 4000,
-    "manaCost": 6,
+    "range": 2.0,
+    "delayMs": 1000,
+    "manaCost": 0,
+    "vfx": "swing",
+    "color": "#ffffff",
     "effects": [
       {
         "type": "damage",
-        "power": 1.8
+        "ad": 1.0
       }
-    ],
-    "color": "#ffb347"
+    ]
   },
-  "rend": {
-    "id": "rend",
-    "name": "Кровотечение",
+  "war_rend_lunge": {
+    "id": "war_rend_lunge",
+    "name": "Рваный выпад",
+    "description": "90% AD и Кровотечение на 5 с.",
     "icon": "🩸",
-    "description": "Рваная рана: 5 × 35% атаки за 5 сек.",
     "target": "enemy",
-    "range": "weapon",
-    "cooldownMs": 8000,
-    "manaCost": 8,
+    "range": 2.4,
+    "delayMs": 1200,
+    "manaCost": 10,
+    "vfx": "swing",
+    "color": "#ff5a4a",
     "effects": [
       {
         "type": "damage",
-        "power": 0.6
+        "ad": 0.9
       },
       {
-        "type": "dot",
-        "power": 0.35,
-        "ticks": 5,
-        "intervalMs": 1000
+        "type": "status",
+        "status": "BLEED",
+        "durationMs": 5000
       }
-    ],
-    "color": "#d33"
+    ]
   },
-  "battle_cry": {
-    "id": "battle_cry",
-    "name": "Боевой клич",
-    "icon": "📯",
-    "description": "+25% к атаке на 8 сек.",
-    "target": "self",
-    "cooldownMs": 15000,
-    "manaCost": 10,
+  "war_crush": {
+    "id": "war_crush",
+    "name": "Сокрушение",
+    "description": "150% AD; по цели с Кровотечением — 210% AD.",
+    "icon": "🔨",
+    "target": "enemy",
+    "range": 2.2,
+    "delayMs": 2000,
+    "manaCost": 15,
+    "vfx": "bash",
+    "color": "#ffcc66",
     "effects": [
       {
-        "type": "buff",
-        "stat": "atk",
-        "pct": 0.25,
-        "durationMs": 8000
+        "type": "damage",
+        "ad": 1.5,
+        "ifStatus": {
+          "status": "BLEED",
+          "ad": 2.1
+        }
       }
-    ],
-    "color": "#ffd700"
-  },
-  "second_wind": {
-    "id": "second_wind",
-    "name": "Второе дыхание",
-    "icon": "💚",
-    "description": "Восстанавливает 20% здоровья.",
-    "target": "self",
-    "cooldownMs": 20000,
-    "manaCost": 12,
-    "effects": [
-      {
-        "type": "heal",
-        "pctMaxHp": 0.2
-      }
-    ],
-    "color": "#5f5"
+    ]
   },
   "shield_bash": {
     "id": "shield_bash",
-    "name": "Удар щитом",
+    "name": "Толчок щитом",
+    "description": "40% AD и оглушение на 1 с. Даёт щит рядом с оружием.",
     "icon": "🛡️",
-    "description": "140% атаки и оглушение на 1 сек.",
     "target": "enemy",
-    "range": "weapon",
-    "cooldownMs": 6000,
-    "manaCost": 8,
+    "range": 2.0,
+    "delayMs": 1500,
+    "manaCost": 0,
+    "vfx": "bash",
+    "color": "#c0c8d0",
     "effects": [
       {
         "type": "damage",
-        "power": 1.4
+        "ad": 0.4
       },
       {
-        "type": "stun",
+        "type": "status",
+        "status": "STUN",
         "durationMs": 1000
       }
     ]
   },
-  "cleave": {
-    "id": "cleave",
-    "name": "Рассечение",
-    "icon": "🪓",
-    "description": "120% атаки всем врагам в радиусе 2.5 вокруг цели.",
+  "mage_arcane_bolt": {
+    "id": "mage_arcane_bolt",
+    "name": "Магическая стрела",
+    "description": "100% AP маг. урона.",
+    "icon": "✨",
     "target": "enemy",
-    "range": "weapon",
-    "radius": 2.5,
-    "cooldownMs": 5000,
-    "manaCost": 10,
+    "range": 8.0,
+    "delayMs": 1000,
+    "manaCost": 5,
+    "vfx": "bolt",
+    "color": "#58c6ff",
     "effects": [
       {
         "type": "damage",
-        "power": 1.2
+        "ap": 1.0
       }
     ]
   },
-  "iron_skin": {
-    "id": "iron_skin",
-    "name": "Железная кожа",
-    "icon": "🪨",
-    "description": "+50% к защите на 10 сек.",
-    "target": "self",
-    "cooldownMs": 18000,
-    "manaCost": 10,
-    "effects": [
-      {
-        "type": "buff",
-        "stat": "def",
-        "pct": 0.5,
-        "durationMs": 10000
-      }
-    ]
-  },
-  "last_stand": {
-    "id": "last_stand",
-    "name": "Последний рубеж",
-    "icon": "❤️‍🔥",
-    "description": "Восстанавливает 30% здоровья.",
-    "target": "self",
-    "cooldownMs": 30000,
-    "manaCost": 15,
-    "effects": [
-      {
-        "type": "heal",
-        "pctMaxHp": 0.3
-      }
-    ]
-  },
-  "firebolt": {
-    "id": "firebolt",
-    "name": "Огненная стрела",
-    "icon": "🔥",
-    "description": "Магический урон: 160% силы заклинаний.",
+  "mage_mark_spark": {
+    "id": "mage_mark_spark",
+    "name": "Искра метки",
+    "description": "80% AP и Метка на 6 с.",
+    "icon": "🎯",
     "target": "enemy",
-    "range": 7,
-    "cooldownMs": 2500,
-    "manaCost": 6,
+    "range": 8.0,
+    "delayMs": 1000,
+    "manaCost": 12,
+    "vfx": "bolt",
+    "color": "#b48cff",
     "effects": [
       {
         "type": "damage",
-        "power": 1.6,
-        "school": "magic"
-      }
-    ]
-  },
-  "frost_nova": {
-    "id": "frost_nova",
-    "name": "Кольцо льда",
-    "icon": "❄️",
-    "description": "100% силы заклинаний вокруг героя (радиус 3), оглушение 1.5 сек.",
-    "target": "self",
-    "radius": 3,
-    "cooldownMs": 10000,
-    "manaCost": 14,
-    "effects": [
-      {
-        "type": "damage",
-        "power": 1.0,
-        "school": "magic"
+        "ap": 0.8
       },
       {
-        "type": "stun",
+        "type": "status",
+        "status": "MARK",
+        "durationMs": 6000
+      }
+    ]
+  },
+  "mage_aether_flash": {
+    "id": "mage_aether_flash",
+    "name": "Вспышка эфира",
+    "description": "130% AP; по помеченной цели снимает Метку и бьёт всех врагов в 3 м.",
+    "icon": "💥",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 2200,
+    "manaCost": 25,
+    "vfx": "nova",
+    "color": "#9ad8ff",
+    "effects": [
+      {
+        "type": "damage",
+        "ap": 1.3,
+        "ifStatus": {
+          "status": "MARK",
+          "ap": 1.3,
+          "consume": true,
+          "radius": 3
+        }
+      }
+    ]
+  },
+  "time_rush": {
+    "id": "time_rush",
+    "name": "Рывок времени",
+    "description": "Следующий скилл очереди срабатывает без задержки. Даёт руна между двумя магическими предметами.",
+    "icon": "⏳",
+    "target": "self",
+    "delayMs": 500,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#ffe38a",
+    "effects": [
+      {
+        "type": "resetNextDelay"
+      }
+    ]
+  },
+  "satyr_bone_spike": {
+    "id": "satyr_bone_spike",
+    "name": "Костяной шип",
+    "description": "Шип на 100% AD. На бегу.",
+    "icon": "🦴",
+    "target": "enemy",
+    "range": 7.0,
+    "delayMs": 1000,
+    "manaCost": 0,
+    "vfx": "needles",
+    "color": "#c8f08a",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 1.0
+      }
+    ]
+  },
+  "satyr_rend_lunge": {
+    "id": "satyr_rend_lunge",
+    "name": "Рваный выпад",
+    "description": "110% AD и Замедление 25% на 3 с.",
+    "icon": "🐾",
+    "target": "enemy",
+    "range": 4.0,
+    "delayMs": 1100,
+    "manaCost": 8,
+    "vfx": "swing",
+    "color": "#9cff7a",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 1.1
+      },
+      {
+        "type": "status",
+        "status": "SLOW",
+        "pct": 0.25,
+        "durationMs": 3000
+      }
+    ]
+  },
+  "satyr_blight_spasm": {
+    "id": "satyr_blight_spasm",
+    "name": "Спазм скверны",
+    "description": "Ничего не атакует и замедляет вас на 20% на 1.5 с.",
+    "icon": "🌀",
+    "target": "self",
+    "delayMs": 1500,
+    "manaCost": 0,
+    "negative": true,
+    "vfx": "smoke",
+    "color": "#a04cff",
+    "effects": [
+      {
+        "type": "selfBuff",
+        "stat": "moveSpeedPct",
+        "value": -0.2,
         "durationMs": 1500
       }
     ]
   },
-  "arcane_ward": {
-    "id": "arcane_ward",
-    "name": "Тайный оберег",
-    "icon": "🔮",
-    "description": "+40% к защите на 10 сек.",
+  "satyr_blood_thirst": {
+    "id": "satyr_blood_thirst",
+    "name": "Жажда крови",
+    "description": "Отнимает 3% текущего HP. Врагов не трогает.",
+    "icon": "🩸",
     "target": "self",
-    "cooldownMs": 16000,
-    "manaCost": 10,
-    "effects": [
-      {
-        "type": "buff",
-        "stat": "def",
-        "pct": 0.4,
-        "durationMs": 10000
-      }
-    ]
-  },
-  "meteor": {
-    "id": "meteor",
-    "name": "Метеор",
-    "icon": "☄️",
-    "description": "240% силы заклинаний по площади (радиус 2.5) вокруг цели.",
-    "target": "enemy",
-    "range": 7,
-    "radius": 2.5,
-    "cooldownMs": 12000,
-    "manaCost": 20,
-    "effects": [
-      {
-        "type": "damage",
-        "power": 2.4,
-        "school": "magic"
-      }
-    ]
-  },
-  "claw_swipe": {
-    "id": "claw_swipe",
-    "name": "Удар когтями",
-    "icon": "🐾",
-    "description": "Быстрый удар: 110% атаки.",
-    "target": "enemy",
-    "range": "weapon",
-    "cooldownMs": 0,
+    "delayMs": 1000,
     "manaCost": 0,
+    "negative": true,
+    "vfx": "smoke",
+    "color": "#ff3a5a",
     "effects": [
       {
-        "type": "damage",
-        "power": 1.1
+        "type": "selfHpPct",
+        "pct": -0.03
       }
     ]
   },
-  "goring_horns": {
-    "id": "goring_horns",
-    "name": "Таран рогами",
-    "icon": "🐐",
-    "description": "170% атаки и оглушение на 0.5 сек.",
+  "satyr_venom_dart": {
+    "id": "satyr_venom_dart",
+    "name": "Ядовитые иглы",
+    "description": "3 иглы веером по 60% AD, каждая вешает Яд (до 5 стаков).",
+    "icon": "🧪",
     "target": "enemy",
-    "range": "weapon",
-    "cooldownMs": 0,
-    "manaCost": 5,
-    "effects": [
-      {
-        "type": "damage",
-        "power": 1.7
-      },
-      {
-        "type": "stun",
-        "durationMs": 500
-      }
-    ]
-  },
-  "wild_frenzy": {
-    "id": "wild_frenzy",
-    "name": "Дикое неистовство",
-    "icon": "🌀",
-    "description": "+30% к скорости атаки на 6 сек.",
-    "target": "self",
-    "cooldownMs": 0,
-    "manaCost": 8,
-    "effects": [
-      {
-        "type": "buff",
-        "stat": "atkSpeed",
-        "pct": 0.3,
-        "durationMs": 6000
-      }
-    ]
-  },
-  "blood_howl": {
-    "id": "blood_howl",
-    "name": "Кровавый вой",
-    "icon": "🌕",
-    "description": "Восстанавливает 12% здоровья.",
-    "target": "self",
-    "cooldownMs": 0,
-    "manaCost": 8,
-    "effects": [
-      {
-        "type": "heal",
-        "pctMaxHp": 0.12
-      }
-    ]
-  },
-  "bone_slash": {
-    "id": "bone_slash",
-    "name": "Костяной разрез",
-    "icon": "🦴",
-    "description": "Быстрый удар: 120% атаки.",
-    "target": "enemy",
-    "range": "weapon",
-    "cooldownMs": 0,
-    "manaCost": 0,
-    "effects": [
-      {
-        "type": "damage",
-        "power": 1.2
-      }
-    ],
-    "color": "#e8e0c8"
-  },
-  "marrow_drain": {
-    "id": "marrow_drain",
-    "name": "Высасывание мозга",
-    "icon": "💀",
-    "description": "150% атаки и лечение на 8% здоровья.",
-    "target": "enemy",
-    "range": "weapon",
-    "cooldownMs": 0,
+    "range": 7.0,
+    "delayMs": 1000,
     "manaCost": 6,
+    "vfx": "needles",
+    "color": "#7aff5a",
     "effects": [
       {
         "type": "damage",
-        "power": 1.5
+        "ad": 0.6,
+        "hits": 3
       },
       {
-        "type": "heal",
-        "pctMaxHp": 0.08
+        "type": "status",
+        "status": "POISON",
+        "durationMs": 8000,
+        "stacks": 3,
+        "maxStacks": 5
       }
-    ],
-    "color": "#7cff9a"
+    ]
   },
-  "rattling_frenzy": {
-    "id": "rattling_frenzy",
-    "name": "Гремящее неистовство",
-    "icon": "🌀",
-    "description": "+35% к скорости атаки на 6 сек.",
+  "satyr_shadow_leap": {
+    "id": "satyr_shadow_leap",
+    "name": "Прыжок в тень",
+    "description": "Рывок на 4 м по направлению стика, на старте — ядовитая лужа.",
+    "icon": "💨",
     "target": "self",
-    "cooldownMs": 0,
-    "manaCost": 8,
+    "delayMs": 800,
+    "manaCost": 10,
+    "vfx": "dash",
+    "color": "#6a4cff",
     "effects": [
       {
-        "type": "buff",
-        "stat": "atkSpeed",
-        "pct": 0.35,
-        "durationMs": 6000
+        "type": "puddle",
+        "radius": 2,
+        "durationMs": 4000,
+        "stacks": 1
+      },
+      {
+        "type": "dash",
+        "distance": 4
       }
-    ],
-    "color": "#9cf"
+    ]
   },
-  "bone_armor": {
-    "id": "bone_armor",
-    "name": "Костяной панцирь",
-    "icon": "🛡️",
-    "description": "+50% к защите на 8 сек.",
+  "satyr_horn_call": {
+    "id": "satyr_horn_call",
+    "name": "Зов дикого рога",
+    "description": "Замедляет врагов в 5 м на 40% (3 с), вы бежите на 25% быстрее.",
+    "icon": "📯",
     "target": "self",
-    "cooldownMs": 0,
-    "manaCost": 8,
+    "delayMs": 1200,
+    "manaCost": 12,
+    "vfx": "nova",
+    "color": "#d6b26a",
     "effects": [
       {
-        "type": "buff",
-        "stat": "def",
-        "pct": 0.5,
-        "durationMs": 8000
+        "type": "status",
+        "status": "SLOW",
+        "pct": 0.4,
+        "durationMs": 3000,
+        "radius": 5,
+        "around": "self"
+      },
+      {
+        "type": "selfBuff",
+        "stat": "moveSpeedPct",
+        "value": 0.25,
+        "durationMs": 3000
       }
-    ],
-    "color": "#ddd"
+    ]
+  },
+  "satyr_blight_harvest": {
+    "id": "satyr_blight_harvest",
+    "name": "Жатва скверны",
+    "description": "Взрывает все стаки Яда на цели: 35% AD+AP за стак, +10% за каждый метр до врага.",
+    "icon": "☠️",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1800,
+    "manaCost": 14,
+    "vfx": "nova",
+    "color": "#5aff8a",
+    "effects": [
+      {
+        "type": "detonate",
+        "status": "POISON",
+        "perStackAd": 0.35,
+        "perStackAp": 0.35,
+        "perMeterPct": 0.1
+      }
+    ]
+  },
+  "satyr_adrenaline": {
+    "id": "satyr_adrenaline",
+    "name": "Дикий азарт",
+    "description": "Быстрая карта: +25% Haste на 4 с.",
+    "icon": "⚡",
+    "target": "self",
+    "delayMs": 600,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#ffd84a",
+    "effects": [
+      {
+        "type": "selfBuff",
+        "stat": "haste",
+        "value": 0.25,
+        "durationMs": 4000
+      }
+    ]
+  },
+  "satyr_curse_purge": {
+    "id": "satyr_curse_purge",
+    "name": "Сброс шкуры",
+    "description": "Снимает с вас замедления; если следующая карта руки негативная — сжигает её без эффекта.",
+    "icon": "🐍",
+    "target": "self",
+    "delayMs": 1000,
+    "manaCost": 5,
+    "vfx": "buff",
+    "color": "#b0ffb0",
+    "effects": [
+      {
+        "type": "cleanseSelf"
+      },
+      {
+        "type": "burnNextNegative"
+      }
+    ]
+  },
+  "satyr_reckless_bite": {
+    "id": "satyr_reckless_bite",
+    "name": "Безрассудный укус",
+    "description": "160% AD, но отнимает у вас 20 HP.",
+    "icon": "🦷",
+    "target": "enemy",
+    "range": 3.0,
+    "delayMs": 900,
+    "manaCost": 0,
+    "vfx": "swing",
+    "color": "#ff7a5a",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 1.6
+      },
+      {
+        "type": "selfHp",
+        "value": -20
+      }
+    ]
   }
 }

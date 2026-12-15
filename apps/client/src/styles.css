@@ -113,3 +113,88 @@ input { user-select: text; -webkit-user-select: text; }
   background: linear-gradient(180deg, #2c2f34, #17191c); box-shadow: 0 0 0 1px #000, 0 0 0 2px #c9a04e, 0 6px 16px rgba(0, 0, 0, 0.7); }
 .party-invite small { color: #9c927e; margin-left: 6px; }
 .party-invite__btns { display: flex; gap: 8px; }
+
+/* ---------- лента Боевого Ритуала ---------- */
+.ribbon { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%); z-index: 9; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; transition: opacity 0.2s; }
+.ribbon--idle { opacity: 0.55; }
+.ribbon__track { position: relative; display: flex; align-items: flex-end; gap: 5px; }
+.ribbon__slot { position: relative; width: 38px; height: 38px; border-radius: 4px; display: grid; place-items: center; font-size: 20px; overflow: hidden;
+  background: linear-gradient(180deg, #2a2d33, #14161a); box-shadow: 0 0 0 1px #000, 0 0 0 2px #6b717b, 0 3px 6px rgba(0, 0, 0, 0.6); }
+.ribbon__slot span { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px #000); }
+.ribbon__slot--head { width: 54px; height: 54px; font-size: 28px; box-shadow: 0 0 0 1px #000, 0 0 0 3px #c9a04e, 0 0 0 4px #3a2a0a, 0 0 14px rgba(255, 200, 80, 0.35); }
+.ribbon__slot.neg { background: radial-gradient(circle at 50% 40%, #4a1030, #1a0610);
+  box-shadow: 0 0 0 1px #000, 0 0 0 2px #8e1b3a, 0 0 10px rgba(180, 40, 120, 0.55); }
+.ribbon__slot.neg::before { content: ""; position: absolute; inset: 0; opacity: 0.55;
+  background: linear-gradient(115deg, transparent 46%, #c070ff 47%, transparent 49%), linear-gradient(35deg, transparent 58%, #ff4a7a 59%, transparent 61%); }
+.ribbon__slot--head.neg { box-shadow: 0 0 0 1px #000, 0 0 0 3px #a0204a, 0 0 18px rgba(200, 60, 160, 0.7); }
+.ribbon__slot.off { filter: grayscale(1); box-shadow: 0 0 0 1px #000, 0 0 0 2px #8e2b23; }
+.ribbon__slot.off::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; color: #ff5a4a; font-size: 22px; font-weight: 800; z-index: 2; }
+.ribbon__fill { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform-origin: bottom; background: linear-gradient(0deg, rgba(255, 210, 90, 0.45), rgba(255, 210, 90, 0.05));
+  animation: ribbon-fill linear forwards; }
+@keyframes ribbon-fill { from { transform: scaleY(var(--from, 0)); } to { transform: scaleY(1); } }
+.ribbon__slot em { position: absolute; bottom: 1px; left: 0; right: 0; z-index: 2; font: 700 9px/1 var(--wc-font-body); font-style: normal; text-align: center; color: #ffd0a0; text-shadow: 0 1px 1px #000; }
+.ribbon__slide { animation: ribbon-slide 0.25s ease-out backwards; }
+@keyframes ribbon-slide { from { transform: translateX(18px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+.ribbon__fly { position: absolute; left: 0; bottom: 0; animation: ribbon-fly 0.45s ease-in forwards; z-index: 3; }
+@keyframes ribbon-fly { 0% { transform: none; opacity: 1; filter: brightness(2); } 100% { transform: translate(-40px, -46px) scale(0.6) rotate(-14deg); opacity: 0; } }
+.ribbon__pile { width: 36px; height: 46px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #efdcb0;
+  background: linear-gradient(180deg, #2c1f3a, #140e1c); box-shadow: 0 0 0 1px #000, 0 0 0 2px #5a3d7a, 2px 2px 0 1px #000, 3px 3px 0 2px #3a2850; }
+.ribbon__pile span { font-size: 18px; line-height: 1; }
+.ribbon__pile b { font: 700 10px/1 var(--wc-font-body); }
+.ribbon__pile--shuffle { animation: pile-fan 0.6s ease-out; }
+@keyframes pile-fan { 0% { transform: rotate(0); filter: brightness(1); } 30% { transform: rotate(-12deg) scale(1.15); filter: brightness(2) drop-shadow(0 0 8px #c070ff); } 60% { transform: rotate(10deg); } 100% { transform: none; } }
+.joystick-hint { display: none; }
+
+/* ---------- снаряжение (сетки) ---------- */
+.inv2 { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.inv2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.inv2-head small, .inv2-hint { color: #9c927e; font-size: 11px; }
+.inv2-grid { display: flex; justify-content: center; padding: 4px 0; }
+.inv2-sel { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.25); }
+.inv2-sel .wc-item-card { max-width: none; white-space: pre-line; }
+.inv2-sel__btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv2-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; font-size: 13px; color: #cfc8b8; }
+.inv2-stat { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.inv2-stat b { color: #efdcb0; }
+.inv2-sets { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #8a8270; }
+.inv2-sets .on { color: #ffd84a; }
+.stat-pos { color: #7dff8a; }
+.stat-neg { color: #ff7a6a; }
+
+/* ---------- Боевой Ритуал ---------- */
+.ritual-hint { margin: 8px 0; font-size: 12px; line-height: 1.4; color: #9c927e; }
+.seq-slots { display: flex; flex-direction: column; gap: 6px; }
+.seq-slot { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 6px; min-height: 48px; cursor: pointer; }
+.seq-slot__n { font: 700 14px/1 var(--wc-font-title); color: #c9a04e; text-align: center; }
+.seq-slot__empty { padding: 14px; border-radius: 4px; color: #6b6f78; font-size: 12px; border: 1px dashed #3a3f46; }
+.skill-pool { display: flex; flex-direction: column; gap: 6px; }
+.skill-chip { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 36px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(180deg, rgba(40, 42, 46, 0.95), rgba(20, 21, 24, 0.95)); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #3a3f46; color: #efdcb0; }
+.skill-chip.neg { background: linear-gradient(180deg, #3a1024, #1a0610); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #8e1b3a; }
+.skill-chip.off { filter: grayscale(0.8); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #8e2b23; }
+.skill-chip.dim { opacity: 0.6; }
+.skill-chip__ico { font-size: 24px; text-align: center; }
+.skill-chip__body { display: flex; flex-direction: column; min-width: 0; }
+.skill-chip__body b { font-size: 13px; }
+.skill-chip__body small { font-size: 11px; color: #9c927e; }
+.skill-chip__desc { white-space: normal; }
+.skill-chip__count { font: 700 11px/1 var(--wc-font-body); color: #c9a04e; }
+.deck-count { font-size: 13px; color: #cfc8b8; margin-bottom: 8px; }
+.deck-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.deck-row__btns { display: flex; gap: 4px; }
+.ritual-save { margin-top: 14px; }
+.talents { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.talent { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 4px; color: #cfc8b8; font-size: 12px;
+  background: linear-gradient(180deg, rgba(40, 42, 46, 0.9), rgba(20, 21, 24, 0.9)); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #3a3f46; }
+.talent.on { box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #c9a04e; }
+.talent.locked { opacity: 0.55; }
+.talent__head { display: flex; justify-content: space-between; color: #efdcb0; font-size: 14px; }
+.talent__head small { color: #9c927e; }
+.talent__stats { color: #7dff8a; }
+.altar-ritual { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 10px; margin-bottom: 10px; }
+.class-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.class-card { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; border-radius: 4px; text-align: center; color: #efdcb0;
+  background: linear-gradient(180deg, rgba(40, 42, 46, 0.95), rgba(20, 21, 24, 0.95)); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #3a3f46; }
+.class-card.on { box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #c9a04e, 0 0 10px rgba(255, 200, 80, 0.3); }
+.class-card__ico { font-size: 26px; }
+.class-card small { font-size: 11px; color: #9c927e; line-height: 1.3; }

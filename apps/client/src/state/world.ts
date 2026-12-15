@@ -29,6 +29,26 @@ export interface Ent {
   /** пропы в руках (игроки) */
   w: string;
   o: string;
+  /** ауры редких предметов */
+  auras: string[];
+  /** статусы (мобы) */
+  st: string[];
+}
+
+/** Короткий визуальный эффект скилла */
+export interface Vfx {
+  id: number;
+  kind: "swing" | "bolt" | "needles" | "smoke" | "nova" | "dash" | "bash" | "buff";
+  /** кто применил и в кого */
+  src: string;
+  dst?: string;
+  x: number;
+  z: number;
+  tx: number;
+  tz: number;
+  color: string;
+  born: number;
+  dur: number;
 }
 
 export interface Telegraph {
@@ -71,8 +91,9 @@ export const world = {
   telegraphs: new Map<string, Telegraph>(),
   floats: [] as FloatText[],
   bolts: [] as Bolt[],
-  /** Предсказанная позиция своего героя */
-  self: { x: 0, z: 0, ready: false, fs: -1 },
+  vfx: [] as Vfx[],
+  /** Предсказанная позиция своего героя; sm — множитель скорости от сервера (замедления, каст) */
+  self: { x: 0, z: 0, ready: false, fs: -1, sm: 1 },
   input: { dx: 0, dz: 0 },
   autoAttack: true,
 };
@@ -87,6 +108,7 @@ export function resetWorld(zoneId: string) {
   world.telegraphs.clear();
   world.floats = [];
   world.bolts = [];
+  world.vfx = [];
   world.self.ready = false;
   world.self.fs = -1;
   useUi.setState({ playerIds: [], mobIds: [], lootIds: [], teleIds: [], target: null, nearby: null });
@@ -98,7 +120,7 @@ function upsert(map: Map<string, Ent>, kind: Ent["kind"], s: { id: string; x: nu
     e = {
       id: s.id, kind, key: "", name: "", gender: "MALE",
       x: s.x, z: s.z, rot: s.r, tx: s.x, tz: s.z, trot: s.r,
-      hp: s.hp, mhp: s.mhp, mp: 0, mmp: 1, lv: s.lv, anim: s.a, targetId: null, hitAt: 0, attackAt: 0, w: "", o: "",
+      hp: s.hp, mhp: s.mhp, mp: 0, mmp: 1, lv: s.lv, anim: s.a, targetId: null, hitAt: 0, attackAt: 0, w: "", o: "", auras: [], st: [],
     };
     map.set(s.id, e);
   }
@@ -118,14 +140,15 @@ export function applySnapshot(snap: Snapshot) {
   const seenP = new Set<string>();
   for (const p of snap.p) {
     seenP.add(p.id);
-    upsert(world.players, "player", p, { key: p.f as FormType, name: p.n, gender: p.g, mp: p.mp, mmp: p.mmp, targetId: p.tg, w: p.w, o: p.o });
+    upsert(world.players, "player", p, { key: p.f as FormType, name: p.n, gender: p.g, mp: p.mp, mmp: p.mmp, targetId: p.tg, w: p.w, o: p.o, auras: p.au ?? [] });
+    if (p.id === world.selfId && p.sm != null) world.self.sm = p.sm;
   }
   for (const id of world.players.keys()) if (!seenP.has(id)) world.players.delete(id);
 
   const seenM = new Set<string>();
   for (const m of snap.m) {
     seenM.add(m.id);
-    upsert(world.mobs, "mob", m, { key: m.k, name: MOBS[m.k]?.name ?? m.k });
+    upsert(world.mobs, "mob", m, { key: m.k, name: MOBS[m.k]?.name ?? m.k, st: m.st ?? [] });
   }
   for (const id of world.mobs.keys()) if (!seenM.has(id)) world.mobs.delete(id);
 
@@ -139,7 +162,7 @@ export function applySnapshot(snap: Snapshot) {
   // Синхронизируем списки id для React только при изменении состава
   const st = useUi.getState();
   // ключ включает форму/пол/пропы — при смене облика или оружия модель пересобирается
-  const playerIds = [...world.players.values()].map((p) => `${p.id}|${p.key}|${p.gender}|${p.w}|${p.o}`);
+  const playerIds = [...world.players.values()].map((p) => `${p.id}|${p.key}|${p.gender}|${p.w}|${p.o}|${p.auras.join(",")}`);
   const mobIds = [...world.mobs.keys()];
   const lootIds = [...world.loot.keys()];
   const teleIds = [...world.telegraphs.keys()];
@@ -186,4 +209,10 @@ export function entityPos(id: string): { x: number; z: number } | null {
   if (id === world.selfId && world.self.ready) return world.self;
   const e = world.players.get(id) || world.mobs.get(id);
   return e ? { x: e.x, z: e.z } : null;
+}
+
+let vfxSeq = 0;
+export function addVfx(v: Omit<Vfx, "id" | "born">) {
+  world.vfx.push({ ...v, id: ++vfxSeq, born: performance.now() });
+  if (world.vfx.length > 40) world.vfx.shift();
 }

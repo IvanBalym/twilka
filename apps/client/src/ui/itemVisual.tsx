@@ -1,88 +1,110 @@
 import { ItemCard, type ItemStat, type Rarity } from "@twilka/ui";
-import { ITEMS, type ItemDef, type ItemInstance } from "@twilka/shared";
+import { ITEMS, SKILLS, shapeSize, type ItemDef, type ItemInstance, type StatBlock, type StatId } from "@twilka/shared";
 
-const CATEGORY_LABEL: Record<string, string> = {
+/** Подписи статов; pct — показывать в процентах */
+export const STAT_LABEL: Partial<Record<StatId, { label: string; pct?: boolean }>> = {
+  str: { label: "Сила" },
+  agi: { label: "Ловкость" },
+  int: { label: "Интеллект" },
+  hp: { label: "Макс. HP" },
+  mp: { label: "Макс. мана" },
+  ad: { label: "Атака (AD)" },
+  ap: { label: "Магия (AP)" },
+  armor: { label: "Броня" },
+  haste: { label: "Haste", pct: true },
+  moveSpeed: { label: "Скорость бега" },
+  crit: { label: "Крит", pct: true },
+  critDmg: { label: "Крит. урон", pct: true },
+  dodge: { label: "Уклонение", pct: true },
+  hpRegen: { label: "Реген HP/с" },
+  mpRegen: { label: "Реген маны/с" },
+  lifesteal: { label: "Вампиризм", pct: true },
+  poisonChance: { label: "Шанс яда", pct: true },
+  combatDrain: { label: "HP/с в бою (проклятие)" },
+  hpPct: { label: "Макс. HP", pct: true },
+  mpPct: { label: "Макс. мана", pct: true },
+  adPct: { label: "AD", pct: true },
+  apPct: { label: "AP", pct: true },
+  moveSpeedPct: { label: "Скорость бега", pct: true },
+  manaCostPct: { label: "Стоимость маны", pct: true },
+  negDelayPct: { label: "Задержка негативных карт", pct: true },
+  dmgVsSlowedPct: { label: "Урон по замедленным", pct: true },
+  combatMoveSpeedPct: { label: "Скорость бега в бою", pct: true },
+  rhythm: { label: "Ритм: каждый 3-й тик быстрее", pct: true },
+  shuffleHealPct: { label: "Лечение при перетасовке", pct: true },
+  shuffleHaste: { label: "Haste при перетасовке", pct: true },
+  cycleHealPct: { label: "Лечение за цикл", pct: true },
+};
+
+export const TAG_LABEL: Record<string, string> = {
   WEAPON: "Оружие",
-  OFFHAND: "Левая рука",
   ARMOR: "Броня",
-  HELMET: "Шлем",
-  SHOULDERS: "Наплечники",
-  BOOTS: "Сапоги",
-  ARTIFACT: "Артефакт",
-  CONSUMABLE: "Расходник",
-  MATERIAL: "Материал",
-  TRANSFORMATION_ITEM: "Сущность",
+  METAL: "Металл",
+  FIRE: "Огонь",
+  POISON: "Яд",
+  BONE: "Кость",
+  RUNE: "Руна",
+  MAGIC: "Магия",
+  ALCHEMY: "Алхимия",
+  CURSED: "Проклятие",
+  TROPHY: "Трофей",
+  NATURE: "Природа",
 };
 
-const CATEGORY_ICON: Record<string, string> = {
-  WEAPON: "🗡️",
-  OFFHAND: "🛡️",
-  ARMOR: "🥋",
-  HELMET: "🪖",
-  SHOULDERS: "🎽",
-  BOOTS: "🥾",
-  ARTIFACT: "💍",
-  CONSUMABLE: "🧪",
-  MATERIAL: "🪨",
-  TRANSFORMATION_ITEM: "💀",
-};
+export function fmtStat(k: StatId, v: number): string {
+  const meta = STAT_LABEL[k];
+  const sign = v > 0 ? "+" : "−";
+  const abs = Math.abs(v);
+  const num = meta?.pct ? `${Math.round(abs * 1000) / 10}%` : `${Math.round(abs * 10) / 10}`;
+  return `${sign}${num}`;
+}
+
+export function statLines(b: StatBlock | undefined): { label: string; value: string; neg: boolean }[] {
+  if (!b) return [];
+  return (Object.keys(b) as StatId[])
+    .filter((k) => b[k])
+    .map((k) => ({ label: STAT_LABEL[k]?.label ?? k, value: fmtStat(k, b[k]!), neg: (b[k] || 0) < 0 }));
+}
 
 export function itemRarity(def: ItemDef): Rarity {
-  if (def.category === "TRANSFORMATION_ITEM") return "artifact";
+  if (def.rarity === "legendary") return "artifact";
   return (def.rarity as Rarity) || "common";
 }
 
 export function ItemIcon({ def, size = 26 }: { def: ItemDef; size?: number }) {
   return (
     <span className="item-ico" style={{ fontSize: size }}>
-      {def.icon || CATEGORY_ICON[def.category] || "❔"}
+      {def.icon || (def.category === "CONSUMABLE" ? "🧪" : def.category === "MATERIAL" ? "🪨" : "❔")}
     </span>
   );
 }
 
-function statList(def: ItemDef, cmp?: ItemDef): ItemStat[] {
-  const s = def.stats || {};
-  const c = cmp?.stats || {};
-  const out: ItemStat[] = [];
-  const add = (label: string, key: keyof typeof s, suffix = "") => {
-    const v = s[key] || 0;
-    const o = c[key] || 0;
-    if (!v && !o) return;
-    out.push({ label, value: `${v}${suffix}`, delta: cmp ? v - o : undefined });
-  };
-  add("Атака", "atk");
-  add("Защита", "def");
-  add("Здоровье", "hp");
-  add("Мана", "mp");
-  add("Крит", "crit", "%");
-  add("Скор. атаки", "atkSpeed", "%");
-  add("Скор. бега", "moveSpeed", "%");
-  if (def.weapon) out.push({ label: "Удар раз в", value: `${(def.weapon.interval / 1000).toFixed(1)} с` }, { label: "Дальность", value: def.weapon.range });
-  if (def.use?.heal) out.push({ label: "Лечит", value: def.use.heal });
-  if (def.use?.mana) out.push({ label: "Мана", value: `+${def.use.mana}` });
-  return out;
-}
-
-/** Карточка предмета для подсказок; если передан надетый предмет того же слота — показывает разницу */
-export function itemCard(inst: ItemInstance, equipped?: ItemInstance[]) {
+/** Карточка предмета: плюсы, минусы, теги, синергия, выдаваемый скилл */
+export function itemCard(inst: Pick<ItemInstance, "itemId"> & { rot?: number }) {
   const def = ITEMS[inst.itemId];
   if (!def) return null;
-  let cmp: ItemDef | undefined;
-  if (inst.storage === "BACKPACK" && equipped) {
-    const same = equipped.find((e) => ITEMS[e.itemId]?.category === def.category);
-    cmp = same ? ITEMS[same.itemId] : undefined;
-  }
-  const kind = [CATEGORY_LABEL[def.category], def.hands === "TWO_HAND" ? "двуручное" : ""].filter(Boolean).join(", ");
+  const stats: ItemStat[] = [
+    ...statLines(def.stats).map((l) => ({ label: l.label, value: <span className={l.neg ? "stat-neg" : "stat-pos"}>{l.value}</span> })),
+    ...statLines(def.negativeStats).map((l) => ({ label: l.label, value: <span className="stat-neg">{l.value}</span> })),
+  ];
+  if (def.use?.heal) stats.push({ label: "Лечит", value: def.use.heal });
+  if (def.use?.mana) stats.push({ label: "Мана", value: `+${def.use.mana}` });
+  const sz = shapeSize(def.id, inst.rot || 0);
+  const kind = def.category === "GEAR" ? (def.tags || []).map((t) => TAG_LABEL[t] ?? t).join(" · ") : def.category === "CONSUMABLE" ? "Расходник" : "Материал";
+  const syn = (def.synergy || [])
+    .map((r) => `★ ${r.text}${r.grantsSkillId && SKILLS[r.grantsSkillId] ? ` (${SKILLS[r.grantsSkillId].description})` : ""}`)
+    .join("\n");
+  const description = [syn, def.description, def.visualOverride ? "Меняет облик героя на активном поле." : ""].filter(Boolean).join("\n");
   return (
     <ItemCard
       name={def.name}
       rarity={itemRarity(def)}
       icon={<ItemIcon def={def} size={22} />}
       kind={kind}
-      stats={statList(def, cmp)}
+      stats={stats}
       weight={def.weight}
-      size={[def.gridW, def.gridH]}
-      description={def.use?.transform ? "Поглотите, чтобы принять облик этой сущности." : undefined}
+      size={[sz.w, sz.h]}
+      description={description || undefined}
     />
   );
 }

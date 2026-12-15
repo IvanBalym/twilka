@@ -2,26 +2,35 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ChainedModal,
   CurrencyPill,
-  EquipmentPaperdoll,
   ItemTooltip,
   MetalTabs,
-  SequenceDeckBuilder,
+  ShapeGrid,
   StoneDrawer,
-  TetrisInventoryGrid,
   WcButton,
   WcDivider,
   WcLevel,
-  type GridItem,
-  type PaperdollItem,
-  type PaperdollSlot,
+  WcProgressBar,
+  type ShapeGridItem,
 } from "@twilka/ui";
-import { allowedSlots, canPlace, ITEMS, SKILLS, STAT_KEYS } from "@twilka/shared";
+import {
+  BACKPACK_GRID,
+  canPlace,
+  computeGrid,
+  FORMS,
+  isGear,
+  ITEMS,
+  SEQUENCE_SLOTS,
+  shapeCells,
+  SKILLS,
+  starCells,
+  OVERWEIGHT_THRESHOLD,
+  type GridSpec,
+  type ItemInstance,
+} from "@twilka/shared";
 import { net } from "../net/connection";
-import { useUi } from "../state/ui";
-import { ItemIcon, itemCard, itemRarity } from "./itemVisual";
+import { pushToast, useUi } from "../state/ui";
+import { ItemIcon, itemCard, itemRarity, statLines } from "./itemVisual";
 import { PartyPanel } from "./Party";
-
-const STAT_LABEL = { str: "Сила", agi: "Ловкость", int: "Интеллект" } as const;
 
 function close() {
   useUi.setState({ panel: null });
@@ -37,208 +46,334 @@ function useViewport() {
   return w;
 }
 
-// ---------------- Инвентарь и форма ----------------
+// ---------------- Инвентарь: активное поле + рюкзак ----------------
+
+/** Предметы → фигуры для сетки (со звёздами и подсветкой активной синергии) */
+function toShapes(items: ItemInstance[], storage: "ACTIVE" | "BACKPACK", activeSyn: Set<string>, starsFor: (it: ItemInstance) => ShapeGridItem["stars"]): ShapeGridItem[] {
+  return items
+    .filter((i) => i.storage === storage && i.x != null && i.y != null && ITEMS[i.itemId])
+    .map((i) => {
+      const def = ITEMS[i.itemId];
+      return {
+        id: i.id,
+        cells: shapeCells(i.itemId, i.rot || 0).map(([x, y]) => [i.x! + x, i.y! + y] as [number, number]),
+        name: def.name,
+        rarity: itemRarity(def),
+        qty: i.qty,
+        icon: <ItemIcon def={def} size={22} />,
+        glow: storage === "ACTIVE" && activeSyn.has(i.id),
+        stars: starsFor(i),
+      };
+    });
+}
+
+/** Первая клетка формы (по строкам) — она встаёт в клетку, по которой тапнули */
+function originFor(itemId: string, rot: number, tx: number, ty: number) {
+  const [c0] = [...shapeCells(itemId, rot)].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  return { x: tx - c0[0], y: ty - c0[1] };
+}
+
+const KEY_STATS: { k: keyof import("@twilka/shared").FinalStats; label: string; pct?: boolean }[] = [
+  { k: "maxHp", label: "HP" },
+  { k: "maxMp", label: "Мана" },
+  { k: "ad", label: "Атака (AD)" },
+  { k: "ap", label: "Магия (AP)" },
+  { k: "haste", label: "Haste", pct: true },
+  { k: "moveSpeed", label: "Скорость" },
+  { k: "str", label: "Сила" },
+  { k: "agi", label: "Ловкость" },
+  { k: "int", label: "Интеллект" },
+  { k: "armor", label: "Броня" },
+  { k: "crit", label: "Крит", pct: true },
+  { k: "dodge", label: "Уклонение", pct: true },
+];
 
 function InventoryBody() {
   const ch = useUi((s) => s.character)!;
   const [sel, setSel] = useState<string | null>(null);
   const vw = useViewport();
-  const wide = vw >= 760;
-  const cell = wide ? 46 : Math.max(34, Math.min(46, Math.floor((Math.min(vw, 520) - 70) / 6)));
-  const slotSize = wide ? 62 : Math.max(50, Math.min(62, Math.floor((Math.min(vw, 520) - 120) / 4)));
-
+  const n = ch.form.gridSize;
+  const cell = Math.max(36, Math.min(52, Math.floor((Math.min(vw, 480) - 60) / 6)));
+  const active: GridSpec = { storage: "ACTIVE", w: n, h: n };
   const items = ch.items;
-  const equipped = items.filter((i) => i.storage === "EQUIPPED");
-  const selected = items.find((i) => i.id === sel) || null;
-  const selDef = selected ? ITEMS[selected.itemId] : null;
-  useEffect(() => {
-    if (sel && !selected) setSel(null);
-  }, [sel, selected]);
+  const grid = useMemo(() => computeGrid(items.filter((i) => i.storage === "ACTIVE")), [items]);
+  const activeSyn = new Set<string>(grid.synergies.filter((s) => s.active).map((s) => s.instId));
+  const selected = items.find((i) => i.id === sel) ?? null;
+  const selDef = selected ? ITEMS[selected.itemId] : undefined;
 
-  const gridItems: GridItem[] = useMemo(
-    () =>
-      items
-        .filter((i) => i.storage === "BACKPACK" && i.x != null && i.y != null)
-        .map((i) => {
-          const def = ITEMS[i.itemId];
-          return {
-            id: i.id,
-            x: i.x!,
-            y: i.y!,
-            w: def.gridW,
-            h: def.gridH,
-            name: def.gridW * def.gridH > 1 ? def.name : "",
-            rarity: itemRarity(def),
-            qty: i.qty,
-            icon: <ItemIcon def={def} size={Math.round(cell * (def.gridW * def.gridH > 1 ? 0.62 : 0.55))} />,
-            tooltip: itemCard(i, equipped),
-          };
-        }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, cell],
-  );
+  const starsFor = (it: ItemInstance) =>
+    (ITEMS[it.itemId].synergy || []).flatMap((_, ri) => {
+      const st = grid.synergies.find((s) => s.instId === it.id && s.ruleIdx === ri);
+      return starCells(it.itemId, ri, it.rot || 0).map(([sx, sy], k) => ({ x: it.x! + sx, y: it.y! + sy, filled: !!st?.stars[k]?.filledBy }));
+    });
 
-  const slots: Partial<Record<PaperdollSlot, PaperdollItem>> = {};
-  for (const e of equipped) {
-    if (!e.slot) continue;
-    const def = ITEMS[e.itemId];
-    slots[e.slot] = { id: e.id, name: def.name, rarity: itemRarity(def), icon: <ItemIcon def={def} size={Math.round(slotSize * 0.5)} />, tooltip: itemCard(e) };
-  }
-  const dropTargets: PaperdollSlot[] = selected?.storage === "BACKPACK" && selDef ? allowedSlots(selDef) : [];
-  const placing = selected?.storage === "EQUIPPED" && selDef ? { id: selected.id, w: selDef.gridW, h: selDef.gridH } : null;
+  const place = (to: "ACTIVE" | "BACKPACK", tx: number, ty: number) => {
+    if (!selected || !selDef) return;
+    if (to === "ACTIVE" && !isGear(selDef)) return pushToast("На активное поле кладут только снаряжение", "warn");
+    const rot = selected.rot || 0;
+    const o = originFor(selected.itemId, rot, tx, ty);
+    const spec = to === "ACTIVE" ? active : BACKPACK_GRID;
+    const pool = items.filter((i) => i.storage === to);
+    if (!canPlace(pool, selected.itemId, o.x, o.y, rot, spec, selected.id)) return pushToast("Сюда не помещается", "warn");
+    net.moveItem(selected.id, to, o.x, o.y, rot);
+  };
 
-  const d = ch.form.derived;
-  const actions = selected && selDef && (
-    <div className="inv-actions">
-      <span className="inv-actions-name">{selDef.name}</span>
-      {selected.storage === "BACKPACK" && allowedSlots(selDef).length > 0 && (
-        <WcButton
-          size="sm"
-          onClick={() => {
-            net.equip(selected.id);
-            setSel(null);
-          }}
-        >
-          Надеть
-        </WcButton>
+  const rotate = () => {
+    if (!selected || selected.x == null) return;
+    const rot = ((selected.rot || 0) + 1) % 4;
+    const to = selected.storage === "ACTIVE" ? "ACTIVE" : "BACKPACK";
+    const spec = to === "ACTIVE" ? active : BACKPACK_GRID;
+    const pool = items.filter((i) => i.storage === to);
+    // пробуем повернуть на месте, иначе — сдвинуть внутри сетки
+    for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1]]) {
+      if (canPlace(pool, selected.itemId, selected.x + dx, selected.y! + dy, rot, spec, selected.id)) return net.moveItem(selected.id, to, selected.x + dx, selected.y! + dy, rot);
+    }
+    pushToast("Нет места для поворота — переложите соседей", "warn");
+  };
+
+  const st = ch.form.stats;
+  const over = ch.weight > st.maxWeight * OVERWEIGHT_THRESHOLD;
+  return (
+    <div className="inv2">
+      <div className="inv2-head">
+        <span className="wc-label">Активное поле · {n}×{n}</span>
+        <small>предметы здесь дают статы и синергии</small>
+      </div>
+      <div className="inv2-grid">
+        <ShapeGrid
+          cols={n}
+          rows={n}
+          cell={cell}
+          items={toShapes(items, "ACTIVE", activeSyn, starsFor)}
+          selectedId={sel}
+          onSelect={setSel}
+          onCellTap={(x, y) => place("ACTIVE", x, y)}
+        />
+      </div>
+
+      {selected && selDef && (
+        <div className="inv2-sel">
+          {itemCard(selected)}
+          <div className="inv2-sel__btns">
+            {isGear(selDef) && (
+              <WcButton size="sm" variant="stone" onClick={rotate}>
+                ⟳ Повернуть
+              </WcButton>
+            )}
+            {selected.storage === "BACKPACK" && isGear(selDef) && (
+              <WcButton size="sm" variant="gold" onClick={() => net.moveItem(selected.id, "ACTIVE")}>
+                На поле
+              </WcButton>
+            )}
+            {selected.storage === "ACTIVE" && (
+              <WcButton size="sm" variant="stone" onClick={() => net.moveItem(selected.id, "BACKPACK")}>
+                В рюкзак
+              </WcButton>
+            )}
+            {selDef.use && (
+              <WcButton size="sm" variant="primary" onClick={() => net.use(selected.id)}>
+                Использовать
+              </WcButton>
+            )}
+          </div>
+          <small className="inv2-hint">Тап по клетке любой сетки — переложить сюда (первая клетка предмета встанет в неё).</small>
+        </div>
       )}
-      {selected.storage === "EQUIPPED" && (
-        <WcButton
-          size="sm"
-          variant="stone"
-          onClick={() => {
-            net.toBackpack(selected.id);
-            setSel(null);
-          }}
-        >
-          Снять
-        </WcButton>
-      )}
-      {selDef.use && (
-        <WcButton size="sm" variant={selDef.use.transform ? "gold" : "primary"} onClick={() => net.use(selected.id)}>
-          {selDef.use.transform ? "Поглотить" : "Выпить"}
-        </WcButton>
+
+      <div className="inv2-head">
+        <span className="wc-label">Рюкзак</span>
+        <small>хранилище: статов не даёт, но весит</small>
+      </div>
+      <div className="inv2-grid">
+        <ShapeGrid
+          cols={BACKPACK_GRID.w}
+          rows={BACKPACK_GRID.h}
+          cell={cell}
+          items={toShapes(items, "BACKPACK", activeSyn, () => [])}
+          selectedId={sel}
+          onSelect={setSel}
+          onCellTap={(x, y) => place("BACKPACK", x, y)}
+        />
+      </div>
+      <WcProgressBar value={ch.weight} max={st.maxWeight} kind={over ? "danger" : "weight"} label height={10} />
+
+      <WcDivider />
+      <div className="inv2-stats">
+        {KEY_STATS.map((s) => (
+          <div key={s.k} className="inv2-stat">
+            <span>{s.label}</span>
+            <b>{s.pct ? `${Math.round((st[s.k] as number) * 1000) / 10}%` : Math.round((st[s.k] as number) * 10) / 10}</b>
+          </div>
+        ))}
+      </div>
+      {grid.sets.some((x) => x.have > 0) && (
+        <div className="inv2-sets">
+          {grid.sets
+            .filter((x) => x.have > 0)
+            .map((x) => (
+              <div key={x.tag} className={x.active ? "on" : ""}>
+                {x.active ? "✦" : "◇"} {x.text} <small>({x.have}/{x.need})</small>
+              </div>
+            ))}
+        </div>
       )}
     </div>
   );
+}
 
+// ---------------- Боевой Ритуал: Сиквенс / Колода / Таланты ----------------
+
+function SkillChip({ id, onClick, count, disabled, dim }: { id: string; onClick?: () => void; count?: string; disabled?: boolean; dim?: boolean }) {
+  const sk = SKILLS[id];
+  if (!sk) return null;
   return (
-    <MetalTabs
-      tabs={[
-        {
-          id: "gear",
-          label: "Снаряжение",
-          content: (
-            <div className="inv-body">
-              <div className={wide ? "inv-layout wide" : "inv-layout"}>
-                <EquipmentPaperdoll
-                  slotSize={slotSize}
-                  slots={slots}
-                  dropTargets={dropTargets}
-                  selectedSlot={selected?.storage === "EQUIPPED" ? selected.slot ?? null : null}
-                  onSlotClick={(slot, it) => {
-                    if (selected?.storage === "BACKPACK" && dropTargets.includes(slot)) {
-                      net.equip(selected.id, slot);
-                      setSel(null);
-                    } else if (it) setSel(it.id === sel ? null : it.id);
-                    else setSel(null);
-                  }}
-                />
-                <TetrisInventoryGrid
-                  items={gridItems}
-                  cell={cell}
-                  selectedId={selected?.storage === "BACKPACK" ? sel : null}
-                  onSelect={setSel}
-                  onMove={(id, x, y) => {
-                    net.toBackpack(id, x, y);
-                    setSel(null);
-                  }}
-                  placing={placing}
-                  onPlace={(id, x, y) => {
-                    net.toBackpack(id, x, y);
-                    setSel(null);
-                  }}
-                  canPlace={(it, x, y) => {
-                    const inst = items.find((i) => i.id === it.id);
-                    return !!inst && canPlace(items, inst.itemId, x, y, inst.id);
-                  }}
-                  weight={{ current: ch.weight, max: d.maxWeight }}
-                />
-              </div>
-              {actions}
-              {!selected && <div className="inv-hint wc-muted">Тап — выбрать предмет. Долгий тап — подробности. Зелёные клетки и слоты — куда можно положить.</div>}
-            </div>
-          ),
-        },
-        {
-          id: "stats",
-          label: ch.form.statPoints > 0 ? `Статы (+${ch.form.statPoints})` : "Статы",
-          content: (
-            <div className="inv-body stats-body">
-              {STAT_KEYS.map((k) => (
-                <div key={k} className="stat-row">
-                  <span className="wc-label">{STAT_LABEL[k]}</span>
-                  <b>{d[k]}</b>
-                  {ch.form.statPoints > 0 && (
-                    <WcButton icon round iconSize={34} variant="gold" onClick={() => net.addStat(k)} aria-label={`Повысить: ${STAT_LABEL[k]}`}>
-                      +
-                    </WcButton>
-                  )}
-                </div>
-              ))}
-              <WcDivider />
-              <div className="derived">
-                <span>Здоровье <b>{d.maxHp}</b></span>
-                <span>Мана <b>{d.maxMp}</b></span>
-                <span>Атака <b>{d.atk}</b></span>
-                <span>Магия <b>{d.spell}</b></span>
-                <span>Защита <b>{d.def}</b></span>
-                <span>Крит <b>{(d.crit * 100).toFixed(1)}%</b></span>
-                <span>Удар раз в <b>{(d.attackIntervalMs / 1000).toFixed(2)} с</b></span>
-                <span>Дальность <b>{d.range}</b></span>
-              </div>
-              <div className="wc-muted" style={{ fontSize: 12, marginTop: 8 }}>
-                Опыт: {ch.form.exp} / {ch.form.expNext}
-              </div>
-            </div>
-          ),
-        },
-      ]}
-    />
+    <button className={`skill-chip${sk.negative ? " neg" : ""}${disabled ? " off" : ""}${dim ? " dim" : ""}`} onClick={onClick} title={sk.description}>
+      <span className="skill-chip__ico">{sk.icon || "✦"}</span>
+      <span className="skill-chip__body">
+        <b>{sk.name}</b>
+        <small>
+          {(sk.delayMs / 1000).toFixed(1)} с{sk.manaCost ? ` · ${sk.manaCost} маны` : ""}
+          {sk.range ? ` · ${sk.range} м` : ""}
+          {sk.cooldownMs ? ` · КД ${sk.cooldownMs / 1000} с` : ""}
+        </small>
+        <small className="skill-chip__desc">{sk.description}</small>
+      </span>
+      {count && <span className="skill-chip__count">{count}</span>}
+    </button>
   );
 }
 
-// ---------------- Ротация ----------------
-
-function RotationBody() {
+function SequenceEditor() {
   const ch = useUi((s) => s.character)!;
-  const [slots, setSlots] = useState<string[]>(ch.form.rotation);
-  const [wait, setWait] = useState(ch.form.waitOnCooldown);
-  const mode = ch.form.rotationMode;
-  const pool = ch.form.skills
-    .map((id) => SKILLS[id])
-    .filter(Boolean)
-    .map((s) => ({ id: s.id, name: s.name, icon: s.icon, description: s.description, manaCost: s.manaCost, cooldownMs: s.cooldownMs }));
+  const [slots, setSlots] = useState<string[]>(ch.form.sequence);
+  useEffect(() => setSlots(ch.form.sequence), [ch.form.sequence]);
+  const pool = ch.form.skillPool;
+  const avail = new Set<string>(pool.filter((p) => p.available).map((p) => p.id));
   return (
     <>
-      <div className="wc-muted" style={{ fontSize: 12.5, marginBottom: 10 }}>
-        {mode === "SEQUENCE"
-          ? "Герой применяет умения по кругу. Если умение не готово — бьёт обычной атакой. Тап по слоту убирает умение."
-          : "Колода тасуется, каждый удар герой тянет карту. Тап по карте в колоде убирает её."}
+      <p className="ritual-hint">Скиллы срабатывают по кругу слева направо. Если цель далеко, не хватает маны или идёт КД — очередь ждёт. Скилл от предмета со сломанной синергией пропускается.</p>
+      <div className="seq-slots">
+        {Array.from({ length: SEQUENCE_SLOTS }, (_, i) => (
+          <div key={i} className="seq-slot" onClick={() => slots[i] && setSlots(slots.filter((_, k) => k !== i))}>
+            <span className="seq-slot__n">{i + 1}</span>
+            {slots[i] ? <SkillChip id={slots[i]} disabled={!avail.has(slots[i])} /> : <span className="seq-slot__empty">пусто</span>}
+          </div>
+        ))}
       </div>
-      <SequenceDeckBuilder mode={mode === "SEQUENCE" ? "sequence" : "deck"} pool={pool} value={slots} onChange={setSlots} waitOnCooldown={wait} onWaitChange={setWait} />
-      <div style={{ marginTop: 14 }}>
-        <WcButton
-          block
-          onClick={() => {
-            net.setRotation(mode, slots, wait);
-            close();
-          }}
-        >
-          Сохранить
+      <div className="wc-label" style={{ margin: "12px 0 6px" }}>
+        Доступные скиллы
+      </div>
+      <div className="skill-pool">
+        {pool.map((p) => (
+          <SkillChip
+            key={p.id}
+            id={p.id}
+            disabled={!p.available}
+            count={p.source === "item" ? "предмет" : p.source === "talent" ? "талант" : undefined}
+            onClick={() => p.available && slots.length < SEQUENCE_SLOTS && setSlots([...slots, p.id])}
+          />
+        ))}
+      </div>
+      <div className="ritual-save">
+        <WcButton block disabled={!slots.length} onClick={() => net.setSequence(slots)}>
+          Сохранить Ритуал
         </WcButton>
       </div>
     </>
+  );
+}
+
+function DeckEditor() {
+  const ch = useUi((s) => s.character)!;
+  const [deck, setDeck] = useState<string[]>(ch.form.deck);
+  useEffect(() => setDeck(ch.form.deck), [ch.form.deck]);
+  const count = (id: string) => deck.filter((d) => d === id).length;
+  const ids = Object.keys(ch.cards).filter((id) => SKILLS[id]).sort((a, b) => Number(!!SKILLS[a].negative) - Number(!!SKILLS[b].negative));
+  return (
+    <>
+      <p className="ritual-hint">Колода тасуется, в руку берутся 4 карты и играются слева направо. Рука отыграна — добор следующих 4; кончилась колода — перетасовка. Чем меньше колода, тем чаще перетасовка.</p>
+      <div className="deck-count">
+        В колоде: <b>{deck.length}</b> / {ch.form.deckLimit} <small>(минимум 4)</small>
+      </div>
+      <div className="skill-pool">
+        {ids.map((id) => (
+          <div key={id} className="deck-row">
+            <SkillChip id={id} count={`${count(id)}/${ch.cards[id]}`} dim={!count(id)} />
+            <div className="deck-row__btns">
+              <WcButton size="sm" variant="stone" disabled={!count(id)} onClick={() => setDeck(deck.filter((d, i) => !(d === id && i === deck.lastIndexOf(id))))}>
+                −
+              </WcButton>
+              <WcButton size="sm" variant="gold" disabled={count(id) >= ch.cards[id] || deck.length >= ch.form.deckLimit} onClick={() => setDeck([...deck, id])}>
+                +
+              </WcButton>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="ritual-save">
+        <WcButton block disabled={deck.length < 4} onClick={() => net.setDeck(deck)}>
+          Сохранить колоду
+        </WcButton>
+      </div>
+    </>
+  );
+}
+
+function TalentsBody() {
+  const ch = useUi((s) => s.character)!;
+  const def = FORMS[ch.form.type];
+  return (
+    <>
+      <p className="ritual-hint">
+        Свободных очков: <b>{ch.form.talentPoints}</b>. Очко даётся за каждый уровень. Дерево талантов — пока заглушка: по 4 узла на форму.
+      </p>
+      <div className="talents">
+        {def.talents.map((t) => {
+          const learned = ch.form.talents.includes(t.id);
+          const locked = ch.form.level < t.level;
+          return (
+            <div key={t.id} className={`talent${learned ? " on" : ""}${locked ? " locked" : ""}`}>
+              <div className="talent__head">
+                <b>{t.name}</b>
+                <small>
+                  {t.type === "active" ? "Активный" : "Пассивный"} · {t.level} ур.
+                </small>
+              </div>
+              <small>{t.description}</small>
+              {t.stats && (
+                <small className="talent__stats">
+                  {statLines(t.stats)
+                    .map((l) => `${l.label} ${l.value}`)
+                    .join(", ")}
+                </small>
+              )}
+              {!learned && (
+                <WcButton size="sm" variant="gold" disabled={locked || ch.form.talentPoints <= 0} onClick={() => net.learnTalent(t.id)}>
+                  Изучить
+                </WcButton>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {ch.form.talents.length > 0 && (
+        <WcButton size="sm" variant="stone" onClick={() => net.resetTalents()}>
+          Сбросить таланты
+        </WcButton>
+      )}
+    </>
+  );
+}
+
+function RitualBody() {
+  const ch = useUi((s) => s.character)!;
+  return (
+    <MetalTabs
+      tabs={[
+        { id: "ritual", label: ch.form.mode === "SEQUENCE" ? "Сиквенс" : "Колода", content: ch.form.mode === "SEQUENCE" ? <SequenceEditor /> : <DeckEditor /> },
+        { id: "talents", label: ch.form.talentPoints > 0 ? `Таланты (+${ch.form.talentPoints})` : "Таланты", content: <TalentsBody /> },
+      ]}
+    />
   );
 }
 
@@ -255,10 +390,9 @@ function ShopBody() {
       {shop.map((id) => {
         const def = ITEMS[id];
         if (!def) return null;
-        const fake = { id, itemId: id, formId: null, storage: "BACKPACK" as const, qty: 1 };
         return (
           <div key={id} className="shop-row wc-slot">
-            <ItemTooltip content={itemCard(fake, ch.items.filter((i) => i.storage === "EQUIPPED"))}>
+            <ItemTooltip content={itemCard({ itemId: id })}>
               <span className="shop-item">
                 <ItemIcon def={def} size={24} />
                 <span>{def.name}</span>
@@ -278,11 +412,23 @@ function AltarBody() {
   const ch = useUi((s) => s.character)!;
   return (
     <>
-      <p style={{ marginTop: 0 }}>Сосуд хранит отпечатки поглощённых сущностей. У каждой формы свой уровень, умения и снаряжение.</p>
+      <p style={{ marginTop: 0 }}>Сосуд хранит отпечатки сущностей. У каждой формы свой уровень, таланты, активное поле и Ритуал; рюкзак общий.</p>
+      {ch.ritualForms.map((f) => (
+        <div key={f} className="altar-ritual wc-slot">
+          <span className="altar-face">🐐</span>
+          <div className="altar-info">
+            <b>Ритуал: {FORMS[f].name}</b>
+            <span className="wc-muted">{FORMS[f].description}</span>
+          </div>
+          <WcButton size="sm" variant="gold" onClick={() => net.ritual(f)}>
+            Провести
+          </WcButton>
+        </div>
+      ))}
       <div className="altar-forms">
         {ch.forms.map((f) => (
           <div key={f.type} className="altar-form wc-slot">
-            <span className="altar-face">{f.type === "SKELETON_FORM" ? "💀" : "🧑"}</span>
+            <span className="altar-face">{f.type === "FORSAKEN" ? "💀" : f.type === "ADEPT" ? "🧙" : "🛡️"}</span>
             <div className="altar-info">
               <b>{f.name}</b>
               <span className="wc-muted">
@@ -299,9 +445,6 @@ function AltarBody() {
           </div>
         ))}
       </div>
-      <div className="wc-muted" style={{ fontSize: 12, marginTop: 10 }}>
-        Скоро: выбор профессии на 10 уровне, пассивки и очистка колоды.
-      </div>
     </>
   );
 }
@@ -312,11 +455,11 @@ export function Panels() {
   if (!ch) return null;
   return (
     <>
-      <ChainedModal open={panel === "inventory"} onClose={close} title="Инвентарь и форма" width={860}>
+      <ChainedModal open={panel === "inventory"} onClose={close} title={`Снаряжение · ${ch.form.name}`} width={520}>
         <InventoryBody />
       </ChainedModal>
-      <StoneDrawer open={panel === "rotation"} onClose={close} title={ch.form.rotationMode === "SEQUENCE" ? "Сиквенс умений" : "Колода умений"}>
-        <RotationBody />
+      <StoneDrawer open={panel === "ritual"} onClose={close} title="Боевой Ритуал">
+        <RitualBody />
       </StoneDrawer>
       <ChainedModal open={panel === "shop"} onClose={close} title="Торговец" width={460}>
         <ShopBody />
@@ -328,7 +471,7 @@ export function Panels() {
         <PartyPanel />
       </ChainedModal>
       <ChainedModal open={panel === "stash"} onClose={close} title="Общий сундук" width={420} footer={<WcButton onClick={close}>Закрыть</WcButton>}>
-        <p style={{ margin: 0 }}>Скоро: общий склад аккаунта для передачи предметов между формами.</p>
+        <p style={{ margin: 0 }}>Скоро: общий склад аккаунта.</p>
       </ChainedModal>
     </>
   );

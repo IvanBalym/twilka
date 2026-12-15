@@ -1,7 +1,12 @@
 import { Room, type Client } from "colyseus";
 import {
   dist2,
+  cardOf,
+  CombatTimeline,
+  effectiveDelay,
+  getForm,
   getMob,
+  HASTE_MIN_DELAY_MS,
   ITEMS,
   LOOT,
   LOOT_LIFETIME_MS,
@@ -21,18 +26,25 @@ import {
   MOVE_TOLERANCE_ABS,
   MOVE_TOLERANCE_MULT,
   SKILLS,
-  STAT_KEYS,
   TARGET_RADIUS,
   TICK_MS,
   UNIT_RADIUS,
+  CAST_SLOW_MAX_MS,
+  CAST_SLOW_MULT,
+  STATUS_TICK_MS,
+  BLEED_TICK_AD,
+  POISON_TICK_PER_STACK,
+  POISON_MAX_STACKS,
   levelDiffExpMult,
   mitigate,
   mobStatsAt,
   type Anim,
   type AutoAttackMsg,
-  type DerivedStats,
+  type FinalStats,
   type FormSwitchMsg,
+  type FormType,
   type GameEvent,
+  type GridResult,
   type InteractMsg,
   type InputMsg,
   type InvMoveMsg,
@@ -43,11 +55,15 @@ import {
   type PartyInviteMsg,
   type PartyKickMsg,
   type PartyRespondMsg,
-  type SetRotationMsg,
+  type SetDeckMsg,
+  type SetSequenceMsg,
   type ShopBuyMsg,
   type SkillDef,
   type Snapshot,
-  type StatAddMsg,
+  type StatId,
+  type StatusId,
+  type TalentLearnMsg,
+  type TimelineMsg,
   type ToastMsg,
 } from "@twilka/shared";
 import { authenticate, type AuthResult } from "../auth";
@@ -57,32 +73,30 @@ import { parties } from "../party";
 import {
   activeForm,
   addItem,
-  derivedOf,
-  equipItem,
   formItems,
   grantExp,
+  gridOf,
   heldModels,
-  moveToBackpack,
+  learnTalent,
+  moveItem,
+  removeItem,
+  resetTalents,
+  ritualForms,
+  setDeck,
+  setSequence,
+  skillPool,
+  statsOf,
   switchForm,
   unlockForm,
-  removeItem,
-  setRotation,
   viewOf,
   weightOf,
   type Character,
 } from "../character";
 
 interface Buff {
-  stat: "atk" | "def" | "atkSpeed";
-  pct: number;
+  stat: StatId;
+  value: number;
   until: number;
-}
-interface Dot {
-  sourceId: string;
-  perTick: number;
-  ticksLeft: number;
-  nextAt: number;
-  intervalMs: number;
 }
 
 interface PlayerEnt {
@@ -100,15 +114,29 @@ interface PlayerEnt {
   lastMoveAt: number;
   hp: number;
   mp: number;
-  derived: DerivedStats;
+  /** итоговые статы без временных баффов */
+  derived: FinalStats;
+  grid: GridResult;
+  /** скиллы Сиквенса, доступные сейчас (таланты + синергии) */
+  available: Set<string>;
   weight: number;
-  held: { w: string; o: string };
+  held: { w: string; o: string; auras: string[] };
   targetId: string | null;
-  nextAttackAt: number;
   cooldowns: Map<string, number>;
-  seqIndex: number;
-  deck: string[];
-  discard: string[];
+  /** очередь «Боевого Ритуала» */
+  tl: CombatTimeline;
+  tlActive: boolean;
+  readyAt: number;
+  lastDelay: number;
+  waiting: TimelineMsg["waiting"];
+  tlKey: string;
+  /** «Рывок времени»: следующий скилл без задержки */
+  resetNext: boolean;
+  castSlowUntil: number;
+  /** скорость для проверки движения: после замедления старая ещё 700 мс допустима (задержка сети) */
+  curSpeed: number;
+  prevSpeed: number;
+  prevSpeedUntil: number;
   buffs: Buff[];
   anim: Anim;
   animUntil: number;
@@ -116,6 +144,15 @@ interface PlayerEnt {
   dirty: boolean;
   lastPotionAt: number;
   lootToastAt: Map<string, number>;
+}
+
+interface StatusEnt {
+  until: number;
+  stacks: number;
+  pct: number;
+  perTick: number;
+  nextTick: number;
+  sourceId: string;
 }
 
 interface MobEnt {
@@ -142,7 +179,7 @@ interface MobEnt {
   threat: Map<string, number>;
   nextAttackAt: number;
   stunUntil: number;
-  dots: Dot[];
+  statuses: Map<StatusId, StatusEnt>;
   abilityReadyAt: Map<string, number>;
   castingUntil: number;
   dead: boolean;
@@ -155,6 +192,17 @@ interface MobEnt {
   anim: Anim;
   animUntil: number;
   summoned: boolean;
+}
+
+/** Ядовитая лужа «Прыжка в тень» */
+interface PuddleEnt {
+  x: number;
+  z: number;
+  r: number;
+  until: number;
+  nextTick: number;
+  stacks: number;
+  sourceId: string;
 }
 
 interface LootEnt {
@@ -180,14 +228,6 @@ interface TelegraphEnt {
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const randInt = (a: number, b: number) => Math.floor(rand(a, b + 1));
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 interface AuthData {
   auth: AuthResult;
@@ -205,6 +245,7 @@ export class ZoneRoom extends Room {
   mobs = new Map<string, MobEnt>();
   loot = new Map<string, LootEnt>();
   telegraphs = new Map<string, TelegraphEnt>();
+  puddles: PuddleEnt[] = [];
   events: GameEvent[] = [];
   private idSeq = 0;
   /** номер канала (только открытый мир) */
@@ -243,41 +284,66 @@ export class ZoneRoom extends Room {
       p.dirty = true;
     });
     this.onMessage(MSG.INTERACT, (c, m: InteractMsg) => this.onInteract(c, m));
-    this.onMessage(MSG.SET_ROTATION, (c, m: SetRotationMsg) => {
+    this.onMessage(MSG.SET_SEQUENCE, (c, m: SetSequenceMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
-      const res = setRotation(p.ch, m.mode, m.slots, m.waitOnCooldown);
+      const res = setSequence(p.ch, m.slots);
       if (!res.ok) return this.toast(c, res.reason, "warn");
-      this.resetRotationState(p);
+      this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Ротация сохранена", "good");
+      this.toast(c, "Ритуал сохранён", "good");
+    });
+    this.onMessage(MSG.SET_DECK, (c, m: SetDeckMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      const res = setDeck(p.ch, m.cards);
+      if (!res.ok) return this.toast(c, res.reason, "warn");
+      this.rebuildTimeline(p);
+      p.dirty = true;
+      this.toast(c, "Колода сохранена", "good");
     });
     this.onMessage(MSG.INV_MOVE, (c, m: InvMoveMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
-      const res = m.to === "EQUIPPED" ? equipItem(p.ch, m.itemId, m.slot) : moveToBackpack(p.ch, m.itemId, m.x, m.y);
+      const res = moveItem(p.ch, m.itemId, m.to, m.x, m.y, m.rot);
       if (!res.ok) this.toast(c, res.reason, "warn");
       this.refreshDerived(p);
       p.dirty = true;
     });
     this.onMessage(MSG.INV_USE, (c, m: InvUseMsg) => this.onUseItem(c, m));
     this.onMessage(MSG.SHOP_BUY, (c, m: ShopBuyMsg) => this.onShopBuy(c, m));
-    this.onMessage(MSG.STAT_ADD, (c, m: StatAddMsg) => {
+    this.onMessage(MSG.TALENT_LEARN, (c, m: TalentLearnMsg) => {
       const p = this.players.get(c.sessionId);
-      if (!p || !m || !STAT_KEYS.includes(m.stat)) return;
-      const fs = activeForm(p.ch);
-      if (fs.statPoints <= 0) return;
-      fs.statPoints--;
-      fs.allocated[m.stat] = (fs.allocated[m.stat] || 0) + 1;
+      if (!p || !m) return;
+      const res = learnTalent(p.ch, m.id);
+      if (!res.ok) return this.toast(c, res.reason, "warn");
       this.refreshDerived(p);
+      this.rebuildTimeline(p);
       p.dirty = true;
+    });
+    this.onMessage(MSG.TALENT_RESET, (c) => {
+      const p = this.players.get(c.sessionId);
+      if (!p) return;
+      resetTalents(p.ch);
+      this.refreshDerived(p);
+      this.rebuildTimeline(p);
+      p.dirty = true;
+      this.toast(c, "Таланты сброшены", "info");
+    });
+    this.onMessage(MSG.ALTAR_RITUAL, (c, m: FormSwitchMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      if (!this.nearAltar(p)) return this.toast(c, "Ритуал проводится у Алтаря Отражений", "warn");
+      if (!ritualForms(p.ch).includes(m.form)) return this.toast(c, "Нужен трофей для ритуала", "warn");
+      unlockForm(p.ch, m.form);
+      this.onFormChanged(p);
+      this.toast(c, `Ритуал свершён: вы — ${getForm(m.form).name}. Вернуть облик можно здесь же`, "good");
     });
 
     this.onMessage(MSG.FORM_SWITCH, (c, m: FormSwitchMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
-      const altar = this.zone.interactables.find((i) => i.type === "altar" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2);
-      if (!altar) return this.toast(c, "Сменить облик можно только у Алтаря Отражений", "warn");
+      if (!this.nearAltar(p)) return this.toast(c, "Сменить облик можно только у Алтаря Отражений", "warn");
       const res = switchForm(p.ch, m.form);
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.onFormChanged(p);
@@ -337,7 +403,7 @@ export class ZoneRoom extends Room {
   }
 
   onJoin(client: Client, options: JoinOptions, data: AuthData) {
-    const ch = store.getOrCreate(data.auth, options?.gender);
+    const ch = store.getOrCreate(data.auth, options?.gender, options?.cls);
     // Повторный вход тем же аккаунтом в эту комнату — убираем старую сущность
     for (const [id, other] of this.players) {
       if (other.ch.userId === ch.userId) {
@@ -350,11 +416,13 @@ export class ZoneRoom extends Room {
       pos = this.zone.spawnPoint(ch.pendingTransfer.spawnKey);
     }
     ch.pendingTransfer = null;
-    const derived = derivedOf(ch);
+    const grid = gridOf(ch);
+    const derived = statsOf(ch, grid);
     let start = { x: pos.x + rand(-1, 1), z: pos.z + rand(-1, 1) };
     if (!this.zone.isFree(start.x, start.z)) start = { x: pos.x, z: pos.z };
     let hp = ch.hp ?? derived.maxHp;
     if (hp <= 0) hp = derived.maxHp * RESPAWN_HP_PCT;
+    const fs = activeForm(ch);
     const p: PlayerEnt = {
       id: client.sessionId,
       client,
@@ -370,14 +438,23 @@ export class ZoneRoom extends Room {
       hp: Math.min(hp, derived.maxHp),
       mp: Math.min(ch.mp ?? derived.maxMp, derived.maxMp),
       derived,
+      grid,
+      available: new Set(skillPool(ch, grid).filter((e) => e.available).map((e) => e.id)),
       weight: weightOf(ch),
-      held: heldModels(ch),
+      held: heldModels(ch, grid),
       targetId: null,
-      nextAttackAt: 0,
       cooldowns: new Map(),
-      seqIndex: 0,
-      deck: [],
-      discard: [],
+      tl: new CombatTimeline(getForm(fs.type).rotation, getForm(fs.type).rotation === "DECK" ? fs.deck : fs.sequence),
+      tlActive: false,
+      readyAt: 0,
+      lastDelay: 1000,
+      waiting: null,
+      tlKey: "",
+      resetNext: false,
+      castSlowUntil: 0,
+      curSpeed: derived.moveSpeed,
+      prevSpeed: derived.moveSpeed,
+      prevSpeedUntil: 0,
       buffs: [],
       anim: "idle",
       animUntil: 0,
@@ -386,9 +463,9 @@ export class ZoneRoom extends Room {
       lastPotionAt: 0,
       lootToastAt: new Map(),
     };
-    this.resetRotationState(p);
     this.players.set(client.sessionId, p);
     client.send(MSG.INIT, { selfId: client.sessionId, zoneId: this.zone.id, character: viewOf(ch), channel: this.channel });
+    this.sendTimeline(p, true);
     parties.register({
       userId: ch.userId,
       name: ch.name,
@@ -450,7 +527,8 @@ export class ZoneRoom extends Room {
     const now = Date.now();
     if (Number.isFinite(mx) && Number.isFinite(mz)) {
       const elapsed = Math.min(1, (now - p.lastMoveAt) / 1000);
-      const maxDist = this.moveSpeed(p) * this.zone.speedMult(p.x, p.z) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
+      const allowed = now < p.prevSpeedUntil ? Math.max(p.curSpeed, p.prevSpeed) : p.curSpeed;
+      const maxDist = allowed * this.zone.speedMult(p.x, p.z) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
       const d = Math.hypot(mx - p.x, mz - p.z);
       if (d <= maxDist && this.zone.isFree(mx, mz)) {
         if (d > 0.01) p.rot = Math.atan2(mx - p.x, mz - p.z);
@@ -463,9 +541,19 @@ export class ZoneRoom extends Room {
     p.lastMoveAt = now;
   }
 
-  private moveSpeed(p: PlayerEnt) {
+  /** Текущая скорость бега: статы × баффы × бой × каст × перегруз */
+  private moveSpeed(p: PlayerEnt, now = Date.now()) {
     const overweight = p.weight > p.derived.maxWeight * OVERWEIGHT_THRESHOLD;
-    return p.derived.moveSpeed * (overweight ? OVERWEIGHT_SPEED_MULT : 1);
+    const inCombat = now - p.lastCombatAt < OUT_OF_COMBAT_MS;
+    const mult =
+      Math.max(0.3, 1 + this.buffSum(p, "moveSpeedPct", now) + (inCombat ? p.derived.combatMoveSpeedPct : 0)) *
+      (now < p.castSlowUntil ? CAST_SLOW_MULT : 1) *
+      (overweight ? OVERWEIGHT_SPEED_MULT : 1);
+    return p.derived.moveSpeed * mult;
+  }
+
+  private nearAltar(p: PlayerEnt) {
+    return this.zone.interactables.some((i) => i.type === "altar" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2);
   }
 
   private onInteract(c: Client, m: InteractMsg) {
@@ -520,15 +608,6 @@ export class ZoneRoom extends Room {
     if (!inst) return;
     const def = ITEMS[inst.itemId];
     if (!def?.use) return this.toast(c, "Этот предмет нельзя использовать", "warn");
-    if (def.use.transform) {
-      // Поглощение сущности: предмет исчезает, форма открывается и сразу принимается
-      inst.qty -= 1;
-      if (inst.qty <= 0) removeItem(p.ch, inst.id);
-      const { isNew } = unlockForm(p.ch, def.use.transform);
-      this.onFormChanged(p);
-      this.toast(c, isNew ? `Сосуд поглотил сущность: вы — ${viewOf(p.ch).form.name}! Вернуть облик можно у Алтаря Отражений` : `Облик: ${viewOf(p.ch).form.name}`, "good");
-      return;
-    }
     const now = Date.now();
     if (now - p.lastPotionAt < 1000) return;
     p.lastPotionAt = now;
@@ -570,28 +649,34 @@ export class ZoneRoom extends Room {
     p.mp = p.derived.maxMp;
     p.buffs = [];
     p.cooldowns.clear();
-    this.resetRotationState(p);
+    this.rebuildTimeline(p);
     p.dirty = true;
   }
 
-  private resetRotationState(p: PlayerEnt) {
+  /** Очередь заново из Сиквенса/колоды формы */
+  private rebuildTimeline(p: PlayerEnt) {
     const fs = activeForm(p.ch);
-    p.seqIndex = 0;
-    p.deck = fs.rotationMode === "DECK" ? shuffle(fs.rotation) : [];
-    p.discard = [];
+    const mode = getForm(fs.type).rotation;
+    p.tl = new CombatTimeline(mode, mode === "DECK" ? fs.deck : fs.sequence);
+    p.tlActive = false;
+    p.readyAt = 0;
+    p.waiting = null;
+    this.sendTimeline(p, true);
   }
 
   private refreshDerived(p: PlayerEnt) {
-    p.derived = derivedOf(p.ch);
+    p.grid = gridOf(p.ch);
+    p.derived = statsOf(p.ch, p.grid);
+    p.available = new Set(skillPool(p.ch, p.grid).filter((e) => e.available).map((e) => e.id));
     p.weight = weightOf(p.ch);
-    p.held = heldModels(p.ch);
+    p.held = heldModels(p.ch, p.grid);
     p.hp = Math.min(p.hp, p.derived.maxHp);
     p.mp = Math.min(p.mp, p.derived.maxMp);
   }
 
-  private buffPct(p: PlayerEnt, stat: Buff["stat"]) {
+  private buffSum(p: PlayerEnt, stat: StatId, now = Date.now()) {
     let s = 0;
-    for (const b of p.buffs) if (b.stat === stat) s += b.pct;
+    for (const b of p.buffs) if (b.stat === stat && b.until > now) s += b.value;
     return s;
   }
 
@@ -637,7 +722,7 @@ export class ZoneRoom extends Room {
       threat: new Map(),
       nextAttackAt: 0,
       stunUntil: 0,
-      dots: [],
+      statuses: new Map(),
       abilityReadyAt: new Map((def.abilities || []).map((ab) => [ab.id, now + ab.cooldownMs * 0.5])),
       castingUntil: 0,
       dead: false,
@@ -672,6 +757,7 @@ export class ZoneRoom extends Room {
       this.updateMob(m, dt, now);
     }
     this.updateTelegraphs(now);
+    this.updatePuddles(now);
     this.updateLoot(now);
 
     // ---- снапшот: собираем один раз, каждому клиенту — только то, что рядом (AOI)
@@ -694,6 +780,8 @@ export class ZoneRoom extends Room {
       fs: p.forceSeq,
       w: p.held.w,
       o: p.held.o,
+      au: p.held.auras.length ? p.held.auras : undefined,
+      sm: Math.round((p.curSpeed / p.derived.moveSpeed) * 100) / 100,
     }));
     const mobs = [...this.mobs.values()]
       .filter((m) => !m.asleep)
@@ -707,6 +795,7 @@ export class ZoneRoom extends Room {
         mhp: m.maxHp,
         lv: m.level,
         a: m.anim,
+        st: m.statuses.size || m.stunUntil > now ? [...m.statuses.keys(), ...(m.stunUntil > now ? (["STUN"] as StatusId[]) : [])] : undefined,
       }));
     const loot = [...this.loot.values()].map((l) => ({ id: l.id, i: l.itemId, q: l.qty, x: r2(l.x), z: r2(l.z) }));
     const teles = [...this.telegraphs.values()].map((t) => ({
@@ -778,7 +867,7 @@ export class ZoneRoom extends Room {
       m.state = "idle";
       m.targetId = null;
       m.threat.clear();
-      m.dots = [];
+      m.statuses.clear();
       m.path = null;
       m.castingUntil = 0;
       m.anim = "idle";
@@ -804,166 +893,337 @@ export class ZoneRoom extends Room {
   private updatePlayer(p: PlayerEnt, dt: number, now: number) {
     if (p.buffs.length) p.buffs = p.buffs.filter((b) => b.until > now);
     const inCombat = now - p.lastCombatAt < OUT_OF_COMBAT_MS;
-    p.hp = Math.min(p.derived.maxHp, p.hp + p.derived.hpRegen * dt * (inCombat ? 0.25 : 2));
-    p.mp = Math.min(p.derived.maxMp, p.mp + p.derived.mpRegen * dt);
+    const st = p.derived;
+    p.hp = Math.min(st.maxHp, p.hp + st.hpRegen * dt * (inCombat ? 0.25 : 2));
+    p.mp = Math.min(st.maxMp, p.mp + st.mpRegen * dt);
+    // проклятия: потеря HP в бою (не убивает)
+    if (inCombat && st.combatDrain > 0) p.hp = Math.max(1, p.hp - st.combatDrain * dt);
+
+    // скорость для проверки ввода: при замедлении старое значение ещё 700 мс допустимо
+    const speed = this.moveSpeed(p, now);
+    if (speed < p.curSpeed - 0.01) {
+      p.prevSpeed = p.curSpeed;
+      p.prevSpeedUntil = now + 700;
+    }
+    p.curSpeed = speed;
 
     // Движение считает клиент (см. onInput), здесь только анимация
     const moving = p.dx !== 0 || p.dz !== 0;
     if (moving) {
-      p.rot = Math.atan2(p.dx, p.dz);
-      p.anim = "run";
+      if (p.animUntil < now) p.anim = "run";
     } else if (p.animUntil < now) {
       p.anim = "idle";
     }
 
     if (this.zone.safeAt(p.x, p.z)) {
       p.targetId = null;
+      this.setTimelineActive(p, false, now);
       return;
     }
 
-    // Цель: в радиусе оружия — атакуем (если включён автобой), иначе только подсвечиваем ближайшего.
-    // Герой сам к монстрам не бежит.
-    const reachOf = (m: MobEnt) => p.derived.range + 0.45 * m.def.scale;
-    let inReach: MobEnt | null = null;
-    let inReachD = Infinity;
-    const cur = p.targetId ? this.mobs.get(p.targetId) : undefined;
-    for (const m of this.mobs.values()) {
-      if (m.dead) continue;
-      const d = Math.sqrt(dist2(p.x, p.z, m.x, m.z));
-      if (d <= reachOf(m) && (d < inReachD || m === cur)) {
-        inReach = m;
-        inReachD = m === cur ? -1 : d;
-      }
-    }
-    const target = inReach ?? this.nearestMob(p.x, p.z, TARGET_RADIUS);
+    // Цель: прежняя, пока жива и рядом; иначе ближайший враг в радиусе подсветки. Герой сам к ней не бежит.
+    let target = p.targetId ? this.mobs.get(p.targetId) : undefined;
+    if (!target || target.dead || dist2(p.x, p.z, target.x, target.z) > (TARGET_RADIUS + 1.5) ** 2) target = this.nearestMob(p.x, p.z, TARGET_RADIUS) ?? undefined;
     p.targetId = target ? target.id : null;
-    if (!inReach || moving || !p.ch.autoAttack) return;
 
-    const d = Math.sqrt(dist2(p.x, p.z, inReach.x, inReach.z));
-    p.rot = Math.atan2(inReach.x - p.x, inReach.z - p.z);
-    if (now >= p.nextAttackAt) {
-      this.playerAct(p, inReach, now, d);
-      const interval = p.derived.attackIntervalMs / (1 + this.buffPct(p, "atkSpeed"));
-      p.nextAttackAt = now + interval;
+    // Ритуал крутится, только когда включён бой и есть цель
+    const active = p.ch.autoAttack && !!target && p.hp > 0;
+    this.setTimelineActive(p, active, now);
+    if (!active || !target) return;
+    if (now < p.readyAt) return;
+
+    // до 8 пропусков подряд (сломанные синергии, skipIfUnavailable), потом ждём следующий тик
+    for (let guard = 0; guard < 8; guard++) {
+      const id = p.tl.current();
+      if (!id) return;
+      const sk = SKILLS[id];
+      const disabled = !sk || (p.tl.mode === "SEQUENCE" && !p.available.has(id));
+      if (disabled) {
+        this.advanceTimeline(p, now);
+        continue;
+      }
+      const wait = this.castBlocker(p, sk, target, now);
+      if (wait) {
+        if (sk.skipIfUnavailable) {
+          this.advanceTimeline(p, now);
+          continue;
+        }
+        if (p.waiting !== wait) {
+          p.waiting = wait;
+          this.sendTimeline(p);
+        }
+        return;
+      }
+      p.waiting = null;
+      this.castSkill(p, sk, target, now);
+      // задержка после скилла: Haste, негативные карты, «Ритм боя», «Рывок времени»
+      let delay = sk.delayMs * (sk.negative ? Math.max(0.1, 1 + p.derived.negDelayPct) : 1);
+      delay = effectiveDelay(delay, p.derived.haste + this.buffSum(p, "haste", now));
+      p.tl.casts++;
+      if (p.derived.rhythm > 0 && p.tl.casts % 3 === 0) delay = Math.max(HASTE_MIN_DELAY_MS, delay * (1 - p.derived.rhythm));
+      if (p.resetNext && sk.id !== "time_rush") {
+        p.resetNext = false;
+        delay = HASTE_MIN_DELAY_MS;
+      }
+      p.readyAt = now + delay;
+      p.lastDelay = delay;
+      if (!getForm(p.ch.activeForm).canCastWhileMoving) p.castSlowUntil = now + Math.min(CAST_SLOW_MAX_MS, delay);
+      this.advanceTimeline(p, now);
+      this.sendTimeline(p, true);
+      return;
+    }
+  }
+
+  /** Что мешает применить скилл прямо сейчас (null — можно) */
+  private castBlocker(p: PlayerEnt, sk: SkillDef, target: MobEnt, now: number): TimelineMsg["waiting"] {
+    if ((p.cooldowns.get(sk.id) || 0) > now) return "cooldown";
+    if (p.mp < this.manaCost(p, sk)) return "mana";
+    if (sk.target === "enemy" && sk.range != null) {
+      const d = Math.sqrt(dist2(p.x, p.z, target.x, target.z));
+      if (d > sk.range + 0.45 * target.def.scale) return "range";
+    }
+    return null;
+  }
+
+  private manaCost(p: PlayerEnt, sk: SkillDef) {
+    return Math.round(sk.manaCost * (1 + p.derived.manaCostPct));
+  }
+
+  private setTimelineActive(p: PlayerEnt, active: boolean, now: number) {
+    if (active === p.tlActive) return;
+    if (active) {
+      // новый бой (после паузы) — Сиквенс с начала, колода перетасована
+      if (now - p.lastCombatAt > OUT_OF_COMBAT_MS) {
+        p.tl.reset();
+        p.readyAt = now + 250;
+      }
       p.lastCombatAt = now;
     }
+    p.tlActive = active;
+    p.waiting = null;
+    this.sendTimeline(p, true);
   }
 
-  /** Выбор действия: сиквенс или колода */
-  private pickAction(p: PlayerEnt, now: number, dist: number, target: MobEnt): string {
-    const fs = activeForm(p.ch);
-    const ready = (sk: SkillDef | undefined) => {
-      if (!sk) return false;
-      if ((p.cooldowns.get(sk.id) || 0) > now) return false;
-      if (p.mp < sk.manaCost) return false;
-      if (sk.target === "enemy") {
-        const range = typeof sk.range === "number" ? sk.range : p.derived.range;
-        if (dist > range + 0.45 * target.def.scale) return false;
-      }
-      return true;
+  private advanceTimeline(p: PlayerEnt, now: number) {
+    const res = p.tl.advance();
+    if (res.shuffled) {
+      this.events.push({ type: "shuffle", t: p.id });
+      if (p.derived.shuffleHealPct > 0) this.healPlayer(p, p.derived.maxHp * p.derived.shuffleHealPct);
+      if (p.derived.shuffleHaste > 0) p.buffs.push({ stat: "haste", value: p.derived.shuffleHaste, until: now + 3000 });
+    }
+    if (res.cycleEnded && p.derived.cycleHealPct > 0) this.healPlayer(p, p.derived.maxHp * p.derived.cycleHealPct);
+  }
+
+  private healPlayer(p: PlayerEnt, v: number) {
+    const amount = Math.round(Math.min(v, p.derived.maxHp - p.hp));
+    if (amount <= 0) return;
+    p.hp += amount;
+    this.events.push({ type: "heal", t: p.id, v: amount });
+  }
+
+  /** Отправить очередь в HUD, если она изменилась (force — всегда) */
+  private sendTimeline(p: PlayerEnt, force = false) {
+    const now = Date.now();
+    const queue = p.tl.upcoming(4).map((id) => ({
+      id,
+      disabled: !SKILLS[id] || (p.tl.mode === "SEQUENCE" && !p.available.has(id)) || undefined,
+    }));
+    const msg: TimelineMsg = {
+      mode: p.tl.mode,
+      active: p.tlActive,
+      queue,
+      readyIn: Math.max(0, p.readyAt - now),
+      delay: p.lastDelay,
+      waiting: p.waiting,
+      ...(p.tl.mode === "DECK" ? { draw: p.tl.drawPile.length, discard: p.tl.discard.length, deckSize: activeForm(p.ch).deck.length, shuffles: p.tl.shuffles } : {}),
     };
-    if (fs.rotationMode === "DECK") {
-      if (!p.deck.length) {
-        p.deck = shuffle(p.discard.length ? p.discard : fs.rotation);
-        p.discard = [];
-      }
-      const card = p.deck.pop();
-      if (!card) return "basic";
-      p.discard.push(card);
-      const sk = SKILLS[card];
-      return sk && p.mp >= sk.manaCost ? card : "basic";
-    }
-    const slots = fs.rotation;
-    if (!slots.length) return "basic";
-    for (let i = 0; i < slots.length; i++) {
-      const idx = (p.seqIndex + i) % slots.length;
-      if (ready(SKILLS[slots[idx]])) {
-        p.seqIndex = (idx + 1) % slots.length;
-        return slots[idx];
-      }
-      if (i === 0 && fs.waitOnCooldown) return "basic";
-    }
-    return "basic";
+    const key = JSON.stringify({ ...msg, readyIn: 0 });
+    if (!force && key === p.tlKey) return;
+    p.tlKey = key;
+    p.client.send(MSG.TIMELINE, msg);
   }
 
-  private playerAct(p: PlayerEnt, target: MobEnt, now: number, dist: number) {
-    const action = this.pickAction(p, now, dist, target);
-    const atkMult = 1 + this.buffPct(p, "atk");
-    const baseFor = (school: "phys" | "magic" | undefined) =>
-      (school === "magic" ? p.derived.spell + p.derived.atk * 0.3 : p.derived.atk) * atkMult;
+  // ---------------- Применение скиллов ----------------
 
-    p.anim = "attack";
+  private castSkill(p: PlayerEnt, sk: SkillDef, target: MobEnt, now: number) {
+    p.mp -= this.manaCost(p, sk);
+    if (sk.cooldownMs) p.cooldowns.set(sk.id, now + sk.cooldownMs);
+    p.lastCombatAt = now;
+    const moving = p.dx !== 0 || p.dz !== 0;
+    if (sk.target === "enemy" && !moving) p.rot = Math.atan2(target.x - p.x, target.z - p.z);
+    p.anim = sk.target === "self" ? "cast" : "attack";
     p.animUntil = now + 450;
+    this.events.push({ type: "cast", s: p.id, k: sk.id, t: sk.target === "enemy" ? target.id : undefined });
 
-    if (action === "basic") {
-      this.damageMob(p, target, baseFor(p.derived.school), "basic", true, now);
-      return;
-    }
-    const sk = SKILLS[action];
-    p.mp -= sk.manaCost;
-    if (sk.cooldownMs > 0) p.cooldowns.set(sk.id, now + sk.cooldownMs);
-    if (sk.target === "self") p.anim = "cast";
-    this.events.push({ type: "cast", s: p.id, k: sk.id });
-
-    const cx = sk.target === "self" ? p.x : target.x;
-    const cz = sk.target === "self" ? p.z : target.z;
-    let victims: MobEnt[] = [];
-    if (sk.radius) {
-      for (const m of this.mobs.values()) if (!m.dead && dist2(cx, cz, m.x, m.z) <= sk.radius * sk.radius) victims.push(m);
-    } else if (sk.target === "enemy") {
-      victims = [target];
-    }
+    const ad = p.derived.ad, ap = p.derived.ap;
+    const mobsAround = (cx: number, cz: number, r: number) => [...this.mobs.values()].filter((m) => !m.dead && dist2(cx, cz, m.x, m.z) <= (r + 0.45 * m.def.scale) ** 2);
 
     for (const ef of sk.effects) {
       switch (ef.type) {
-        case "damage":
-          for (const v of victims) this.damageMob(p, v, baseFor(ef.school) * ef.power, sk.id, true, now);
-          break;
-        case "dot":
-          for (const v of victims) {
-            if (v.dead) continue;
-            v.dots.push({ sourceId: p.id, perTick: baseFor(ef.school) * ef.power, ticksLeft: ef.ticks, nextAt: now + ef.intervalMs, intervalMs: ef.intervalMs });
+        case "damage": {
+          let kAd = ef.ad || 0, kAp = ef.ap || 0;
+          let victims = ef.radius ? mobsAround(sk.target === "self" ? p.x : target.x, sk.target === "self" ? p.z : target.z, ef.radius) : [target];
+          if (ef.ifStatus && target.statuses.has(ef.ifStatus.status)) {
+            kAd = ef.ifStatus.ad ?? kAd;
+            kAp = ef.ifStatus.ap ?? kAp;
+            if (ef.ifStatus.consume) target.statuses.delete(ef.ifStatus.status);
+            if (ef.ifStatus.radius) victims = mobsAround(target.x, target.z, ef.ifStatus.radius);
           }
-          break;
-        case "stun":
-          for (const v of victims) if (!v.def.boss) v.stunUntil = now + ef.durationMs;
-          break;
-        case "buff":
-          p.buffs = p.buffs.filter((b) => b.stat !== ef.stat);
-          p.buffs.push({ stat: ef.stat, pct: ef.pct, until: now + ef.durationMs });
-          break;
-        case "heal": {
-          const v = Math.round(p.derived.maxHp * ef.pctMaxHp);
-          p.hp = Math.min(p.derived.maxHp, p.hp + v);
-          this.events.push({ type: "heal", t: p.id, v });
+          const raw = ad * kAd + ap * kAp;
+          for (let h = 0; h < (ef.hits || 1); h++) for (const v of victims) this.playerHit(p, v, raw, sk.id, now);
           break;
         }
+        case "status": {
+          const victims = ef.radius ? mobsAround(ef.around === "self" ? p.x : target.x, ef.around === "self" ? p.z : target.z, ef.radius) : [target];
+          for (const v of victims) this.applyStatus(v, ef.status, { durationMs: ef.durationMs, stacks: ef.stacks, maxStacks: ef.maxStacks, pct: ef.pct }, p, now);
+          break;
+        }
+        case "detonate": {
+          const s = target.statuses.get(ef.status);
+          if (!s) break;
+          const dist = Math.sqrt(dist2(p.x, p.z, target.x, target.z));
+          const raw = s.stacks * (ad * (ef.perStackAd || 0) + ap * (ef.perStackAp || 0)) * (1 + (ef.perMeterPct || 0) * dist);
+          target.statuses.delete(ef.status);
+          this.playerHit(p, target, raw, sk.id, now);
+          break;
+        }
+        case "selfHpPct":
+          this.hurtSelf(p, Math.abs(p.hp * ef.pct), ef.pct < 0);
+          break;
+        case "selfHp":
+          if (ef.value < 0) this.hurtSelf(p, -ef.value, true);
+          else this.healPlayer(p, ef.value);
+          break;
+        case "selfBuff":
+          p.buffs.push({ stat: ef.stat, value: ef.value, until: now + ef.durationMs });
+          break;
+        case "cleanseSelf":
+          p.buffs = p.buffs.filter((b) => !(b.stat === "moveSpeedPct" && b.value < 0));
+          p.castSlowUntil = 0;
+          break;
+        case "burnNextNegative": {
+          const burned = p.tl.burnNext((id) => !!SKILLS[id]?.negative);
+          if (burned) this.events.push({ type: "card", t: p.id, k: burned });
+          break;
+        }
+        case "dash": {
+          let dx = p.dx, dz = p.dz;
+          if (!dx && !dz) {
+            dx = Math.sin(p.rot);
+            dz = Math.cos(p.rot);
+          }
+          const len = Math.hypot(dx, dz) || 1;
+          const np = this.zone.move(p.x, p.z, dx / len, dz / len, ef.distance);
+          p.x = np.x;
+          p.z = np.z;
+          p.forceSeq++;
+          break;
+        }
+        case "puddle":
+          this.puddles.push({ x: p.x, z: p.z, r: ef.radius, until: now + ef.durationMs, nextTick: now, stacks: ef.stacks, sourceId: p.id });
+          break;
+        case "resetNextDelay":
+          p.resetNext = true;
+          break;
       }
     }
   }
 
-  private damageMob(p: PlayerEnt | null, m: MobEnt, raw: number, key: string, canCrit: boolean, now: number, sourceId?: string) {
+  /** Удар героя по мобу: крит, бонус по замедленным/отравленным, вампиризм, шанс яда */
+  private playerHit(p: PlayerEnt, m: MobEnt, raw: number, key: string, now: number) {
+    if (m.dead || raw <= 0) return;
+    const st = p.derived;
+    const weakened = m.statuses.has("SLOW") || m.statuses.has("POISON");
+    const crit = Math.random() < st.crit;
+    const amount = raw * (weakened ? 1 + st.dmgVsSlowedPct : 1) * (crit ? st.critDmg : 1);
+    const dealt = this.damageMob(p.id, m, amount, key, crit, now);
+    if (dealt > 0 && st.lifesteal > 0) this.healPlayer(p, dealt * st.lifesteal);
+    if (!m.dead && st.poisonChance > 0 && Math.random() < st.poisonChance) this.applyStatus(m, "POISON", { durationMs: 6000, stacks: 1 }, p, now);
+  }
+
+  private applyStatus(m: MobEnt, status: StatusId, o: { durationMs: number; stacks?: number; maxStacks?: number; pct?: number }, p: PlayerEnt, now: number) {
     if (m.dead) return;
-    const crit = canCrit && !!p && Math.random() < p.derived.crit;
-    const dmg = Math.max(1, Math.round(mitigate(raw * rand(0.9, 1.1) * (crit ? 1.5 : 1), m.defense)));
+    if (status === "STUN") {
+      if (!m.def.boss) m.stunUntil = Math.max(m.stunUntil, now + o.durationMs);
+      return;
+    }
+    const cur = m.statuses.get(status);
+    const s: StatusEnt = cur ?? { until: 0, stacks: 0, pct: 0, perTick: 0, nextTick: now + STATUS_TICK_MS, sourceId: p.id };
+    s.until = Math.max(s.until, now + o.durationMs);
+    s.sourceId = p.id;
+    if (status === "SLOW") s.pct = Math.max(s.pct, o.pct ?? 0.25);
+    if (status === "BLEED") s.perTick = Math.max(s.perTick, p.derived.ad * BLEED_TICK_AD);
+    if (status === "POISON") {
+      s.stacks = Math.min(o.maxStacks ?? POISON_MAX_STACKS, s.stacks + (o.stacks ?? 1));
+      s.perTick = (p.derived.ad + p.derived.ap) * POISON_TICK_PER_STACK;
+    }
+    m.statuses.set(status, s);
+    // статус — тоже атака: моб агрится
+    m.threat.set(p.id, (m.threat.get(p.id) || 0) + 1);
+    if (m.state === "idle") {
+      m.state = "chase";
+      m.targetId = p.id;
+    }
+  }
+
+  /** Урон по себе от негативных карт: фиолетовые цифры, не убивает */
+  private hurtSelf(p: PlayerEnt, v: number, isDamage: boolean) {
+    if (!isDamage) return this.healPlayer(p, v);
+    const amount = Math.round(Math.min(v, p.hp - 1));
+    if (amount <= 0) return;
+    p.hp -= amount;
+    this.events.push({ type: "self_hurt", t: p.id, v: amount });
+  }
+
+  /** Урон мобу (после крита): броня, угроза, событие; возвращает нанесённый урон */
+  private damageMob(srcId: string, m: MobEnt, raw: number, key: string, crit: boolean, now: number): number {
+    if (m.dead) return 0;
+    const dmg = Math.max(1, Math.round(mitigate(raw * rand(0.92, 1.08), m.defense)));
     m.hp -= dmg;
-    const src = p?.id ?? sourceId ?? "";
-    if (src) {
-      m.threat.set(src, (m.threat.get(src) || 0) + dmg);
+    if (srcId) {
+      m.threat.set(srcId, (m.threat.get(srcId) || 0) + dmg);
       if (m.state === "idle") {
         m.state = "chase";
-        m.targetId = src;
+        m.targetId = srcId;
       }
     }
-    this.events.push({ type: "hit", s: src, t: m.id, k: key, d: dmg, c: crit });
+    this.events.push({ type: "hit", s: srcId, t: m.id, k: key, d: dmg, c: crit });
     if (m.hp <= 0) this.killMob(m, now);
+    return dmg;
+  }
+
+  /** Статусы мобов (кровотечение, яд) и ядовитые лужи */
+  private updateStatuses(m: MobEnt, now: number) {
+    for (const [id, s] of m.statuses) {
+      if ((id === "BLEED" || id === "POISON") && now >= s.nextTick) {
+        s.nextTick += STATUS_TICK_MS;
+        const dmg = s.perTick * (id === "POISON" ? s.stacks : 1);
+        this.damageMob(s.sourceId, m, dmg, id === "POISON" ? "poison" : "bleed", false, now);
+        if (m.dead) return;
+      }
+      if (now >= s.until) m.statuses.delete(id);
+    }
+  }
+
+  private updatePuddles(now: number) {
+    if (!this.puddles.length) return;
+    this.puddles = this.puddles.filter((pd) => pd.until > now);
+    for (const pd of this.puddles) {
+      if (now < pd.nextTick) continue;
+      pd.nextTick = now + STATUS_TICK_MS;
+      const src = this.players.get(pd.sourceId);
+      if (!src) continue;
+      for (const m of this.mobs.values()) {
+        if (!m.dead && dist2(pd.x, pd.z, m.x, m.z) <= pd.r * pd.r) this.applyStatus(m, "POISON", { durationMs: 4000, stacks: pd.stacks }, src, now);
+      }
+    }
   }
 
   private killMob(m: MobEnt, now: number) {
     m.dead = true;
     m.hp = 0;
     m.anim = "dead";
-    m.dots = [];
+    m.statuses.clear();
     m.castingUntil = 0;
     for (const [id, t] of this.telegraphs) if (t.sourceId === m.id) this.telegraphs.delete(id);
     this.events.push({ type: "death", t: m.id });
@@ -1023,7 +1283,7 @@ export class ZoneRoom extends Room {
     };
     if (Math.random() < (table.goldChance ?? 1)) drop("gold", randInt(table.gold[0], table.gold[1]));
     for (const e of table.drops) {
-      if (!ITEMS[e.item] || Math.random() >= e.chance) continue;
+      if ((!ITEMS[e.item] && !cardOf(e.item)) || Math.random() >= e.chance) continue;
       drop(e.item, e.qty ? randInt(e.qty[0], e.qty[1]) : 1);
     }
   }
@@ -1034,16 +1294,9 @@ export class ZoneRoom extends Room {
       else if (m.removeAt && now >= m.removeAt) this.mobs.delete(m.id);
       return;
     }
-    if (m.dots.length) {
-      for (const d of m.dots) {
-        if (now >= d.nextAt && d.ticksLeft > 0) {
-          d.ticksLeft--;
-          d.nextAt += d.intervalMs;
-          this.damageMob(null, m, d.perTick, "dot", false, now, d.sourceId);
-          if (m.dead) return;
-        }
-      }
-      m.dots = m.dots.filter((d) => d.ticksLeft > 0);
+    if (m.statuses.size) {
+      this.updateStatuses(m, now);
+      if (m.dead) return;
     }
     if (m.animUntil < now) m.anim = "idle";
     if (m.stunUntil > now || m.castingUntil > now) return;
@@ -1129,7 +1382,8 @@ export class ZoneRoom extends Room {
     const d = Math.sqrt(dist2(m.x, m.z, target.x, target.z));
     const reach = m.def.attackRange + UNIT_RADIUS;
     if (d > reach) {
-      this.stepMob(m, target.x, target.z, d, Math.min(m.def.moveSpeed * dt, d - reach + 0.05));
+      const slow = m.statuses.get("SLOW")?.pct ?? 0;
+      this.stepMob(m, target.x, target.z, d, Math.min(m.def.moveSpeed * (1 - slow) * dt, d - reach + 0.05));
       return;
     }
     m.rot = Math.atan2(target.x - m.x, target.z - m.z);
@@ -1172,8 +1426,7 @@ export class ZoneRoom extends Room {
 
   private damagePlayer(p: PlayerEnt, raw: number, sourceId: string, key: string, now: number) {
     if (p.hp <= 0) return;
-    const def = p.derived.def * (1 + this.buffPct(p, "def"));
-    const dmg = Math.max(1, Math.round(mitigate(raw, def)));
+    const dmg = Math.max(1, Math.round(mitigate(raw, p.derived.armor)));
     p.hp -= dmg;
     p.lastCombatAt = now;
     this.events.push({ type: "hit", s: sourceId, t: p.id, k: key, d: dmg, c: false });
@@ -1194,6 +1447,9 @@ export class ZoneRoom extends Room {
     p.mp = Math.round(p.derived.maxMp * RESPAWN_HP_PCT);
     p.targetId = null;
     p.buffs = [];
+    p.castSlowUntil = 0;
+    this.setTimelineActive(p, false, Date.now());
+    p.lastCombatAt = 0;
     this.forgetPlayer(p.id);
     p.dirty = true;
   }
@@ -1218,8 +1474,12 @@ export class ZoneRoom extends Room {
       }
       for (const p of this.players.values()) {
         if (p.hp <= 0 || dist2(p.x, p.z, l.x, l.z) > PICKUP_RADIUS ** 2) continue;
+        const card = cardOf(l.itemId);
         if (l.itemId === "gold") {
           p.ch.gold += l.qty;
+        } else if (card) {
+          p.ch.cards[card] = (p.ch.cards[card] || 0) + l.qty;
+          this.toast(p.client, `Новая карта в коллекции: ${SKILLS[card]?.name ?? card}`, "good");
         } else {
           const res = addItem(p.ch, l.itemId, l.qty);
           if (!res.ok) {

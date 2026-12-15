@@ -4,6 +4,7 @@ import { net } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
 import { PartyFrames, PartyInvitePrompt } from "./Party";
+import { SequenceRibbon } from "./Ribbon";
 
 export function Hud() {
   const hud = useUi((s) => s.hud);
@@ -20,8 +21,8 @@ export function Hud() {
   const zone = getZone(zoneId);
   const potion = ch.items.find((i) => i.storage === "BACKPACK" && i.itemId === "health_potion");
   const potionCount = ch.items.filter((i) => i.itemId === "health_potion").reduce((a, i) => a + i.qty, 0);
-  const overweight = ch.weight > ch.form.derived.maxWeight * OVERWEIGHT_THRESHOLD;
-  const open = (p: "inventory" | "rotation" | "party") => {
+  const overweight = ch.weight > ch.form.stats.maxWeight * OVERWEIGHT_THRESHOLD;
+  const open = (p: "inventory" | "ritual" | "party") => {
     platform.haptic("light");
     useUi.setState({ panel: p });
   };
@@ -31,7 +32,7 @@ export function Hud() {
       {/* ---------- верх ---------- */}
       <div className="hud-top">
         <div className="hud-portrait">
-          <span className="hud-portrait-face">{ch.form.type === "SKELETON_FORM" ? "💀" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
+          <span className="hud-portrait-face">{ch.form.type === "FORSAKEN" ? "💀" : ch.form.type === "ADEPT" ? "🧙" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
           <WcLevel level={ch.form.level} className="hud-portrait-lv" />
         </div>
         <div className="hud-bars">
@@ -57,6 +58,7 @@ export function Hud() {
       </div>
 
       <PartyFrames />
+      <SequenceRibbon />
       <PartyInvitePrompt />
 
       {target && (
@@ -92,10 +94,10 @@ export function Hud() {
       )}
 
       <div className="hud-bottom-left">
-        <WcButton icon round iconSize={54} variant="stone" badge={ch.form.statPoints > 0 ? ch.form.statPoints : undefined} onClick={() => open("inventory")} aria-label="Инвентарь">
+        <WcButton icon round iconSize={54} variant="stone" onClick={() => open("inventory")} aria-label="Инвентарь">
           <WcIcon name="backpack" size={26} />
         </WcButton>
-        <WcButton icon round iconSize={54} variant="stone" onClick={() => open("rotation")} aria-label="Умения">
+        <WcButton icon round iconSize={54} variant="stone" badge={ch.form.talentPoints > 0 ? ch.form.talentPoints : undefined} onClick={() => open("ritual")} aria-label="Боевой Ритуал">
           <WcIcon name="scroll" size={26} />
         </WcButton>
         <WcButton icon round iconSize={54} variant="stone" badge={partySize > 1 ? partySize : undefined} onClick={() => open("party")} aria-label="Группа">
@@ -132,7 +134,7 @@ export function Hud() {
           >
             <WcIcon name="sword" size={32} />
           </WcButton>
-          <span className="wc-label">{ch.autoAttack ? "Автобой" : "Выкл"}</span>
+          <span className="wc-label">{ch.autoAttack ? "Бой" : "Пауза"}</span>
         </div>
       </div>
     </div>

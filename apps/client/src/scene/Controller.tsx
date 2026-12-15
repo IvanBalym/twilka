@@ -4,8 +4,6 @@ import {
   CAMERA_DISTANCE,
   CAMERA_LOOK_AHEAD,
   CAMERA_PITCH_DEG,
-  OVERWEIGHT_SPEED_MULT,
-  OVERWEIGHT_THRESHOLD,
   dist2,
 } from "@twilka/shared";
 import { groundY } from "./ground";
@@ -41,8 +39,8 @@ export function Controller({ view }: { view: ZoneView }) {
       const { dx, dz } = world.input;
       const moving = Math.hypot(dx, dz) > 0.15;
       if (moving) {
-        const d = ch.form.derived;
-        const speed = d.moveSpeed * (ch.weight > d.maxWeight * OVERWEIGHT_THRESHOLD ? OVERWEIGHT_SPEED_MULT : 1);
+        // множитель от сервера включает замедления, каст, бой и перегруз
+        const speed = ch.form.stats.moveSpeed * world.self.sm;
         const len = Math.max(1, Math.hypot(dx, dz));
         const np = view.move(world.self.x, world.self.z, dx / len, dz / len, speed * view.speedMult(world.self.x, world.self.z) * dt);
         world.self.x = np.x;
@@ -78,7 +76,7 @@ export function Controller({ view }: { view: ZoneView }) {
     const camWant = view.camera(fx, fz);
     const tPitch = camWant.pitch;
     // формы-«кайтеры» (Колода: Сатир, Скелет) видят больше пространства вокруг
-    const tDist = camWant.distance * (ch?.form.rotationMode === "DECK" ? KITE_CAMERA_MULT : 1);
+    const tDist = camWant.distance * (ch?.form.mode === "DECK" ? KITE_CAMERA_MULT : 1);
     const fy = groundY(fx, fz);
     const ck = 1 - Math.exp(-3 * dt);
     if (!me) cam.init = false;

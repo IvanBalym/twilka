@@ -1,39 +1,49 @@
 import { randomUUID } from "crypto";
 import {
-  allowedSlots,
+  activeGridSize,
+  BACKPACK_GRID,
   canPlace,
-  computeDerived,
+  computeGrid,
+  computeStats,
+  deckLimit,
+  DECK_MIN,
   expToNext,
   findFreeSpot,
+  FORMS,
+  formStatsAt,
   getForm,
+  isGear,
   ITEMS,
+  SEQUENCE_SLOTS,
   SKILLS,
+  STARTER_CLASSES,
+  talentPoints,
   totalWeight,
   type CharacterView,
-  type DerivedStats,
-  type EquipSlot,
+  type FinalStats,
   type FormType,
   type Gender,
-  type ItemDef,
+  type GridResult,
+  type GridSpec,
   type ItemInstance,
-  type RotationMode,
-  type Stats3,
+  type SkillPoolEntry,
+  type StatBlock,
 } from "@twilka/shared";
 
 /**
  * Состояние персонажа. В MVP хранится в памяти процесса (store.ts);
  * схема для PostgreSQL лежит в prisma/schema.prisma и повторяет эти поля.
+ *
+ * Сосуд: имя, золото, рюкзак, сундук и коллекция карт — общие для аккаунта;
+ * у каждой формы свои уровень, таланты, активное поле и Ритуал (Сиквенс или колода).
  */
 export interface FormState {
   type: FormType;
   level: number;
   exp: number;
-  statPoints: number;
-  allocated: Stats3;
-  rotationMode: RotationMode;
-  rotation: string[];
-  waitOnCooldown: boolean;
-  equippedPassives: string[];
+  talents: string[];
+  sequence: string[];
+  deck: string[];
 }
 
 export interface Character {
@@ -44,7 +54,8 @@ export interface Character {
   activeForm: FormType;
   forms: Partial<Record<FormType, FormState>>;
   items: ItemInstance[];
-  unlockedPassives: string[];
+  /** коллекция карт: id → копий */
+  cards: Record<string, number>;
   hp: number | null;
   mp: number | null;
   autoAttack: boolean;
@@ -53,54 +64,60 @@ export interface Character {
   checkpoint: { zoneId: string; x: number; z: number } | null;
 }
 
+export type InvResult = { ok: true } | { ok: false; reason: string };
+
 export function newFormState(type: FormType): FormState {
   const def = getForm(type);
   return {
     type,
     level: 1,
     exp: 0,
-    statPoints: 0,
-    allocated: { str: 0, agi: 0, int: 0 },
-    rotationMode: def.rotation,
-    rotation: [...def.defaultRotation],
-    waitOnCooldown: false,
-    equippedPassives: [],
+    talents: [],
+    sequence: def.rotation === "SEQUENCE" ? [...def.starterSkills] : [],
+    deck: def.rotation === "DECK" ? [...def.starterSkills] : [],
   };
 }
 
-export function createCharacter(userId: string, name: string, gender: Gender): Character {
+/** Стартовое оружие класса кладётся сразу на активное поле */
+const STARTER_GEAR: Partial<Record<FormType, string>> = {
+  GUARDIAN: "item_rusty_cleaver",
+  ADEPT: "item_oak_staff",
+  FORSAKEN: "item_bone_dagger",
+};
+
+export function createCharacter(userId: string, name: string, gender: Gender, cls?: FormType): Character {
+  const start = cls && STARTER_CLASSES.includes(cls) ? cls : "GUARDIAN";
   const ch: Character = {
     userId,
     name,
     gender,
     gold: 20,
-    activeForm: "HUMAN_BASE",
-    forms: { HUMAN_BASE: newFormState("HUMAN_BASE") },
+    activeForm: start,
+    forms: {},
     items: [],
-    unlockedPassives: [],
+    cards: {},
     hp: null,
     mp: null,
     autoAttack: true,
     pendingTransfer: null,
     checkpoint: null,
   };
-  ch.items.push({ id: randomUUID(), itemId: "rusty_sword", formId: "HUMAN_BASE", storage: "EQUIPPED", slot: "WEAPON", x: null, y: null, qty: 1 });
+  unlockForm(ch, start);
   addItem(ch, "health_potion", 3, true);
   return ch;
 }
 
-/** Открыть форму (если ещё нет) и сразу принять её. Стартовые предметы формы надеваются. */
+/** Открыть форму (если ещё нет) и принять её. Стартовый предмет — на активное поле, карты — в коллекцию. */
 export function unlockForm(ch: Character, type: FormType): { isNew: boolean } {
   const isNew = !ch.forms[type];
-  if (isNew) ch.forms[type] = newFormState(type);
-  ch.activeForm = type;
   if (isNew) {
-    for (const itemId of getForm(type).starterItems || []) {
-      addItem(ch, itemId, 1, true);
-      const inst = formItems(ch).find((i) => i.itemId === itemId && i.storage === "BACKPACK");
-      if (inst) equipItem(ch, inst.id);
-    }
+    ch.forms[type] = newFormState(type);
+    const def = getForm(type);
+    if (def.rotation === "DECK") for (const c of def.starterSkills) ch.cards[c] = Math.max(ch.cards[c] || 0, def.starterSkills.filter((x) => x === c).length);
+    const gear = STARTER_GEAR[type];
+    if (gear) ch.items.push({ id: randomUUID(), itemId: gear, formId: type, storage: "ACTIVE", x: 0, y: 0, rot: 0, qty: 1 });
   }
+  ch.activeForm = type;
   return { isNew };
 }
 
@@ -110,77 +127,93 @@ export function switchForm(ch: Character, type: FormType): InvResult {
   return { ok: true };
 }
 
-/** id пропов в руках для отображения у других игроков */
-export function heldModels(ch: Character): { w: string; o: string } {
-  let w = "";
-  let o = "";
-  for (const it of formItems(ch)) {
-    if (it.storage !== "EQUIPPED") continue;
-    const m = ITEMS[it.itemId]?.model || "";
-    if (it.slot === "WEAPON") w = m;
-    if (it.slot === "OFFHAND") o = m;
-  }
-  return { w, o };
-}
-
 export function activeForm(ch: Character): FormState {
   return ch.forms[ch.activeForm]!;
 }
 
+export function activeGridOf(ch: Character): GridSpec {
+  const n = activeGridSize(activeForm(ch).level);
+  return { storage: "ACTIVE", w: n, h: n };
+}
+
+/** Предметы, видимые активной форме: её активное поле + общий рюкзак */
 export function formItems(ch: Character): ItemInstance[] {
-  return ch.items.filter((i) => i.formId === ch.activeForm);
+  return ch.items.filter((i) => (i.storage === "ACTIVE" && i.formId === ch.activeForm) || i.storage === "BACKPACK");
 }
 
-export function equippedDefs(ch: Character): ItemDef[] {
-  return formItems(ch)
-    .filter((i) => i.storage === "EQUIPPED")
-    .map((i) => ITEMS[i.itemId])
-    .filter(Boolean);
+export function activeItems(ch: Character): ItemInstance[] {
+  return ch.items.filter((i) => i.storage === "ACTIVE" && i.formId === ch.activeForm);
 }
 
-export function derivedOf(ch: Character): DerivedStats {
+export function gridOf(ch: Character): GridResult {
+  return computeGrid(activeItems(ch));
+}
+
+export function talentStats(ch: Character): StatBlock[] {
   const fs = activeForm(ch);
-  return computeDerived(getForm(fs.type), fs.level, fs.allocated, equippedDefs(ch));
+  const def = getForm(fs.type);
+  return def.talents.filter((t) => fs.talents.includes(t.id) && t.stats).map((t) => t.stats!);
+}
+
+/** Итоговые статы без временных баффов */
+export function statsOf(ch: Character, grid = gridOf(ch), extra: StatBlock[] = []): FinalStats {
+  const fs = activeForm(ch);
+  return computeStats(formStatsAt(getForm(fs.type), fs.level), ...talentStats(ch), grid.stats, ...extra);
+}
+
+/** Пул Сиквенса: стартовые + из талантов + от синергий предметов */
+export function skillPool(ch: Character, grid = gridOf(ch)): SkillPoolEntry[] {
+  const fs = activeForm(ch);
+  const def = getForm(fs.type);
+  if (def.rotation !== "SEQUENCE") return [];
+  const out: SkillPoolEntry[] = def.starterSkills.map((id) => ({ id, source: "base", available: true }));
+  for (const t of def.talents) if (t.skillId) out.push({ id: t.skillId, source: "talent", available: fs.talents.includes(t.id) });
+  const granted = new Set(grid.grantedSkills.map((g) => g.skillId));
+  // скиллы от предметов: доступные сейчас + те, что стоят в Сиквенсе, но синергия сломана
+  for (const id of new Set([...granted, ...fs.sequence.filter((s) => !out.some((o) => o.id === s))])) {
+    if (SKILLS[id] && !out.some((o) => o.id === id)) out.push({ id, source: "item", available: granted.has(id) });
+  }
+  return out;
+}
+
+/** Оружие в руке: легендарный оверрайд → первое оружие на поле → оружие формы */
+export function heldModels(ch: Character, grid = gridOf(ch)): { w: string; o: string; auras: string[] } {
+  const def = getForm(ch.activeForm);
+  const fallback = def.defaultWeapon && def.defaultWeapon !== "builtin" ? def.defaultWeapon : "";
+  return { w: grid.overrideWeapon ?? grid.weaponModel ?? fallback, o: "", auras: grid.auras };
 }
 
 export function weightOf(ch: Character): number {
   return totalWeight(formItems(ch));
 }
 
-export type InvResult = { ok: true } | { ok: false; reason: string };
+// ---------------------------------------------------------------- инвентарь
 
-/** Добавить предмет в рюкзак активной формы: сначала в стаки, потом в свободное место */
+/** Добавить предмет в рюкзак: сначала в стаки, потом в свободное место */
 export function addItem(ch: Character, itemId: string, qty: number, ignoreWeight = false): InvResult {
   const def = ITEMS[itemId];
   if (!def) return { ok: false, reason: "Неизвестный предмет" };
-  const derived = derivedOf(ch);
-  if (!ignoreWeight && weightOf(ch) + def.weight * qty > derived.maxWeight) return { ok: false, reason: "Перегруз — нельзя поднять" };
-
-  const items = formItems(ch);
+  if (!ignoreWeight && weightOf(ch) + def.weight * qty > statsOf(ch).maxWeight) return { ok: false, reason: "Перегруз — нельзя поднять" };
   const stack = def.stackSize || 1;
   let left = qty;
+  const bag = ch.items.filter((i) => i.storage === "BACKPACK");
   if (stack > 1) {
-    for (const it of items) {
+    for (const it of bag) {
       if (left <= 0) break;
-      if (it.itemId === itemId && it.storage === "BACKPACK" && it.qty < stack) {
+      if (it.itemId === itemId && it.qty < stack) {
         const add = Math.min(stack - it.qty, left);
         it.qty += add;
         left -= add;
       }
     }
   }
-  // Проверяем, что всё оставшееся поместится, прежде чем что-то добавлять
-  const toPlace: number[] = [];
+  const placed: ItemInstance[] = [];
   while (left > 0) {
     const n = Math.min(stack, left);
-    toPlace.push(n);
-    left -= n;
-  }
-  const placed: ItemInstance[] = [];
-  for (const n of toPlace) {
-    const spot = findFreeSpot([...items, ...placed], itemId);
+    const spot = findFreeSpot([...bag, ...placed], itemId, BACKPACK_GRID);
     if (!spot) return { ok: false, reason: "Рюкзак полон" };
-    placed.push({ id: randomUUID(), itemId, formId: ch.activeForm, storage: "BACKPACK", slot: null, x: spot.x, y: spot.y, qty: n });
+    placed.push({ id: randomUUID(), itemId, formId: null, storage: "BACKPACK", x: spot.x, y: spot.y, rot: spot.rot, qty: n });
+    left -= n;
   }
   ch.items.push(...placed);
   return { ok: true };
@@ -190,100 +223,93 @@ export function removeItem(ch: Character, instId: string) {
   ch.items = ch.items.filter((i) => i.id !== instId);
 }
 
-function findInst(ch: Character, id: string) {
-  return formItems(ch).find((i) => i.id === id);
-}
-
-/** Надеть предмет в слот (или в первый подходящий свободный) */
-export function equipItem(ch: Character, instId: string, slot?: EquipSlot): InvResult {
-  const inst = findInst(ch, instId);
+/**
+ * Переложить предмет: на активное поле формы или в рюкзак, в клетку (x, y) с поворотом.
+ * Без координат — в первое свободное место.
+ */
+export function moveItem(ch: Character, instId: string, to: "ACTIVE" | "BACKPACK", x?: number, y?: number, rot?: number): InvResult {
+  const inst = formItems(ch).find((i) => i.id === instId);
   if (!inst) return { ok: false, reason: "Нет предмета" };
   const def = ITEMS[inst.itemId];
-  const slots = allowedSlots(def);
-  if (!slots.length) return { ok: false, reason: "Это нельзя надеть" };
-  if (def.allowedForms && !def.allowedForms.includes(ch.activeForm)) return { ok: false, reason: "Не подходит этой форме" };
-  const items = formItems(ch);
-  const equipped = items.filter((i) => i.storage === "EQUIPPED");
-  let target = slot && slots.includes(slot) ? slot : undefined;
-  if (!target) target = slots.find((s) => !equipped.some((e) => e.slot === s)) || slots[0];
-
-  // Двуручное оружие блокирует OFFHAND и наоборот
-  const mainHand = equipped.find((e) => e.slot === "WEAPON");
-  const toUnequip: ItemInstance[] = [];
-  const occupant = equipped.find((e) => e.slot === target && e.id !== inst.id);
-  if (occupant) toUnequip.push(occupant);
-  if (target === "WEAPON" && def.hands === "TWO_HAND") {
-    const off = equipped.find((e) => e.slot === "OFFHAND");
-    if (off) toUnequip.push(off);
-  }
-  if (target === "OFFHAND" && mainHand && ITEMS[mainHand.itemId]?.hands === "TWO_HAND" && mainHand.id !== inst.id) {
-    toUnequip.push(mainHand);
-  }
-
-  // Освобождаем место в рюкзаке: снимаемые вещи нужно куда-то положить
-  const wasBackpack = inst.storage === "BACKPACK";
-  const sim: ItemInstance[] = items.map((i) => ({ ...i }));
-  const simInst = sim.find((i) => i.id === inst.id)!;
-  simInst.storage = "EQUIPPED";
-  simInst.x = simInst.y = null;
-  const moves: { id: string; x: number; y: number }[] = [];
-  for (const u of toUnequip) {
-    const s = sim.find((i) => i.id === u.id)!;
-    s.storage = "BACKPACK";
-    s.x = s.y = null;
-    const spot = findFreeSpot(sim, s.itemId, s.id);
-    if (!spot) return { ok: false, reason: "Нет места в рюкзаке" };
-    s.x = spot.x;
-    s.y = spot.y;
-    moves.push({ id: u.id, ...spot });
-  }
-  for (const m of moves) {
-    const u = items.find((i) => i.id === m.id)!;
-    u.storage = "BACKPACK";
-    u.slot = null;
-    u.x = m.x;
-    u.y = m.y;
-  }
-  if (wasBackpack || inst.slot !== target) {
-    inst.storage = "EQUIPPED";
-    inst.slot = target;
-    inst.x = inst.y = null;
-  }
-  return { ok: true };
-}
-
-/** Переместить в рюкзак (снять или передвинуть внутри сетки) */
-export function moveToBackpack(ch: Character, instId: string, x?: number, y?: number): InvResult {
-  const inst = findInst(ch, instId);
-  if (!inst) return { ok: false, reason: "Нет предмета" };
-  const items = formItems(ch);
-  let spot: { x: number; y: number } | null = null;
+  if (to === "ACTIVE" && !isGear(def)) return { ok: false, reason: "На активное поле кладут только снаряжение" };
+  const grid = to === "ACTIVE" ? activeGridOf(ch) : BACKPACK_GRID;
+  const pool = to === "ACTIVE" ? activeItems(ch) : ch.items.filter((i) => i.storage === "BACKPACK");
+  const r = (((rot ?? inst.rot ?? 0) % 4) + 4) % 4;
+  let spot: { x: number; y: number; rot: number } | null;
   if (x != null && y != null) {
-    if (!canPlace(items, inst.itemId, x, y, inst.id)) return { ok: false, reason: "Сюда не помещается" };
-    spot = { x, y };
+    if (!canPlace(pool, inst.itemId, x, y, r, grid, inst.id)) return { ok: false, reason: "Сюда не помещается" };
+    spot = { x, y, rot: r };
   } else {
-    spot = findFreeSpot(items, inst.itemId, inst.id);
-    if (!spot) return { ok: false, reason: "Нет места в рюкзаке" };
+    spot = findFreeSpot(pool, inst.itemId, grid, inst.id);
+    if (!spot) return { ok: false, reason: to === "ACTIVE" ? "Активное поле заполнено" : "Рюкзак полон" };
   }
-  inst.storage = "BACKPACK";
-  inst.slot = null;
+  inst.storage = to;
+  inst.formId = to === "ACTIVE" ? ch.activeForm : null;
   inst.x = spot.x;
   inst.y = spot.y;
+  inst.rot = spot.rot;
   return { ok: true };
 }
 
-export function setRotation(ch: Character, mode: RotationMode, slots: string[], waitOnCooldown: boolean): InvResult {
+// ---------------------------------------------------------------- Ритуал и таланты
+
+export function setSequence(ch: Character, slots: string[]): InvResult {
+  const fs = activeForm(ch);
+  if (getForm(fs.type).rotation !== "SEQUENCE") return { ok: false, reason: "Эта форма играет Колодой" };
+  if (!Array.isArray(slots) || slots.length < 1 || slots.length > SEQUENCE_SLOTS) return { ok: false, reason: `Нужно от 1 до ${SEQUENCE_SLOTS} скиллов` };
+  const pool = skillPool(ch);
+  // недоступный (сломанная синергия) скилл ставить можно — он просто будет пропускаться
+  if (!slots.every((s) => pool.some((p) => p.id === s && (p.available || p.source === "item")))) return { ok: false, reason: "Скилл не изучен" };
+  fs.sequence = [...slots];
+  return { ok: true };
+}
+
+export function setDeck(ch: Character, cards: string[]): InvResult {
+  const fs = activeForm(ch);
+  if (getForm(fs.type).rotation !== "DECK") return { ok: false, reason: "Эта форма играет Сиквенсом" };
+  const limit = deckLimit(fs.level);
+  if (!Array.isArray(cards) || cards.length < DECK_MIN || cards.length > limit) return { ok: false, reason: `В колоде от ${DECK_MIN} до ${limit} карт` };
+  const count = new Map<string, number>();
+  for (const c of cards) count.set(c, (count.get(c) || 0) + 1);
+  for (const [c, n] of count) {
+    if (!SKILLS[c]) return { ok: false, reason: "Неизвестная карта" };
+    if (n > (ch.cards[c] || 0)) return { ok: false, reason: `Не хватает копий: ${SKILLS[c].name}` };
+  }
+  fs.deck = [...cards];
+  return { ok: true };
+}
+
+export function learnTalent(ch: Character, id: string): InvResult {
+  const fs = activeForm(ch);
+  const node = getForm(fs.type).talents.find((t) => t.id === id);
+  if (!node) return { ok: false, reason: "Нет такого таланта" };
+  if (fs.talents.includes(id)) return { ok: false, reason: "Уже изучен" };
+  if (fs.level < node.level) return { ok: false, reason: `Нужен ${node.level} уровень` };
+  if (fs.talents.length >= talentPoints(fs.level)) return { ok: false, reason: "Нет свободных очков талантов" };
+  fs.talents.push(id);
+  // новый активный скилл — сразу в свободный слот Сиквенса
+  if (node.skillId && fs.sequence.length < SEQUENCE_SLOTS) fs.sequence.push(node.skillId);
+  return { ok: true };
+}
+
+export function resetTalents(ch: Character): InvResult {
   const fs = activeForm(ch);
   const def = getForm(fs.type);
-  if (mode !== def.rotation) return { ok: false, reason: "Эта форма использует другой тип ротации" };
-  const max = mode === "SEQUENCE" ? 6 : 12;
-  const min = mode === "SEQUENCE" ? 1 : 6;
-  if (!Array.isArray(slots) || slots.length < min || slots.length > max) return { ok: false, reason: `Нужно от ${min} до ${max} умений` };
-  if (!slots.every((s) => typeof s === "string" && def.skills.includes(s) && SKILLS[s])) return { ok: false, reason: "Недоступное умение" };
-  fs.rotation = slots;
-  fs.rotationMode = mode;
-  fs.waitOnCooldown = !!waitOnCooldown;
+  const lost = new Set(def.talents.filter((t) => fs.talents.includes(t.id) && t.skillId).map((t) => t.skillId!));
+  fs.talents = [];
+  fs.sequence = fs.sequence.filter((s) => !lost.has(s));
+  if (!fs.sequence.length && def.rotation === "SEQUENCE") fs.sequence = [...def.starterSkills];
   return { ok: true };
+}
+
+/** Формы, которые можно открыть ритуалом (трофей есть в инвентаре, формы ещё нет) */
+export function ritualForms(ch: Character): FormType[] {
+  const out: FormType[] = [];
+  for (const def of Object.values(FORMS)) {
+    if (!def.unlockItem || ch.forms[def.id]) continue;
+    if (ch.items.some((i) => i.itemId === def.unlockItem && i.storage !== "ACCOUNT_STASH")) out.push(def.id);
+  }
+  return out;
 }
 
 /** Начислить опыт; возвращает список новых уровней */
@@ -296,7 +322,6 @@ export function grantExp(ch: Character, amount: number): number[] {
   while (fs.level < def.maxLevel && fs.exp >= expToNext(fs.level)) {
     fs.exp -= expToNext(fs.level);
     fs.level++;
-    fs.statPoints += def.statPointsPerLevel;
     ups.push(fs.level);
   }
   if (fs.level >= def.maxLevel) fs.exp = 0;
@@ -306,6 +331,7 @@ export function grantExp(ch: Character, amount: number): number[] {
 export function viewOf(ch: Character): CharacterView {
   const fs = activeForm(ch);
   const def = getForm(fs.type);
+  const grid = gridOf(ch);
   return {
     userId: ch.userId,
     name: ch.name,
@@ -315,19 +341,24 @@ export function viewOf(ch: Character): CharacterView {
     form: {
       type: fs.type,
       name: def.name,
+      mode: def.rotation,
       level: fs.level,
       exp: fs.exp,
       expNext: expToNext(fs.level),
-      statPoints: fs.statPoints,
-      allocated: fs.allocated,
-      derived: derivedOf(ch),
-      rotationMode: fs.rotationMode,
-      rotation: fs.rotation,
-      waitOnCooldown: fs.waitOnCooldown,
-      skills: def.skills,
+      stats: statsOf(ch, grid),
+      talentPoints: talentPoints(fs.level) - fs.talents.length,
+      talents: fs.talents,
+      sequence: fs.sequence,
+      skillPool: skillPool(ch, grid),
+      deck: fs.deck,
+      deckLimit: deckLimit(fs.level),
+      gridSize: activeGridSize(fs.level),
+      canCastWhileMoving: !!def.canCastWhileMoving,
     },
     items: formItems(ch),
     weight: weightOf(ch),
     autoAttack: ch.autoAttack,
+    cards: { ...ch.cards },
+    ritualForms: ritualForms(ch),
   };
 }

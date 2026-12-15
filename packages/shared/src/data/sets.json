@@ -1,0 +1,35 @@
+[
+  {
+    "tag": "BONE",
+    "count": 3,
+    "stats": {
+      "haste": 0.06
+    },
+    "text": "3 × BONE: +6% Haste"
+  },
+  {
+    "tag": "METAL",
+    "count": 3,
+    "stats": {
+      "armor": 6
+    },
+    "text": "3 × METAL: +6 брони"
+  },
+  {
+    "tag": "NATURE",
+    "count": 3,
+    "stats": {
+      "cycleHealPct": 0.05
+    },
+    "text": "3 × NATURE: после каждого цикла Ритуала лечение 5% HP"
+  },
+  {
+    "tag": "CURSED",
+    "count": 2,
+    "stats": {
+      "ad": 4,
+      "combatDrain": 1
+    },
+    "text": "2 × CURSED: +4 AD, но −1 HP/с в бою"
+  }
+]

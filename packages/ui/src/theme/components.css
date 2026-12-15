@@ -913,3 +913,36 @@
 @media (prefers-reduced-motion: reduce) {
   .wc-chained, .wc-drawer, .wc-overlay { animation-duration: 0.01ms !important; }
 }
+
+/* ===================== Сетка фигур (Backpack Brawl) ===================== */
+.wc-shape { --rarity: var(--wc-rarity-common); }
+.wc-shape__cell {
+  position: absolute;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0) 75%), color-mix(in srgb, var(--rarity) 14%, rgba(30, 32, 36, 0.94));
+  cursor: pointer;
+  --e: color-mix(in srgb, var(--rarity) 75%, #000);
+}
+.wc-shape.wc-rarity--common .wc-shape__cell { --e: #7a7f88; }
+.wc-shape__cell.t { border-top: 2px solid var(--e); }
+.wc-shape__cell.r { border-right: 2px solid var(--e); }
+.wc-shape__cell.b { border-bottom: 2px solid var(--e); }
+.wc-shape__cell.l { border-left: 2px solid var(--e); }
+.wc-shape--selected .wc-shape__cell { --e: var(--wc-gold-bright); background-color: rgba(70, 60, 30, 0.85); }
+.wc-shape--glow .wc-shape__cell { box-shadow: inset 0 0 10px rgba(255, 210, 90, 0.35); }
+.wc-shape__icon {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.85));
+}
+.wc-star {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: #6b6f78;
+  text-shadow: 0 0 2px #000, 0 1px 1px #000;
+  z-index: 3;
+}
+.wc-star--on { color: #ffd84a; text-shadow: 0 0 6px rgba(255, 200, 60, 0.9), 0 1px 1px #000; }

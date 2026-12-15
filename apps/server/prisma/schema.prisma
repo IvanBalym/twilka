@@ -25,11 +25,9 @@ enum AuthProvider {
 }
 
 enum FormType {
-  HUMAN_BASE
   GUARDIAN
   ADEPT
-  SATYR_FORM
-  SKELETON_FORM
+  FORSAKEN
 }
 
 enum FormBranch {
@@ -42,22 +40,11 @@ enum RotationMode {
   DECK
 }
 
+/// ACTIVE — активное поле формы (даёт статы и синергии), BACKPACK — общий рюкзак, ACCOUNT_STASH — сундук
 enum StorageType {
-  EQUIPPED
+  ACTIVE
   BACKPACK
   ACCOUNT_STASH
-}
-
-enum EquipSlot {
-  WEAPON
-  OFFHAND
-  HELMET
-  ARMOR
-  SHOULDERS
-  BOOTS
-  ARTIFACT_1
-  ARTIFACT_2
-  ARTIFACT_3
 }
 
 model User {
@@ -65,7 +52,8 @@ model User {
   username         String
   baseGender       Gender         @map("base_gender")
   gold             BigInt         @default(0)
-  unlockedPassives Json           @default("[]") @map("unlocked_passives")
+  /// коллекция карт Колоды: { cardId: копий }
+  cards            Json           @default("{}")
   activeFormId     String?        @map("active_form_id") @db.Uuid
   createdAt        DateTime       @default(now()) @map("created_at")
   updatedAt        DateTime       @updatedAt @map("updated_at")
@@ -87,8 +75,7 @@ model AuthProviderLink {
   @@map("auth_providers")
 }
 
-/// Ветка развития. Для HUMAN form_type меняется при выборе профессии (HUMAN_BASE -> GUARDIAN/ADEPT -> ...),
-/// сущности (SATYR_FORM и т.д.) — отдельные строки со своей прокачкой.
+/// Форма Сосуда: класс героя (Страж/Адепт) или скрытая сущность (Отрекшийся) — своя прокачка, таланты и Ритуал.
 model HeroForm {
   id                String       @id @default(uuid()) @db.Uuid
   userId            String       @map("user_id") @db.Uuid
@@ -96,12 +83,10 @@ model HeroForm {
   formType          FormType     @map("form_type")
   level             Int          @default(1)
   exp               BigInt       @default(0)
-  statPoints        Int          @default(0) @map("stat_points")
-  statsAllocated    Json         @default("{\"str\":0,\"agi\":0,\"int\":0}") @map("stats_allocated")
-  equippedPassives  Json         @default("[]") @map("equipped_passives")
+  talents           Json         @default("[]")
   rotationMode      RotationMode @map("rotation_mode")
+  /// Сиквенс (id скиллов) или колода (id карт)
   rotationConfig    Json         @default("[]") @map("rotation_config")
-  waitOnCooldown    Boolean      @default(false) @map("wait_on_cooldown")
   currentHp         Int?         @map("current_hp")
   currentMp         Int?         @map("current_mp")
   user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -117,9 +102,10 @@ model InventoryItem {
   heroFormId    String?      @map("hero_form_id") @db.Uuid
   itemCatalogId String       @map("item_catalog_id")
   storageType   StorageType  @map("storage_type")
-  equipSlot     EquipSlot?   @map("equip_slot")
   gridX         Int?         @map("grid_x")
   gridY         Int?         @map("grid_y")
+  /// поворот 0..3 (×90°)
+  gridRot       Int          @default(0) @map("grid_rot")
   quantity      Int          @default(1)
   owner         User         @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
   form          HeroForm?    @relation(fields: [heroFormId], references: [id], onDelete: Cascade)
