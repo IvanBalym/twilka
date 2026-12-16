@@ -18,6 +18,9 @@ import {
   type QuestLog,
   ITEMS,
   SEQUENCE_SLOTS,
+  SEQ_SOFT_CAP,
+  unlockedSkills,
+  unlocksAt,
   SKILLS,
   STARTER_CLASSES,
   talentPoints,
@@ -66,6 +69,8 @@ export interface Character {
   items: ItemInstance[];
   /** коллекция карт: id → копий */
   cards: Record<string, number>;
+  /** наследие: скиллы прошлых профессий, доступные в Сиквенсе любого класса (docs/COMBAT.md §5) */
+  legacy: string[];
   hp: number | null;
   mp: number | null;
   autoAttack: boolean;
@@ -108,6 +113,7 @@ export function createCharacter(userId: string, name: string, gender: Gender, _c
     forms: {},
     items: [],
     cards: {},
+    legacy: [],
     hp: null,
     mp: null,
     autoAttack: true,
@@ -143,6 +149,10 @@ export function changeProfession(ch: Character, to: FormType): InvResult {
   const from = (Object.keys(PROFESSION_TREE) as FormType[]).find((f) => ch.forms[f] && PROFESSION_TREE[f]!.includes(to));
   if (!from) return { ok: false, reason: "Эта профессия вам недоступна" };
   const wasActive = ch.activeForm === from;
+  // скиллы прошлой профессии остаются навсегда
+  const old = ch.forms[from]!;
+  const oldDef = getForm(from);
+  for (const id of [...oldDef.starterSkills, ...unlockedSkills(oldDef, old.level)]) if (!ch.legacy.includes(id)) ch.legacy.push(id);
   delete ch.forms[from];
   ch.forms[to] = newFormState(to);
   const n = activeGridSize(1);
@@ -214,8 +224,9 @@ export function skillPool(ch: Character, grid = gridOf(ch)): SkillPoolEntry[] {
   const fs = activeForm(ch);
   const def = getForm(fs.type);
   if (def.rotation !== "SEQUENCE") return [];
-  const out: SkillPoolEntry[] = def.starterSkills.map((id) => ({ id, source: "base", available: true }));
+  const out: SkillPoolEntry[] = [...new Set([...def.starterSkills, ...unlockedSkills(def, fs.level)])].map((id) => ({ id, source: "base", available: true }));
   for (const t of def.talents) if (t.skillId) out.push({ id: t.skillId, source: "talent", available: !!fs.talents[t.id] });
+  for (const id of ch.legacy ?? []) if (SKILLS[id] && !out.some((o) => o.id === id)) out.push({ id, source: "legacy", available: true });
   const granted = new Set(grid.grantedSkills.map((g) => g.skillId));
   // скиллы от предметов: доступные сейчас + те, что стоят в Сиквенсе, но синергия сломана
   for (const id of new Set([...granted, ...fs.sequence.filter((s) => !out.some((o) => o.id === s))])) {
@@ -385,6 +396,15 @@ export function grantExp(ch: Character, amount: number): number[] {
     fs.exp -= expToNext(fs.level);
     fs.level++;
     ups.push(fs.level);
+    // новые скиллы уровня: в Сиквенс (пока не превышен мягкий лимит) или картой в коллекцию и колоду
+    for (const id of unlocksAt(def, fs.level)) {
+      if (def.rotation === "SEQUENCE") {
+        if (!fs.sequence.includes(id) && fs.sequence.length < SEQ_SOFT_CAP) fs.sequence.push(id);
+      } else {
+        ch.cards[id] = (ch.cards[id] || 0) + 1;
+        if (fs.deck.length < deckLimit(fs.level)) fs.deck.push(id);
+      }
+    }
   }
   if (fs.level >= def.maxLevel) fs.exp = 0;
   return ups;

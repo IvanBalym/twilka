@@ -21,6 +21,7 @@ import {
   isGear,
   ITEMS,
   SEQUENCE_SLOTS,
+  DECK_MIN,
   SEQ_SOFT_CAP,
   SEQ_OVERFLOW_DELAY,
   ELEMENT_COLOR,
@@ -401,7 +402,7 @@ function SequenceEditor() {
             key={p.id}
             id={p.id}
             disabled={!p.available}
-            count={p.source === "item" ? "предмет" : p.source === "talent" ? "талант" : undefined}
+            count={p.source === "item" ? "предмет" : p.source === "talent" ? "талант" : p.source === "legacy" ? "legacy" : undefined}
             onClick={() => p.available && slots.length < SEQUENCE_SLOTS && setSlots([...slots, p.id])}
           />
         ))}
@@ -425,7 +426,7 @@ function DeckEditor() {
     <>
       <p className="ritual-hint">Колода тасуется, в руку берутся 4 карты и играются слева направо. Рука отыграна — добор следующих 4; кончилась колода — перетасовка. Чем меньше колода, тем чаще перетасовка.</p>
       <div className="deck-count">
-        В колоде: <b>{deck.length}</b> / {ch.form.deckLimit} <small>(минимум 4)</small>
+        В колоде: <b>{deck.length}</b> / {ch.form.deckLimit} <small>(минимум {DECK_MIN})</small>
       </div>
       <div className="skill-pool">
         {ids.map((id) => (
@@ -452,13 +453,9 @@ function DeckEditor() {
 }
 
 /**
- * «Скважина» (The Well) — таланты как бурение вглубь. Каждая развилка — пласт на своей глубине (уровне).
- * От ствола расходятся три жилы (ветки формы); выбранная жила наполняется светящейся жижей цвета ветки,
- * две другие пересыхают и трескаются. Пласты, до которых ещё не добурились, скрыты под породой.
- * Ровно один выбор на пласт (docs/COMBAT.md §5).
+ * Таланты-развилки: ряд = развилка (уровень слева), три узла = три ветки формы. В ряду берётся ровно один.
+ * Выбранный узел обведён тонкой переливающейся фиолетовой рамкой; остальные в ряду гаснут.
  */
-const VEIN_COLORS = ["#ff9a3a", "#4fd2c0", "#b48cff"];
-
 function TalentsBody() {
   const ch = useUi((s) => s.character)!;
   const def = FORMS[ch.form.type];
@@ -468,87 +465,69 @@ function TalentsBody() {
   const sel = def.talents.find((t) => t.id === selId) ?? null;
   const selState = sel ? talentState(sel, def, learned, level) : null;
   const rows = forkRows(def);
-  const picks = rows.filter((r) => forkPick(def, r, learned)).length;
-  // глубина заливки ствола: до последнего пласта, где сделан выбор
-  const deepest = rows.reduce((acc, r, i) => (forkPick(def, r, learned) ? i + 1 : acc), 0);
-  const nextLocked = rows.find((r) => forkLevel(def, r) > level);
+  const iconOf = (t: (typeof def.talents)[number]) => t.icon ?? (t.skillId ? SKILLS[t.skillId]?.icon : undefined) ?? def.branches[t.col]?.icon ?? "◆";
   return (
-    <div className="well">
-      <div className="well__top">
+    <div className="forks">
+      <div className="forks__top">
         <span>
-          Picks: <b>{ch.form.talentPoints}</b> · drilled {picks}/{rows.length}
-          {nextLocked != null && <small> · next stratum at Lv {forkLevel(def, nextLocked)}</small>}
+          Picks: <b>{ch.form.talentPoints}</b> · chosen {rows.filter((r) => forkPick(def, r, learned)).length}/{rows.length}
         </span>
         {spentPoints(learned) > 0 && (
           <WcButton size="sm" variant="stone" onClick={() => net.resetTalents()}>
-            Cap the well
+            Reset
           </WcButton>
         )}
       </div>
-      <div className="well__legend">
+      <div className="forks__grid">
+        <span />
         {def.branches.map((b, c) => (
-          <span key={c} style={{ color: VEIN_COLORS[c] }}>
+          <div key={c} className="forks__branch">
             {b.icon} {b.name}
-          </span>
+          </div>
         ))}
-      </div>
-      <div className="well__bore">
-        <div className="well__shaft">
-          <div className="well__shaft-fill" style={{ height: `${rows.length ? (deepest / rows.length) * 100 : 0}%` }} />
-        </div>
-        {rows.map((r, depth) => {
+        {rows.map((r) => {
           const lv = forkLevel(def, r);
           const open = lv <= level;
           const pick = forkPick(def, r, learned);
-          const nodes = def.branches.map((_, c) => def.talents.find((t) => t.row === r && t.col === c));
-          return (
-            <div key={r} className={`stratum${open ? " stratum--open" : " stratum--rock"}${pick ? " stratum--picked" : ""}`} style={{ ["--depth" as string]: depth }}>
-              <div className="stratum__depth">
-                <b>Lv {lv}</b>
-                <small>{(depth + 1) * 40} ft</small>
-              </div>
-              <div className="stratum__veins">
-                {nodes.map((t, c) => {
-                  if (!t) return <div key={c} className="vein vein--empty" />;
-                  const taken = !!learned[t.id];
-                  const dry = !!pick && !taken;
-                  const st = talentState(t, def, learned, level).state;
-                  return (
-                    <div key={t.id} className={`vein vein--c${c}${taken ? " vein--taken" : ""}${dry ? " vein--dry" : ""}${st === "available" ? " vein--avail" : ""}`} style={{ ["--vein" as string]: VEIN_COLORS[c] }}>
-                      <i className="vein__pipe" />
-                      <button className={`vein__node vein__node--${t.type}${selId === t.id ? " sel" : ""}`} onClick={() => setSelId(t.id === selId ? null : t.id)} disabled={!open}>
-                        <span>{t.type === "active" ? SKILLS[t.skillId!]?.icon ?? "⚔️" : def.branches[c]?.icon ?? "◆"}</span>
-                      </button>
-                      <small className="vein__name">{t.name}</small>
-                    </div>
-                  );
-                })}
-              </div>
-              {!open && <div className="stratum__rock">Opens at Lv {lv}</div>}
-            </div>
-          );
+          return [
+            <div key={`lv${r}`} className={`forks__lv${open ? "" : " locked"}`}>
+              Lv {lv}
+            </div>,
+            ...def.branches.map((_, c) => {
+              const t = def.talents.find((n) => n.row === r && n.col === c);
+              if (!t) return <span key={`${r}-${c}`} />;
+              const chosen = !!learned[t.id];
+              const st = talentState(t, def, learned, level).state;
+              return (
+                <div key={t.id} className="forks__cell">
+                  <button
+                    className={`fork-node${chosen ? " chosen" : ""}${pick && !chosen ? " passed" : ""}${!open ? " locked" : ""}${st === "available" ? " avail" : ""}${selId === t.id ? " sel" : ""}`}
+                    onClick={() => setSelId(t.id === selId ? null : t.id)}
+                  >
+                    <span>{iconOf(t)}</span>
+                  </button>
+                  <small className="fork-node__name">{t.name}</small>
+                </div>
+              );
+            }),
+          ];
         })}
       </div>
       {sel && (
         <div className="ttree__info">
           <div className="talent__head">
-            <b>{sel.name}</b>
+            <b>
+              {iconOf(sel)} {sel.name}
+            </b>
             <small>
-              {sel.type === "active" ? "Unlocks a skill" : "Passive"} · {def.branches[sel.col]?.name} · Lv {sel.level}
+              {def.branches[sel.col]?.name} · Lv {sel.level}
             </small>
           </div>
           <small>{sel.description}</small>
-          {sel.stats && (
-            <small className="talent__stats">
-              {statLines(sel.stats)
-                .map((l) => `${l.label} ${l.value}`)
-                .join(", ")}
-            </small>
-          )}
           {selState?.reason && <small className="quest__reason">{selState.reason}</small>}
           {selState?.state !== "maxed" && (
             <WcButton size="sm" variant="gold" disabled={selState?.state !== "available"} onClick={() => net.learnTalent(sel.id)}>
-              Drill this vein
+              Choose
             </WcButton>
           )}
         </div>

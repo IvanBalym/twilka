@@ -45,11 +45,13 @@ export const STATUS_INFO: Record<StatusId, StatusInfo> = {
 };
 
 /** статусы героя (баффы/дебаффы), которых нет у мобов */
-export type PlayerStatusId = StatusId | "HASTE" | "SPEED" | "CAST_SLOW";
+export type PlayerStatusId = StatusId | "HASTE" | "SPEED" | "CAST_SLOW" | "ARMOR" | "REGEN";
 export const PLAYER_STATUS_INFO: Record<Exclude<PlayerStatusId, StatusId>, StatusInfo> = {
   HASTE: { name: "Haste", icon: "⚡", color: "#ffd23f", debuff: false },
   SPEED: { name: "Swift", icon: "💨", color: "#a6f0c6", debuff: false },
   CAST_SLOW: { name: "Casting", icon: "🌀", color: "#9aa4b0", debuff: true },
+  ARMOR: { name: "Armored", icon: "🛡️", color: "#c9a04e", debuff: false },
+  REGEN: { name: "Regenerating", icon: "💚", color: "#7dff8a", debuff: false },
 };
 
 export function statusInfo(id: string): StatusInfo | undefined {

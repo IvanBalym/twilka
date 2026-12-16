@@ -29,11 +29,11 @@ export const HASTE_MIN_DELAY_MS = 350;
 /** жёсткий предел длины Сиквенса (мягкий — SEQ_SOFT_CAP) */
 export const SEQUENCE_SLOTS = 16;
 export const HAND_SIZE = 4;
-export const DECK_MIN = 4;
-export const DECK_MAX = 20;
-/** лимит колоды по уровню формы */
+export const DECK_MIN = 8;
+export const DECK_MAX = 16;
+/** лимит колоды по уровню формы: 8 на старте, +1 каждые 5 уровней (docs/COMBAT.md §10) */
 export function deckLimit(level: number) {
-  return Math.min(DECK_MAX, 4 + 2 * level);
+  return Math.min(DECK_MAX, DECK_MIN + Math.floor(level / 5));
 }
 /** размер активного поля по уровню формы: 4×4 → 5×5 (5 ур.) → 6×6 (10 ур.) */
 export function activeGridSize(level: number) {

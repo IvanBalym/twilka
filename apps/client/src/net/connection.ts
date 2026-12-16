@@ -1,6 +1,8 @@
 import { Client, type Room } from "colyseus.js";
 import {
   ELEMENT_COLOR,
+  FORMS,
+  unlocksAt,
   skillElement,
   cardOf,
   INPUT_RATE_HZ,
@@ -225,7 +227,13 @@ function handleEvent(e: GameEvent) {
       break;
     case "levelup":
       if (e.t === me) {
-        pushToast(`Новый уровень: ${e.lv}! Есть очко талантов`, "good");
+        const ch = useUi.getState().character;
+        const def = ch ? FORMS[ch.form.type] : undefined;
+        pushToast(`Level ${e.lv}!`, "good");
+        if (def) {
+          for (const id of unlocksAt(def, e.lv)) pushToast(`New ${def.rotation === "DECK" ? "card" : "skill"}: ${SKILLS[id]?.icon ?? ""} ${SKILLS[id]?.name ?? id}`, "good");
+          if (def.talents.some((t) => t.level === e.lv)) pushToast("A talent fork opened", "good");
+        }
         platform.haptic("success");
       }
       break;
