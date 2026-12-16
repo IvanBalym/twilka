@@ -224,6 +224,11 @@ export interface FormView {
   /** колода (Отрекшийся) */
   deck: string[];
   deckLimit: number;
+  /** минимум карт (Hive — 6) */
+  deckMin: number;
+  /** Human Memory: скиллы человека, которые можно положить в колоду, и сколько их можно */
+  memory: string[];
+  memoryLimit: number;
   gridSize: number;
   canCastWhileMoving: boolean;
 }
@@ -243,6 +248,8 @@ export interface TimelineMsg {
   discard?: number;
   deckSize?: number;
   shuffles?: number;
+  /** Foresight: следующая рука колоды */
+  next?: string[];
   /** модификаторы, ждущие следующий action (id скиллов) */
   mods?: string[];
   /** длина Сиквенса сверх мягкого лимита (замедление пауз) */

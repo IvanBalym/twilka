@@ -29,7 +29,7 @@ export function validateTelegramInitData(initData: string, botToken: string): { 
   try {
     const user = JSON.parse(params.get("user") || "{}");
     if (!user.id) return null;
-    return { id: String(user.id), name: String(user.first_name || user.username || "Путник").slice(0, 24) };
+    return { id: String(user.id), name: String(user.first_name || user.username || "Stranger").slice(0, 24) };
   } catch {
     return null;
   }
@@ -42,7 +42,7 @@ export function authenticate(opts: JoinOptions): AuthResult | null {
     return { provider: "TELEGRAM", providerUserId: tg.id, name: tg.name };
   }
   if (ALLOW_GUEST && typeof opts.guestId === "string" && /^[\w-]{6,64}$/.test(opts.guestId)) {
-    const name = typeof opts.name === "string" && opts.name.trim() ? opts.name.trim().slice(0, 20) : "Путник";
+    const name = typeof opts.name === "string" && opts.name.trim() ? opts.name.trim().slice(0, 20) : "Stranger";
     return { provider: "GUEST", providerUserId: opts.guestId, name };
   }
   return null;

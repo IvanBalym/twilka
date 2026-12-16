@@ -72,10 +72,10 @@ async function enterZone(zoneId: string, create: boolean, instanceKey?: string) 
     useUi.setState({ zoneId });
   } catch (e) {
     console.error(e);
-    if (!old) useUi.setState({ phase: "start", error: "Не удалось подключиться к серверу. Попробуйте ещё раз." });
+    if (!old) useUi.setState({ phase: "start", error: "Could not connect to the server. Try again." });
     else {
       useUi.setState({ phase: "game" });
-      pushToast("Не удалось перейти, попробуйте ещё раз", "warn");
+      pushToast("Travel failed, try again", "warn");
     }
   } finally {
     transferring = false;
@@ -121,7 +121,7 @@ function bind(r: Room) {
   r.onLeave(() => {
     if (leaving || !live()) return;
     room = null;
-    useUi.setState({ phase: "start", error: "Соединение потеряно" });
+    useUi.setState({ phase: "start", error: "Connection lost" });
   });
   startInputLoop();
 }
@@ -172,7 +172,7 @@ function handleEvent(e: GameEvent) {
       if (target) target.hitAt = performance.now();
       const toMe = e.t === me;
       // белые — обычный урон, жёлтые — крит, зелёные — яд/кровотечение, красные — по вам
-      if (e.k === "dodge") addFloat(pos.x, pos.z, "уклон", "#9cf");
+      if (e.k === "dodge") addFloat(pos.x, pos.z, "dodge", "#9cf");
       else addFloat(pos.x, pos.z, String(e.d), toMe ? "#ff5050" : e.c ? "#ffd23f" : e.k === "poison" ? "#7dff6a" : e.k === "bleed" ? "#ff8a7a" : e.k === "burn" || e.k === "flashfire" ? "#ffa04a" : e.k === "blast" ? "#b6ff6a" : "#ffffff", e.c);
       if (toMe && e.k === "aoe") platform.haptic("heavy");
       break;
@@ -217,12 +217,12 @@ function handleEvent(e: GameEvent) {
       if (e.t === me) useUi.setState({ shuffleAt: performance.now() });
       break;
     case "card":
-      if (e.t === me) pushToast(`Сожжена карта: ${SKILLS[e.k]?.name ?? e.k}`, "info");
+      if (e.t === me) pushToast(`Card burned: ${SKILLS[e.k]?.name ?? e.k}`, "info");
       break;
     case "exp":
       if (e.t === me) {
         const pos = entityPos(me);
-        if (pos) addFloat(pos.x, pos.z, `+${e.v} опыта`, "#b48cff");
+        if (pos) addFloat(pos.x, pos.z, `+${e.v} exp`, "#b48cff");
       }
       break;
     case "levelup":
@@ -239,7 +239,7 @@ function handleEvent(e: GameEvent) {
       break;
     case "player_death":
       if (e.t === me) {
-        pushToast(`Вы погибли. Потеряно опыта: ${e.expLost}`, "warn");
+        pushToast(`You died. Exp lost: ${e.expLost}`, "warn");
         platform.haptic("error");
         world.self.ready = false;
       }
@@ -247,7 +247,7 @@ function handleEvent(e: GameEvent) {
     case "pickup":
       if (e.t === me) {
         const card = cardOf(e.i);
-        const name = e.i === "gold" ? "Золото" : card ? `Карта «${SKILLS[card]?.name ?? card}»` : ITEMS[e.i]?.name ?? e.i;
+        const name = e.i === "gold" ? "Gold" : card ? `Card “${SKILLS[card]?.name ?? card}”` : ITEMS[e.i]?.name ?? e.i;
         pushToast(`+ ${name}${e.q > 1 ? ` ×${e.q}` : ""}`, "good");
         platform.haptic("light");
       }

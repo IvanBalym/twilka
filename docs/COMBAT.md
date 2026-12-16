@@ -287,6 +287,48 @@ Primer = обычный `effects` + `primes: { appliesTo, mods }`.
 - **Новые эффекты**: `execute` (добивание), `taunt`, `catalyze` (сжечь стихийные статусы цели), `siphon` (втянуть поверхности → мана и HP), мод `leaveSurface` (Linger). Бафы брони и регена теперь работают.
 - **UI талантов**: «Скважина» заменена простой сеткой развилок; выбранный узел — тонкая переливающаяся фиолетовая рамка. У каждого узла своя иконка.
 
-## 15. Дальше
+## 16. Особые механики талантов (этап 5, 2026-12-17)
+
+Узел таланта может нести `flags` — механику, которую сервер обрабатывает по имени. Все таланты сверены с черновиками из §6–§11.
+
+| Флаг | Где | Что делает |
+|---|---|---|
+| `stun_long` | Roughneck Brawn 3, Breaker Brawler 5 | оглушения от героя длятся на 75% дольше |
+| `flash_big` | Roughneck Wits 6, Distiller Pyre 10 | поджог луж и Flashfire: +50% урона, шире |
+| `cheat_death` | Roughneck Grit 9 | раз за бой смертельный удар оставляет 1 HP |
+| `bleed_stacks` | Breaker Butcher 5 | Bleed стакается до 3 |
+| `crush_bleed` | Breaker Butcher 10 | Crush по кровоточащей цели добавляет стак Bleed |
+| `hold_heals` | Breaker Bulwark 10 | Hold the Line лечит 15% HP |
+| `axe_ricochet` | Breaker Brawler 10 | Throwing Axe отскакивает в ещё одного врага |
+| `bleed_heals` | Breaker Butcher 15 | Bleed лечит героя на 30% своего урона |
+| `reflect` | Breaker Bulwark 15 | 20% ближнего урона возвращается атакующему |
+| `cleave_knock` | Breaker Brawler 15 | Cleave отбрасывает на 1,5 м |
+| `burn_stacks` | Distiller Pyre 5 | Burn стакается до 2 |
+| `freeze_at2` | Distiller Rime 5 | Freeze на 2 стаках Chill |
+| `acid_long` | Distiller Rot 5 | Acid держится вдвое дольше |
+| `frost_ice` | Distiller Rime 10 | Frost Wave оставляет лёд |
+| `poison_spread` | Distiller Rot 10 | яд перескакивает на соседей при смерти |
+| `spell_vs_burn` | Distiller Pyre 15 | Spell +25% по горящим |
+| `spell_shatter` | Distiller Rime 15 | Shatter срабатывает и от Spell |
+| `acid_poison_slow` | Distiller Rot 15 | Acid + Poison замедляют на 30% |
+| `wellfire` | Distiller Pyre 20 | огонь героя на земле горит вдвое дольше |
+| `hoarfrost` | Distiller Rime 20 | Freeze вдвое дольше |
+| `poison_cap8` | Distiller Rot 20 | яд стакается до 8 |
+| `foresight` | Sloughed Symbiosis 8 | видна следующая рука (ленточка Ритуала) |
+| `hive` | Sloughed Symbiosis 40 | колода от 6 карт |
+| `negatives_attack` | Sloughed Embrace 40 | негативные карты бьют на 80% AD; Human Memory — 0 |
+| `memory_entity` | Sloughed Resist 40 | карты Human Memory отравляют |
+
+**Наследие талантов.** Выбранные таланты прошлой профессии (статы, моды и флаги) продолжают действовать во всех формах ветки HUMAN.
+
+**Human Memory.** Скиллы человека (наследие и открытые в формах HUMAN) можно класть в колоду скрытой формы сверх своей коллекции. Лимит: 2 + выборы Resist − выборы Embrace, не меньше 0 (Abomination — 0).
+
+**Embrace визуально.** 1+ выбор Embrace — рога и тень вокруг героя, 3+ — ещё и красное свечение. Отдельных моделей трансформации пока нет.
+
+**Интерфейс и тексты сервера — на английском.** Комментарии в коде остаются на русском.
+
+**Не сделано (осознанно):** механика трупов (решено не делать); Seep Sense — нужна система сбора ресурсов, это к предметам; отдельные модели трансформации Sloughed — нужны ассеты.
+
+## 17. Дальше
 - Предметы рюкзака — отдельным диалогом.
 - Перенос всего в код и данные (`forms.json`, `skills.json`, `types.ts`, UI), тексты — на английском.

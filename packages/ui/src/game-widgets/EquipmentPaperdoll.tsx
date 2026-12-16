@@ -13,15 +13,15 @@ export interface PaperdollItem {
 }
 
 const LABEL: Record<PaperdollSlot, string> = {
-  WEAPON: "Оружие",
-  OFFHAND: "Левая рука",
-  HELMET: "Шлем",
-  ARMOR: "Броня",
-  SHOULDERS: "Наплечники",
-  BOOTS: "Сапоги",
-  ARTIFACT_1: "Артефакт",
-  ARTIFACT_2: "Артефакт",
-  ARTIFACT_3: "Артефакт",
+  WEAPON: "Weapon",
+  OFFHAND: "Off-hand",
+  HELMET: "Helmet",
+  ARMOR: "Armor",
+  SHOULDERS: "Shoulders",
+  BOOTS: "Boots",
+  ARTIFACT_1: "Artifact",
+  ARTIFACT_2: "Artifact",
+  ARTIFACT_3: "Artifact",
 };
 
 function Silhouette() {

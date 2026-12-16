@@ -26,6 +26,13 @@ import {
   talentPoints,
   talentState,
   talentStatBlocks,
+  talentSkillMods,
+  talentFlags,
+  picksInBranch,
+  humanMemoryLimit,
+  type FormDef,
+  type SkillMod,
+  type TalentFlag,
   freePoints,
   canMerge,
   MAX_TIER,
@@ -71,6 +78,8 @@ export interface Character {
   cards: Record<string, number>;
   /** наследие: скиллы прошлых профессий, доступные в Сиквенсе любого класса (docs/COMBAT.md §5) */
   legacy: string[];
+  /** наследие: выбранные таланты прошлых профессий (форма → узлы); действуют во всех формах ветки HUMAN */
+  legacyTalents: Partial<Record<FormType, Record<string, number>>>;
   hp: number | null;
   mp: number | null;
   autoAttack: boolean;
@@ -114,6 +123,7 @@ export function createCharacter(userId: string, name: string, gender: Gender, _c
     items: [],
     cards: {},
     legacy: [],
+    legacyTalents: {},
     hp: null,
     mp: null,
     autoAttack: true,
@@ -147,12 +157,13 @@ export function unlockForm(ch: Character, type: FormType): { isNew: boolean } {
  */
 export function changeProfession(ch: Character, to: FormType): InvResult {
   const from = (Object.keys(PROFESSION_TREE) as FormType[]).find((f) => ch.forms[f] && PROFESSION_TREE[f]!.includes(to));
-  if (!from) return { ok: false, reason: "Эта профессия вам недоступна" };
+  if (!from) return { ok: false, reason: "This profession is not available to you" };
   const wasActive = ch.activeForm === from;
   // скиллы прошлой профессии остаются навсегда
   const old = ch.forms[from]!;
   const oldDef = getForm(from);
   for (const id of [...oldDef.starterSkills, ...unlockedSkills(oldDef, old.level)]) if (!ch.legacy.includes(id)) ch.legacy.push(id);
+  if (Object.keys(old.talents).length) ch.legacyTalents[from] = { ...old.talents };
   delete ch.forms[from];
   ch.forms[to] = newFormState(to);
   const n = activeGridSize(1);
@@ -181,7 +192,7 @@ export function changeProfession(ch: Character, to: FormType): InvResult {
 }
 
 export function switchForm(ch: Character, type: FormType): InvResult {
-  if (!ch.forms[type]) return { ok: false, reason: "Форма ещё не открыта" };
+  if (!ch.forms[type]) return { ok: false, reason: "Form not unlocked yet" };
   ch.activeForm = type;
   return { ok: true };
 }
@@ -208,9 +219,50 @@ export function gridOf(ch: Character): GridResult {
   return computeGrid(activeItems(ch));
 }
 
-export function talentStats(ch: Character): StatBlock[] {
+/** таланты, действующие сейчас: активной формы + наследие прошлых профессий (только для ветки HUMAN) */
+export function activeTalentSets(ch: Character): { form: FormDef; learned: Record<string, number> }[] {
   const fs = activeForm(ch);
-  return talentStatBlocks(getForm(fs.type), fs.talents);
+  const def = getForm(fs.type);
+  const out = [{ form: def, learned: fs.talents }];
+  if (def.branch === "HUMAN") for (const [f, learned] of Object.entries(ch.legacyTalents ?? {})) if (learned && f !== fs.type) out.push({ form: getForm(f as FormType), learned });
+  return out;
+}
+
+export function talentStats(ch: Character): StatBlock[] {
+  return activeTalentSets(ch).flatMap((t) => talentStatBlocks(t.form, t.learned));
+}
+
+/** модификаторы скиллов от всех действующих талантов */
+export function allSkillMods(ch: Character): Record<string, Required<SkillMod>> {
+  const out: Record<string, Required<SkillMod>> = {};
+  for (const t of activeTalentSets(ch)) {
+    for (const [id, m] of Object.entries(talentSkillMods(t.form, t.learned))) {
+      const cur = (out[id] ??= { dmgPct: 0, delayPct: 0, manaPct: 0, radiusPct: 0 });
+      cur.dmgPct += m.dmgPct;
+      cur.delayPct += m.delayPct;
+      cur.manaPct += m.manaPct;
+      cur.radiusPct += m.radiusPct;
+    }
+  }
+  return out;
+}
+
+/** особые механики всех действующих талантов */
+export function allTalentFlags(ch: Character): Set<TalentFlag> {
+  const out = new Set<TalentFlag>();
+  for (const t of activeTalentSets(ch)) for (const f of talentFlags(t.form, t.learned)) out.add(f);
+  return out;
+}
+
+/** Human Memory: скиллы человеческой ветки (наследие + открытые в формах HUMAN), доступные как карты */
+export function memoryCards(ch: Character): string[] {
+  const ids = new Set<string>(ch.legacy ?? []);
+  for (const [f, st] of Object.entries(ch.forms)) {
+    const d = getForm(f as FormType);
+    if (d.branch !== "HUMAN" || !st) continue;
+    for (const id of [...d.starterSkills, ...unlockedSkills(d, st.level)]) ids.add(id);
+  }
+  return [...ids].filter((id) => SKILLS[id]);
 }
 
 /** Итоговые статы без временных баффов */
@@ -239,7 +291,14 @@ export function skillPool(ch: Character, grid = gridOf(ch)): SkillPoolEntry[] {
 export function heldModels(ch: Character, grid = gridOf(ch)): { w: string; o: string; auras: string[] } {
   const def = getForm(ch.activeForm);
   const fallback = def.defaultWeapon && def.defaultWeapon !== "builtin" ? def.defaultWeapon : "";
-  return { w: grid.overrideWeapon ?? grid.weaponModel ?? fallback, o: "", auras: grid.auras };
+  // Embrace: чем глубже в ветку, тем сильнее видна трансформация
+  const auras = [...grid.auras];
+  if (def.branch === "ENTITY") {
+    const deep = picksInBranch(def, activeForm(ch).talents, 0);
+    if (deep >= 1 && !auras.includes("shadow_horns_aura")) auras.push("shadow_horns_aura");
+    if (deep >= 3 && !auras.includes("red_blade_glow")) auras.push("red_blade_glow");
+  }
+  return { w: grid.overrideWeapon ?? grid.weaponModel ?? fallback, o: "", auras };
 }
 
 export function weightOf(ch: Character): number {
@@ -251,8 +310,8 @@ export function weightOf(ch: Character): number {
 /** Добавить предмет в рюкзак: сначала в стаки, потом в свободное место */
 export function addItem(ch: Character, itemId: string, qty: number, ignoreWeight = false): InvResult {
   const def = ITEMS[itemId];
-  if (!def) return { ok: false, reason: "Неизвестный предмет" };
-  if (!ignoreWeight && weightOf(ch) + def.weight * qty > statsOf(ch).maxWeight) return { ok: false, reason: "Перегруз — нельзя поднять" };
+  if (!def) return { ok: false, reason: "Unknown item" };
+  if (!ignoreWeight && weightOf(ch) + def.weight * qty > statsOf(ch).maxWeight) return { ok: false, reason: "Overloaded — can't pick up" };
   const stack = def.stackSize || 1;
   let left = qty;
   const bag = ch.items.filter((i) => i.storage === "BACKPACK");
@@ -270,7 +329,7 @@ export function addItem(ch: Character, itemId: string, qty: number, ignoreWeight
   while (left > 0) {
     const n = Math.min(stack, left);
     const spot = findFreeSpot([...bag, ...placed], itemId, BACKPACK_GRID);
-    if (!spot) return { ok: false, reason: "Рюкзак полон" };
+    if (!spot) return { ok: false, reason: "Backpack is full" };
     placed.push({ id: randomUUID(), itemId, formId: null, storage: "BACKPACK", x: spot.x, y: spot.y, rot: spot.rot, qty: n });
     left -= n;
   }
@@ -288,19 +347,19 @@ export function removeItem(ch: Character, instId: string) {
  */
 export function moveItem(ch: Character, instId: string, to: "ACTIVE" | "BACKPACK", x?: number, y?: number, rot?: number): InvResult {
   const inst = formItems(ch).find((i) => i.id === instId);
-  if (!inst) return { ok: false, reason: "Нет предмета" };
+  if (!inst) return { ok: false, reason: "No such item" };
   const def = ITEMS[inst.itemId];
-  if (to === "ACTIVE" && !isGear(def)) return { ok: false, reason: "На активное поле кладут только снаряжение" };
+  if (to === "ACTIVE" && !isGear(def)) return { ok: false, reason: "Only gear goes on the active grid" };
   const grid = to === "ACTIVE" ? activeGridOf(ch) : BACKPACK_GRID;
   const pool = to === "ACTIVE" ? activeItems(ch) : ch.items.filter((i) => i.storage === "BACKPACK");
   const r = (((rot ?? inst.rot ?? 0) % 4) + 4) % 4;
   let spot: { x: number; y: number; rot: number } | null;
   if (x != null && y != null) {
-    if (!canPlace(pool, inst.itemId, x, y, r, grid, inst.id)) return { ok: false, reason: "Сюда не помещается" };
+    if (!canPlace(pool, inst.itemId, x, y, r, grid, inst.id)) return { ok: false, reason: "Doesn't fit here" };
     spot = { x, y, rot: r };
   } else {
     spot = findFreeSpot(pool, inst.itemId, grid, inst.id);
-    if (!spot) return { ok: false, reason: to === "ACTIVE" ? "Активное поле заполнено" : "Рюкзак полон" };
+    if (!spot) return { ok: false, reason: to === "ACTIVE" ? "Active grid is full" : "Backpack is full" };
   }
   inst.storage = to;
   inst.formId = to === "ACTIVE" ? ch.activeForm : null;
@@ -314,26 +373,36 @@ export function moveItem(ch: Character, instId: string, to: "ACTIVE" | "BACKPACK
 
 export function setSequence(ch: Character, slots: string[]): InvResult {
   const fs = activeForm(ch);
-  if (getForm(fs.type).rotation !== "SEQUENCE") return { ok: false, reason: "Эта форма играет Колодой" };
-  if (!Array.isArray(slots) || slots.length < 1 || slots.length > SEQUENCE_SLOTS) return { ok: false, reason: `Нужно от 1 до ${SEQUENCE_SLOTS} скиллов` };
+  if (getForm(fs.type).rotation !== "SEQUENCE") return { ok: false, reason: "This form plays a Deck" };
+  if (!Array.isArray(slots) || slots.length < 1 || slots.length > SEQUENCE_SLOTS) return { ok: false, reason: `A Sequence holds 1–${SEQUENCE_SLOTS} skills` };
   const pool = skillPool(ch);
   // недоступный (сломанная синергия) скилл ставить можно — он просто будет пропускаться
-  if (!slots.every((s) => pool.some((p) => p.id === s && (p.available || p.source === "item")))) return { ok: false, reason: "Скилл не изучен" };
+  if (!slots.every((s) => pool.some((p) => p.id === s && (p.available || p.source === "item")))) return { ok: false, reason: "Skill not learned" };
   fs.sequence = [...slots];
   return { ok: true };
 }
 
 export function setDeck(ch: Character, cards: string[]): InvResult {
   const fs = activeForm(ch);
-  if (getForm(fs.type).rotation !== "DECK") return { ok: false, reason: "Эта форма играет Сиквенсом" };
+  if (getForm(fs.type).rotation !== "DECK") return { ok: false, reason: "This form plays a Sequence" };
+  const def = getForm(fs.type);
   const limit = deckLimit(fs.level);
-  if (!Array.isArray(cards) || cards.length < DECK_MIN || cards.length > limit) return { ok: false, reason: `В колоде от ${DECK_MIN} до ${limit} карт` };
+  const min = talentFlags(def, fs.talents).has("hive") ? 6 : DECK_MIN;
+  if (!Array.isArray(cards) || cards.length < min || cards.length > limit) return { ok: false, reason: `A deck holds ${min}–${limit} cards` };
   const count = new Map<string, number>();
   for (const c of cards) count.set(c, (count.get(c) || 0) + 1);
+  // Human Memory: копии сверх коллекции — из памяти человека, не больше лимита ветки
+  const memory = new Set(memoryCards(ch));
+  let memoryUsed = 0;
   for (const [c, n] of count) {
-    if (!SKILLS[c]) return { ok: false, reason: "Неизвестная карта" };
-    if (n > (ch.cards[c] || 0)) return { ok: false, reason: `Не хватает копий: ${SKILLS[c].name}` };
+    if (!SKILLS[c]) return { ok: false, reason: "Unknown card" };
+    const owned = ch.cards[c] || 0;
+    if (n <= owned) continue;
+    if (!memory.has(c)) return { ok: false, reason: `Not enough copies: ${SKILLS[c].name}` };
+    memoryUsed += n - owned;
   }
+  const memLimit = humanMemoryLimit(def, fs.talents);
+  if (memoryUsed > memLimit) return { ok: false, reason: `Human Memory: ${memLimit} card(s) max` };
   fs.deck = [...cards];
   return { ok: true };
 }
@@ -342,10 +411,10 @@ export function learnTalent(ch: Character, id: string): InvResult {
   const fs = activeForm(ch);
   const def = getForm(fs.type);
   const node = def.talents.find((t) => t.id === id);
-  if (!node) return { ok: false, reason: "Нет такого таланта" };
+  if (!node) return { ok: false, reason: "No such talent" };
   const st = talentState(node, def, fs.talents, fs.level);
-  if (st.state === "maxed") return { ok: false, reason: "Максимальный ранг" };
-  if (st.state === "locked") return { ok: false, reason: st.reason ?? "Недоступно" };
+  if (st.state === "maxed") return { ok: false, reason: "Already chosen" };
+  if (st.state === "locked") return { ok: false, reason: st.reason ?? "Unavailable" };
   const first = !fs.talents[id];
   fs.talents[id] = (fs.talents[id] || 0) + 1;
   // новый активный скилл — сразу в свободный слот Сиквенса
@@ -368,8 +437,8 @@ export function mergeItems(ch: Character, from: string, into: string): InvResult
   const pool = formItems(ch);
   const a = pool.find((i) => i.id === from);
   const b = pool.find((i) => i.id === into);
-  if (!a || !b) return { ok: false, reason: "Нет предмета" };
-  if (!canMerge(a, b)) return { ok: false, reason: tierOf(b) >= MAX_TIER ? "Уже максимальный ранг" : "Сливаются только одинаковые предметы одного ранга" };
+  if (!a || !b) return { ok: false, reason: "No such item" };
+  if (!canMerge(a, b)) return { ok: false, reason: tierOf(b) >= MAX_TIER ? "Already max tier" : "Only identical items of the same tier merge" };
   b.tier = tierOf(b) + 1;
   removeItem(ch, a.id);
   return { ok: true };
@@ -434,6 +503,9 @@ export function viewOf(ch: Character): CharacterView {
       skillPool: skillPool(ch, grid),
       deck: fs.deck,
       deckLimit: deckLimit(fs.level),
+      deckMin: talentFlags(def, fs.talents).has("hive") ? 6 : DECK_MIN,
+      memory: def.rotation === "DECK" ? memoryCards(ch) : [],
+      memoryLimit: humanMemoryLimit(def, fs.talents),
       gridSize: activeGridSize(fs.level),
       canCastWhileMoving: !!def.canCastWhileMoving,
     },

@@ -186,7 +186,7 @@ export function TetrisInventoryGrid({
         <div className="wc-weight">
           <WcIcon name="scales" size={26} className="wc-weight__icon" />
           <span className="wc-weight__label">
-            Вес: <b>{weight.current.toFixed(1)} / {weight.max.toFixed(1)}</b> кг
+            Weight: <b>{weight.current.toFixed(1)} / {weight.max.toFixed(1)}</b> kg
           </span>
           <WcProgressBar value={weight.current} max={weight.max} kind={weight.current > weight.max * (weight.overloadAt ?? 0.8) ? "danger" : "weight"} />
         </div>

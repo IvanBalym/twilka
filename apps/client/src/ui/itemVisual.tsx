@@ -3,52 +3,52 @@ import { ITEMS, SKILLS, scaleStats, shapeSize, tierMult, tierOf, type ItemDef, t
 
 /** Подписи статов; pct — показывать в процентах */
 export const STAT_LABEL: Partial<Record<StatId, { label: string; pct?: boolean }>> = {
-  str: { label: "Сила" },
-  agi: { label: "Ловкость" },
-  int: { label: "Интеллект" },
-  hp: { label: "Макс. HP" },
-  mp: { label: "Макс. мана" },
-  ad: { label: "Атака (AD)" },
-  ap: { label: "Магия (AP)" },
-  armor: { label: "Броня" },
+  str: { label: "Strength" },
+  agi: { label: "Agility" },
+  int: { label: "Intellect" },
+  hp: { label: "Max HP" },
+  mp: { label: "Max mana" },
+  ad: { label: "Attack (AD)" },
+  ap: { label: "Magic (AP)" },
+  armor: { label: "Armor" },
   haste: { label: "Haste", pct: true },
-  moveSpeed: { label: "Скорость бега" },
-  crit: { label: "Крит", pct: true },
-  critDmg: { label: "Крит. урон", pct: true },
-  dodge: { label: "Уклонение", pct: true },
-  hpRegen: { label: "Реген HP/с" },
-  mpRegen: { label: "Реген маны/с" },
-  lifesteal: { label: "Вампиризм", pct: true },
-  poisonChance: { label: "Шанс яда", pct: true },
-  combatDrain: { label: "HP/с в бою (проклятие)" },
-  hpPct: { label: "Макс. HP", pct: true },
-  mpPct: { label: "Макс. мана", pct: true },
+  moveSpeed: { label: "Move speed" },
+  crit: { label: "Crit", pct: true },
+  critDmg: { label: "Crit damage", pct: true },
+  dodge: { label: "Dodge", pct: true },
+  hpRegen: { label: "HP regen/s" },
+  mpRegen: { label: "Mana regen/s" },
+  lifesteal: { label: "Lifesteal", pct: true },
+  poisonChance: { label: "Poison chance", pct: true },
+  combatDrain: { label: "HP/s in combat (curse)" },
+  hpPct: { label: "Max HP", pct: true },
+  mpPct: { label: "Max mana", pct: true },
   adPct: { label: "AD", pct: true },
   apPct: { label: "AP", pct: true },
-  moveSpeedPct: { label: "Скорость бега", pct: true },
-  manaCostPct: { label: "Стоимость маны", pct: true },
-  negDelayPct: { label: "Задержка негативных карт", pct: true },
-  dmgVsSlowedPct: { label: "Урон по замедленным", pct: true },
-  combatMoveSpeedPct: { label: "Скорость бега в бою", pct: true },
-  rhythm: { label: "Ритм: каждый 3-й тик быстрее", pct: true },
-  shuffleHealPct: { label: "Лечение при перетасовке", pct: true },
-  shuffleHaste: { label: "Haste при перетасовке", pct: true },
-  cycleHealPct: { label: "Лечение за цикл", pct: true },
+  moveSpeedPct: { label: "Move speed", pct: true },
+  manaCostPct: { label: "Mana cost", pct: true },
+  negDelayPct: { label: "Negative card delay", pct: true },
+  dmgVsSlowedPct: { label: "Damage vs slowed", pct: true },
+  combatMoveSpeedPct: { label: "Move speed in combat", pct: true },
+  rhythm: { label: "Rhythm: every 3rd tick faster", pct: true },
+  shuffleHealPct: { label: "Heal on shuffle", pct: true },
+  shuffleHaste: { label: "Haste on shuffle", pct: true },
+  cycleHealPct: { label: "Heal per cycle", pct: true },
 };
 
 export const TAG_LABEL: Record<string, string> = {
-  WEAPON: "Оружие",
-  ARMOR: "Броня",
-  METAL: "Металл",
-  FIRE: "Огонь",
-  POISON: "Яд",
-  BONE: "Кость",
-  RUNE: "Руна",
-  MAGIC: "Магия",
-  ALCHEMY: "Алхимия",
-  CURSED: "Проклятие",
-  TROPHY: "Трофей",
-  NATURE: "Природа",
+  WEAPON: "Weapon",
+  ARMOR: "Armor",
+  METAL: "Metal",
+  FIRE: "Fire",
+  POISON: "Poison",
+  BONE: "Bone",
+  RUNE: "Rune",
+  MAGIC: "Magic",
+  ALCHEMY: "Alchemy",
+  CURSED: "Cursed",
+  TROPHY: "Trophy",
+  NATURE: "Nature",
 };
 
 export function fmtStat(k: StatId, v: number): string {
@@ -87,18 +87,18 @@ export function itemCard(inst: Pick<ItemInstance, "itemId"> & { rot?: number; ti
   if (!def) return null;
   const tier = tierOf(inst);
   const stats: ItemStat[] = [
-    ...(def.category === "GEAR" ? [{ label: "Ранг", value: <span className="stat-tier">{TIER_ROMAN[tier - 1]}{tier < 3 ? " · слей с таким же" : " · максимум"}</span> }] : []),
+    ...(def.category === "GEAR" ? [{ label: "Tier", value: <span className="stat-tier">{TIER_ROMAN[tier - 1]}{tier < 3 ? " · merge with an identical one" : " · max"}</span> }] : []),
     ...statLines(scaleStats(def.stats, tierMult(inst))).map((l) => ({ label: l.label, value: <span className={l.neg ? "stat-neg" : "stat-pos"}>{l.value}</span> })),
     ...statLines(def.negativeStats).map((l) => ({ label: l.label, value: <span className="stat-neg">{l.value}</span> })),
   ];
-  if (def.use?.heal) stats.push({ label: "Лечит", value: def.use.heal });
-  if (def.use?.mana) stats.push({ label: "Мана", value: `+${def.use.mana}` });
+  if (def.use?.heal) stats.push({ label: "Heals", value: def.use.heal });
+  if (def.use?.mana) stats.push({ label: "Mana", value: `+${def.use.mana}` });
   const sz = shapeSize(def.id, inst.rot || 0);
-  const kind = def.category === "GEAR" ? (def.tags || []).map((t) => TAG_LABEL[t] ?? t).join(" · ") : def.category === "CONSUMABLE" ? "Расходник" : "Материал";
+  const kind = def.category === "GEAR" ? (def.tags || []).map((t) => TAG_LABEL[t] ?? t).join(" · ") : def.category === "CONSUMABLE" ? "Consumable" : "Material";
   const syn = (def.synergy || [])
     .map((r) => `★ ${r.text}${r.grantsSkillId && SKILLS[r.grantsSkillId] ? ` (${SKILLS[r.grantsSkillId].description})` : ""}`)
     .join("\n");
-  const description = [syn, def.description, def.visualOverride ? "Меняет облик героя на активном поле." : ""].filter(Boolean).join("\n");
+  const description = [syn, def.description, def.visualOverride ? "Changes the hero's look while on the active grid." : ""].filter(Boolean).join("\n");
   return (
     <ItemCard
       name={tier > 1 ? `${def.name} ${TIER_ROMAN[tier - 1]}` : def.name}

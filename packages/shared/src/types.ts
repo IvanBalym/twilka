@@ -300,7 +300,19 @@ export interface TalentNode {
   stats?: StatBlock;
   /** модификаторы скиллов за каждый ранг */
   skillMods?: Record<string, SkillMod>;
+  /** особые механики узла (docs/COMBAT.md §16): обрабатываются сервером по имени */
+  flags?: TalentFlag[];
 }
+
+export type TalentFlag =
+  // Roughneck
+  | "stun_long" | "flash_big" | "cheat_death"
+  // Breaker
+  | "bleed_stacks" | "crush_bleed" | "hold_heals" | "axe_ricochet" | "reflect" | "bleed_heals" | "cleave_knock"
+  // Distiller
+  | "burn_stacks" | "freeze_at2" | "acid_long" | "frost_ice" | "poison_spread" | "spell_vs_burn" | "spell_shatter" | "acid_poison_slow" | "wellfire" | "hoarfrost" | "poison_cap8"
+  // Sloughed
+  | "foresight" | "hive" | "negatives_attack" | "memory_entity";
 
 export interface TalentBranch {
   name: string;

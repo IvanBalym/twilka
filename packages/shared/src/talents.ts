@@ -1,6 +1,6 @@
 import { talentPoints } from "./constants";
 import { scaleStats } from "./formulas";
-import type { FormDef, SkillMod, StatBlock, TalentNode } from "./types";
+import type { FormDef, SkillMod, StatBlock, TalentFlag, TalentNode } from "./types";
 
 /**
  * Таланты — развилки (docs/COMBAT.md §5): ряд (row) = развилка, в каждом ряду можно взять ровно один узел из трёх.
@@ -96,4 +96,26 @@ export function unlockedSkills(form: FormDef, level: number): string[] {
 /** скиллы, открывающиеся ровно на этом уровне */
 export function unlocksAt(form: FormDef, level: number): string[] {
   return (form.skillUnlocks ?? []).filter((u) => u.level === level).map((u) => u.skill);
+}
+
+/** особые механики изученных узлов */
+export function talentFlags(form: FormDef, learned: Learned): Set<TalentFlag> {
+  const out = new Set<TalentFlag>();
+  for (const t of form.talents) if (learned[t.id]) for (const f of t.flags ?? []) out.add(f);
+  return out;
+}
+
+/** сколько узлов выбрано в колонке (ветке) */
+export function picksInBranch(form: FormDef, learned: Learned, col: number): number {
+  return form.talents.filter((t) => t.col === col && learned[t.id]).length;
+}
+
+/**
+ * Лимит карт Human Memory в колоде скрытой формы (docs/COMBAT.md §10):
+ * 2 + выборы ветки Resist (col 2) − выборы ветки Embrace (col 0), не меньше 0.
+ */
+export function humanMemoryLimit(form: FormDef, learned: Learned): number {
+  if (form.branch !== "ENTITY") return 0;
+  if (talentFlags(form, learned).has("negatives_attack")) return 0;
+  return Math.max(0, 2 + picksInBranch(form, learned, 2) - picksInBranch(form, learned, 0));
 }

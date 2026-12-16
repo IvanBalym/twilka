@@ -44,7 +44,7 @@ export function StoneDrawer({ open, onClose, title, side = "bottom", width, gold
           plain
           action={
             onClose && (
-              <WcButton icon iconSize={30} variant="stone" onClick={onClose} aria-label="Закрыть">
+              <WcButton icon iconSize={30} variant="stone" onClick={onClose} aria-label="Close">
                 <WcIcon name="close" size={16} />
               </WcButton>
             )

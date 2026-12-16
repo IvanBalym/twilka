@@ -290,3 +290,4 @@ input { user-select: text; -webkit-user-select: text; }
 .seq-slot--over { box-shadow: inset 0 0 0 1px rgba(255, 120, 80, 0.5); }
 .ribbon__mods { display: flex; flex-direction: column; gap: 2px; align-self: center; padding: 3px; border-radius: 4px; background: rgba(10, 10, 14, 0.8); box-shadow: 0 0 0 1px #000, 0 0 8px rgba(201, 160, 78, 0.7); font-size: 14px; line-height: 1; animation: vein-pulse 1s ease-in-out infinite; --vein: #c9a04e; }
 @keyframes vein-pulse { 50% { box-shadow: 0 0 0 1px #000, 0 0 14px var(--vein); } }
+.ribbon__slot--next { opacity: 0.4; filter: saturate(0.4); transform: scale(0.85); }

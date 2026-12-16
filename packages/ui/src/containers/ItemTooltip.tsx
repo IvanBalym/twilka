@@ -61,10 +61,10 @@ export function ItemCard({ name, rarity = "common", icon, kind, stats, weight, s
       {description && <div className="wc-item-card__desc">{description}</div>}
       {(weight != null || size) && (
         <div className="wc-item-card__row wc-muted">
-          {weight != null && <span>Вес {weight}</span>}
+          {weight != null && <span>Weight {weight}</span>}
           {size && (
             <span>
-              {size[0]}×{size[1]} клеток
+              {size[0]}×{size[1]} cells
             </span>
           )}
         </div>

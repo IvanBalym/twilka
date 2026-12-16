@@ -9,8 +9,8 @@ function Rewards({ q }: { q: QuestDef }) {
   const r = q.rewards;
   return (
     <div className="quest-rewards">
-      {r.profession && <span className="quest-reward quest-reward--prof">Профессия: {FORMS[r.profession].name}</span>}
-      {!!r.exp && <span className="quest-reward">✦ {r.exp} опыта</span>}
+      {r.profession && <span className="quest-reward quest-reward--prof">Profession: {FORMS[r.profession].name}</span>}
+      {!!r.exp && <span className="quest-reward">✦ {r.exp} exp</span>}
       {!!r.gold && <span className="quest-reward">🪙 {r.gold}</span>}
       {(r.items || []).map((it) =>
         ITEMS[it.id] ? (
@@ -50,12 +50,12 @@ export function QuestPanel() {
   list.sort((a, b) => order[a.state] - order[b.state]);
   return (
     <div className="quest-panel">
-      {!list.length && <p className="ritual-hint">Сейчас заданий нет.</p>}
+      {!list.length && <p className="ritual-hint">No quests right now.</p>}
       {list.map(({ q, state, reason }) => (
         <div key={q.id} className={`quest quest--${state}`}>
           <div className="quest__head">
             <b>{q.name}</b>
-            <small>{{ ready: "выполнено", available: "новое", active: "в процессе", locked: "закрыто", done: "сдано" }[state]}</small>
+            <small>{{ ready: "complete", available: "new", active: "in progress", locked: "locked", done: "turned in" }[state]}</small>
           </div>
           <p>{q.description}</p>
           <Objectives q={q} progress={ch.quests.active[q.id]} />
@@ -64,17 +64,17 @@ export function QuestPanel() {
           <div className="quest__btns">
             {state === "available" && (
               <WcButton size="sm" variant="gold" onClick={() => net.questAccept(q.id)}>
-                Взять
+                Accept
               </WcButton>
             )}
             {state === "ready" && (
               <WcButton size="sm" variant="gold" onClick={() => net.questTurnIn(q.id)}>
-                Сдать
+                Turn in
               </WcButton>
             )}
             {state === "active" && (
               <WcButton size="sm" variant="stone" onClick={() => net.questAbandon(q.id)}>
-                Отказаться
+                Abandon
               </WcButton>
             )}
           </div>
@@ -100,7 +100,7 @@ export function QuestTracker() {
           <div key={id} className={`quest-tracker__q${ready ? " ready" : ""}`}>
             <b>{ready ? "✓ " : ""}{q.name}</b>
             {ready ? (
-              <small>Вернитесь к тому, кто дал задание</small>
+              <small>Return to the quest giver</small>
             ) : (
               q.objectives.map((o, i) => (
                 <small key={i}>

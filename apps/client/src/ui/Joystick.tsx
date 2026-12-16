@@ -57,7 +57,7 @@ export function Joystick() {
           <div className="joystick-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
         </div>
       )}
-      {!origin && <div className="joystick-hint">Коснитесь, чтобы идти</div>}
+      {!origin && <div className="joystick-hint">Touch to move</div>}
     </div>
   );
 }
