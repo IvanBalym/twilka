@@ -33,7 +33,7 @@ export function Hud() {
       {/* ---------- верх ---------- */}
       <div className="hud-top">
         <div className="hud-portrait">
-          <span className="hud-portrait-face">{ch.form.type === "FORSAKEN" ? "💀" : ch.form.type === "ADEPT" ? "🧙" : ch.form.type === "GUARDIAN" ? "🛡️" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
+          <span className="hud-portrait-face">{ch.form.type === "SLOUGHED" ? "💀" : ch.form.type === "DISTILLER" ? "🧙" : ch.form.type === "BREAKER" ? "🛡️" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
           <WcLevel level={ch.form.level} className="hud-portrait-lv" />
         </div>
         <div className="hud-bars">

@@ -560,7 +560,7 @@ function AltarBody() {
   const ch = useUi((s) => s.character)!;
   return (
     <>
-      <p style={{ marginTop: 0 }}>Сосуд хранит отпечатки сущностей. У каждой формы свой уровень, таланты, активное поле и Ритуал; рюкзак общий.</p>
+      <p style={{ marginTop: 0 }}>Each form has its own level, talents, active grid and Ritual; the backpack is shared.</p>
       {ch.ritualForms.map((f) => (
         <div key={f} className="altar-ritual wc-slot">
           <span className="altar-face">🐐</span>
@@ -576,7 +576,7 @@ function AltarBody() {
       <div className="altar-forms">
         {ch.forms.map((f) => (
           <div key={f.type} className="altar-form wc-slot">
-            <span className="altar-face">{f.type === "FORSAKEN" ? "💀" : f.type === "ADEPT" ? "🧙" : f.type === "GUARDIAN" ? "🛡️" : "🧔"}</span>
+            <span className="altar-face">{f.type === "SLOUGHED" ? "💀" : f.type === "DISTILLER" ? "🧙" : f.type === "BREAKER" ? "🛡️" : "🧔"}</span>
             <div className="altar-info">
               <b>{f.name}</b>
               <span className="wc-muted">

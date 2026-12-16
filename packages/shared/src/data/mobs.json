@@ -1,7 +1,7 @@
 {
   "skeleton_minion": {
     "id": "skeleton_minion",
-    "name": "Скелет-прислужник",
+    "name": "Skeleton Thrall",
     "model": "Skeleton_Minion",
     "weapon": "Skeleton_Blade",
     "color": "#d8d2c0",
@@ -24,7 +24,7 @@
   },
   "skeleton_mage": {
     "id": "skeleton_mage",
-    "name": "Скелет-маг",
+    "name": "Skeleton Mage",
     "model": "Skeleton_Mage",
     "weapon": "Skeleton_Staff",
     "ranged": true,
@@ -48,7 +48,7 @@
   },
   "skeleton_warrior": {
     "id": "skeleton_warrior",
-    "name": "Скелет-воин",
+    "name": "Skeleton Warrior",
     "model": "Skeleton_Warrior",
     "weapon": "Skeleton_Axe",
     "offhand": "Skeleton_Shield_Small_A",
@@ -73,7 +73,7 @@
   },
   "skeleton_lord": {
     "id": "skeleton_lord",
-    "name": "Костяной Владыка",
+    "name": "The Bone Lord",
     "model": "Skeleton_Warrior",
     "weapon": "Skeleton_Axe",
     "offhand": "Skeleton_Shield_Large_A",
@@ -100,7 +100,7 @@
       {
         "id": "ground_slam",
         "type": "aoe_telegraph",
-        "name": "Удар по земле",
+        "name": "Ground Slam",
         "radius": 4,
         "windupMs": 1600,
         "cooldownMs": 8000,
@@ -110,7 +110,7 @@
       {
         "id": "grave_pool",
         "type": "aoe_telegraph",
-        "name": "Могильная лужа",
+        "name": "Grave Puddle",
         "radius": 2.5,
         "windupMs": 1400,
         "cooldownMs": 11000,
@@ -121,7 +121,7 @@
       {
         "id": "raise_dead",
         "type": "summon",
-        "name": "Поднять мертвецов",
+        "name": "Raise the Dead",
         "mobId": "skeleton_minion",
         "count": 2,
         "cooldownMs": 22000,

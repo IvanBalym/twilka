@@ -48,7 +48,7 @@ function HpBar({ getEnt, y, width = 1, color }: { getEnt: () => Ent | undefined;
 }
 
 function attackClip(weapon: string, form: string): string {
-  if (form === "FORSAKEN") return "Melee_1H_Attack_Slice_Diagonal";
+  if (form === "SLOUGHED") return "Melee_1H_Attack_Slice_Diagonal";
   if (!weapon) return "Melee_Unarmed_Attack_Punch_A";
   if (weapon.includes("staff")) return "Ranged_Magic_Shoot";
   if (weapon.includes("2handed")) return "Melee_2H_Attack_Chop";

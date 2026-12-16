@@ -92,8 +92,8 @@ export function newFormState(type: FormType): FormState {
 
 /** Стартовое оружие класса кладётся сразу на активное поле */
 const STARTER_GEAR: Partial<Record<FormType, string>> = {
-  HUMAN: "item_rusty_cleaver",
-  FORSAKEN: "item_bone_dagger",
+  ROUGHNECK: "item_rusty_cleaver",
+  SLOUGHED: "item_bone_dagger",
 };
 
 /** Герой всегда начинает Человеком; класс (Страж/Адепт) берётся квестом наставника на 10 уровне */
