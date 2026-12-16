@@ -13,6 +13,9 @@ import {
   formStatsAt,
   getForm,
   isGear,
+  newQuestLog,
+  PROFESSION_TREE,
+  type QuestLog,
   ITEMS,
   SEQUENCE_SLOTS,
   SKILLS,
@@ -62,6 +65,8 @@ export interface Character {
   pendingTransfer: { zoneId: string; spawnKey: string } | null;
   /** последний костёр/алтарь, у которого отдыхал герой */
   checkpoint: { zoneId: string; x: number; z: number } | null;
+  /** журнал квестов */
+  quests: QuestLog;
 }
 
 export type InvResult = { ok: true } | { ok: false; reason: string };
@@ -80,13 +85,13 @@ export function newFormState(type: FormType): FormState {
 
 /** Стартовое оружие класса кладётся сразу на активное поле */
 const STARTER_GEAR: Partial<Record<FormType, string>> = {
-  GUARDIAN: "item_rusty_cleaver",
-  ADEPT: "item_oak_staff",
+  HUMAN: "item_rusty_cleaver",
   FORSAKEN: "item_bone_dagger",
 };
 
-export function createCharacter(userId: string, name: string, gender: Gender, cls?: FormType): Character {
-  const start = cls && STARTER_CLASSES.includes(cls) ? cls : "GUARDIAN";
+/** Герой всегда начинает Человеком; класс (Страж/Адепт) берётся квестом наставника на 10 уровне */
+export function createCharacter(userId: string, name: string, gender: Gender, _cls?: FormType): Character {
+  const start = STARTER_CLASSES[0];
   const ch: Character = {
     userId,
     name,
@@ -101,6 +106,7 @@ export function createCharacter(userId: string, name: string, gender: Gender, cl
     autoAttack: true,
     pendingTransfer: null,
     checkpoint: null,
+    quests: newQuestLog(),
   };
   unlockForm(ch, start);
   addItem(ch, "health_potion", 3, true);
@@ -119,6 +125,42 @@ export function unlockForm(ch: Character, type: FormType): { isNew: boolean } {
   }
   ch.activeForm = type;
   return { isNew };
+}
+
+/**
+ * Смена профессии основного героя (ветка HUMAN): форма-предок заменяется новой, уровень с 1-го,
+ * предметы с активного поля переезжают (что не влезло в меньшее поле — в рюкзак).
+ * Выбор один: вторая профессия ветки после этого недоступна.
+ */
+export function changeProfession(ch: Character, to: FormType): InvResult {
+  const from = (Object.keys(PROFESSION_TREE) as FormType[]).find((f) => ch.forms[f] && PROFESSION_TREE[f]!.includes(to));
+  if (!from) return { ok: false, reason: "Эта профессия вам недоступна" };
+  const wasActive = ch.activeForm === from;
+  delete ch.forms[from];
+  ch.forms[to] = newFormState(to);
+  const n = activeGridSize(1);
+  const grid: GridSpec = { storage: "ACTIVE", w: n, h: n };
+  const moved = ch.items.filter((i) => i.storage === "ACTIVE" && i.formId === from);
+  const placed: ItemInstance[] = [];
+  for (const it of moved) {
+    it.formId = to;
+    if (it.x != null && it.y != null && canPlace(placed, it.itemId, it.x, it.y, it.rot || 0, grid)) {
+      placed.push(it);
+      continue;
+    }
+    const spot = findFreeSpot(placed, it.itemId, grid);
+    if (spot) {
+      Object.assign(it, spot);
+      placed.push(it);
+      continue;
+    }
+    const bag = findFreeSpot(ch.items.filter((i) => i.storage === "BACKPACK"), it.itemId, BACKPACK_GRID);
+    Object.assign(it, { storage: "BACKPACK", formId: null, ...(bag ?? { x: null, y: null, rot: 0 }) });
+  }
+  if (wasActive) ch.activeForm = to;
+  ch.hp = null;
+  ch.mp = null;
+  return { ok: true };
 }
 
 export function switchForm(ch: Character, type: FormType): InvResult {
@@ -360,5 +402,6 @@ export function viewOf(ch: Character): CharacterView {
     autoAttack: ch.autoAttack,
     cards: { ...ch.cards },
     ritualForms: ritualForms(ch),
+    quests: ch.quests,
   };
 }

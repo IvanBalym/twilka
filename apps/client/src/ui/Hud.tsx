@@ -5,6 +5,7 @@ import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
 import { PartyFrames, PartyInvitePrompt } from "./Party";
 import { SequenceRibbon } from "./Ribbon";
+import { QuestTracker } from "./Quests";
 
 export function Hud() {
   const hud = useUi((s) => s.hud);
@@ -32,7 +33,7 @@ export function Hud() {
       {/* ---------- верх ---------- */}
       <div className="hud-top">
         <div className="hud-portrait">
-          <span className="hud-portrait-face">{ch.form.type === "FORSAKEN" ? "💀" : ch.form.type === "ADEPT" ? "🧙" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
+          <span className="hud-portrait-face">{ch.form.type === "FORSAKEN" ? "💀" : ch.form.type === "ADEPT" ? "🧙" : ch.form.type === "GUARDIAN" ? "🛡️" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
           <WcLevel level={ch.form.level} className="hud-portrait-lv" />
         </div>
         <div className="hud-bars">
@@ -58,6 +59,7 @@ export function Hud() {
       </div>
 
       <PartyFrames />
+      <QuestTracker />
       <SequenceRibbon />
       <PartyInvitePrompt />
 

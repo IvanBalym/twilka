@@ -4,10 +4,16 @@ export type Stats3 = Record<StatKey, number>;
 export const STAT_KEYS: StatKey[] = ["str", "agi", "int"];
 
 export type Gender = "MALE" | "FEMALE";
-/** Страж (воин), Адепт (маг) — классы основного героя; Отрекшийся — скрытая форма на Колоде */
-export type FormType = "GUARDIAN" | "ADEPT" | "FORSAKEN";
-/** Классы, доступные при создании героя */
-export const STARTER_CLASSES: FormType[] = ["GUARDIAN", "ADEPT"];
+/**
+ * Человек — стартовая форма основного героя (первая профессия); на 10 уровне квестом наставника
+ * он становится Стражем (воин) или Адептом (маг) — ветка профессий, выбор один.
+ * Отрекшийся — скрытая форма-сущность на Колоде.
+ */
+export type FormType = "HUMAN" | "GUARDIAN" | "ADEPT" | "FORSAKEN";
+/** С чего начинается герой */
+export const STARTER_CLASSES: FormType[] = ["HUMAN"];
+/** Дерево профессий основного героя: из какой формы в какие можно перейти */
+export const PROFESSION_TREE: Partial<Record<FormType, FormType[]>> = { HUMAN: ["GUARDIAN", "ADEPT"] };
 export type FormBranch = "HUMAN" | "ENTITY";
 export type RotationMode = "SEQUENCE" | "DECK";
 
@@ -327,7 +333,7 @@ export interface Circle {
   r: number;
 }
 
-export type InteractableType = "portal" | "dungeon_entrance" | "merchant" | "stash" | "altar" | "campfire";
+export type InteractableType = "portal" | "dungeon_entrance" | "merchant" | "stash" | "altar" | "campfire" | "npc";
 
 export interface Interactable {
   id: string;
@@ -341,6 +347,8 @@ export interface Interactable {
   targetZone?: string;
   targetSpawn?: string;
   shop?: string[];
+  /** NPC: модель персонажа (characters/*.glb) */
+  model?: string;
 }
 
 export interface MobSpawn {

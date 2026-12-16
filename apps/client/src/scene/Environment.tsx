@@ -2,7 +2,10 @@ import { Suspense, useMemo, useRef, useEffect, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { generateProps, type Building, type Interactable, type ZoneDef, type ZoneProp } from "@twilka/shared";
+import { FOG_OFFSET, generateProps, giverMark, type Building, type Interactable, type ZoneDef, type ZoneProp } from "@twilka/shared";
+import { useUi } from "../state/ui";
+import { CharacterModel } from "./CharacterModel";
+import { CHARACTER_SCALE } from "./assets";
 import { getSpruceGeometry } from "./models";
 import { cloneProp, getPropParts, urls } from "./assets";
 
@@ -298,6 +301,30 @@ function Altar({ it }: { it: Interactable }) {
   );
 }
 
+/** NPC с квестами: модель персонажа и значок «!» / «?» над головой */
+function Npc({ it }: { it: Interactable }) {
+  const ch = useUi((s) => s.character);
+  const mark = ch ? giverMark(it.id, ch.quests, { level: ch.form.level, form: ch.form.type }) : null;
+  const sign = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (sign.current) sign.current.position.y = 2.9 + Math.sin(clock.elapsedTime * 2.5) * 0.08;
+  });
+  return (
+    <group position={[it.x, 0, it.z]} rotation={[0, Math.PI, 0]}>
+      <Suspense fallback={null}>
+        <CharacterModel model={it.model || "Ranger"} scale={CHARACTER_SCALE} select={() => ({ clip: "Idle_A", key: "idle" })} />
+      </Suspense>
+      {mark && (
+        <group ref={sign} position={[0, 2.9, 0]}>
+          <Html center zIndexRange={[6, 0]} style={{ pointerEvents: "none" }}>
+            <div className={`npc-mark${mark === "?" ? " npc-mark--ready" : ""}`}>{mark}</div>
+          </Html>
+        </group>
+      )}
+    </group>
+  );
+}
+
 export function InteractableView({ it }: { it: Interactable }) {
   let body: ReactElement | null = null;
   switch (it.type) {
@@ -319,11 +346,14 @@ export function InteractableView({ it }: { it: Interactable }) {
     case "altar":
       body = <Altar it={it} />;
       break;
+    case "npc":
+      body = <Npc it={it} />;
+      break;
   }
   return (
     <>
       {body}
-      <Html position={[it.x, it.type === "portal" ? 3.3 : 2.6, it.z]} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+      <Html position={[it.x, it.type === "portal" ? 3.3 : it.type === "npc" ? 2.35 : 2.6, it.z]} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
         <div className="world-label">{it.name}</div>
       </Html>
     </>
@@ -335,7 +365,7 @@ export function Environment({ zone }: { zone: ZoneDef }) {
   return (
     <>
       <color attach="background" args={[zone.sky]} />
-      {fog && <fog attach="fog" args={[fog.color, fog.near, fog.far]} />}
+      {fog && <fog attach="fog" args={[fog.color, fog.near + FOG_OFFSET, fog.far + FOG_OFFSET]} />}
       <ambientLight intensity={zone.ambient} />
       <hemisphereLight args={["#ffffff", zone.ground, zone.ambient * 0.5]} />
       <directionalLight position={[12, 20, 8]} intensity={zone.sun} />

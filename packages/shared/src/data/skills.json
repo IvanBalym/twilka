@@ -402,5 +402,65 @@
         "value": -20
       }
     ]
+  },
+  "human_strike": {
+    "id": "human_strike",
+    "name": "Удар",
+    "description": "100% AD физ. урона.",
+    "icon": "👊",
+    "target": "enemy",
+    "range": 2.0,
+    "delayMs": 1000,
+    "manaCost": 0,
+    "vfx": "swing",
+    "color": "#ffffff",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 1.0
+      }
+    ]
+  },
+  "human_stone_throw": {
+    "id": "human_stone_throw",
+    "name": "Бросок камня",
+    "description": "80% AD на расстоянии.",
+    "icon": "🪨",
+    "target": "enemy",
+    "range": 6.0,
+    "delayMs": 1200,
+    "manaCost": 3,
+    "vfx": "bolt",
+    "color": "#c8b89a",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.8
+      }
+    ]
+  },
+  "human_trip": {
+    "id": "human_trip",
+    "name": "Подножка",
+    "description": "60% AD и Замедление 30% на 2 с.",
+    "icon": "🦶",
+    "target": "enemy",
+    "range": 2.2,
+    "delayMs": 1100,
+    "manaCost": 5,
+    "vfx": "swing",
+    "color": "#e0d0a0",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.6
+      },
+      {
+        "type": "status",
+        "status": "SLOW",
+        "pct": 0.3,
+        "durationMs": 2000
+      }
+    ]
   }
 }

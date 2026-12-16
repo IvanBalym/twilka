@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { CharacterView, Interactable, PartyInvitedMsg, PartyMemberView, TimelineMsg } from "@twilka/shared";
 
-export type Panel = null | "inventory" | "ritual" | "shop" | "stash" | "altar" | "party";
+export type Panel = null | "inventory" | "ritual" | "shop" | "stash" | "altar" | "party" | "quests";
 
 export interface Toast {
   id: number;
@@ -22,6 +22,9 @@ export interface UiState {
   target: { id: string; name: string; hp: number; mhp: number; lv: number } | null;
   panel: Panel;
   shop: string[];
+  /** NPC, чьё окно заданий открыто */
+  questNpc: string | null;
+  questNpcName: string;
   toasts: Toast[];
   nearby: Interactable | null;
   /** название местности под героем */
@@ -52,6 +55,8 @@ export const useUi = create<UiState>(() => ({
   target: null,
   panel: null,
   shop: [],
+  questNpc: null,
+  questNpcName: "",
   toasts: [],
   nearby: null,
   regionName: null,

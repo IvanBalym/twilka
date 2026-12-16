@@ -26,6 +26,7 @@ export interface WorldInteractable {
   targetSpawn?: string;
   shop?: string[];
   region?: string;
+  model?: string;
 }
 
 export interface WorldIndex {

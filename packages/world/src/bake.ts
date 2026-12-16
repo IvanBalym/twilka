@@ -273,7 +273,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
   const UNIT_R = 0.45;
   for (const d of doodads) if (d.solid) blockCircle(d.x, d.z, d.r + UNIT_R);
   for (const b of objects.buildings) blockCircle(b.x, b.z, Math.max(b.w, b.d) * 0.55 + UNIT_R);
-  for (const it of objects.interactables) if (["campfire", "stash", "altar", "merchant"].includes(it.type)) blockCircle(it.x, it.z, 0.8 + UNIT_R);
+  for (const it of objects.interactables) if (["campfire", "stash", "altar", "merchant", "npc"].includes(it.type)) blockCircle(it.x, it.z, (it.type === "npc" ? 0.4 : 0.8) + UNIT_R);
   // чаща: правила с blocks делают местность сплошной стеной
   const thicketRules: { b: number; rule: DoodadRule }[] = [];
   model.biomeIds.forEach((bid, bi) => (lib.biomes[bid].doodads || []).forEach((rule) => rule.blocks && thicketRules.push({ b: bi, rule })));

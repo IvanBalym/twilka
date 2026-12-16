@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { shapeSdf, type Interactable, type WorldChunk, type WorldIndex, type WorldShape } from "@twilka/shared";
+import { FOG_OFFSET, shapeSdf, type Interactable, type WorldChunk, type WorldIndex, type WorldShape } from "@twilka/shared";
 import { world } from "../state/world";
 import { urls, getPropParts } from "../scene/assets";
 import { getSpruceGeometry } from "../scene/models";
@@ -287,7 +287,7 @@ function Atmosphere({ index }: { index: WorldIndex }) {
     const b = index.biomes[0]?.ambience ?? {};
     return {
       sky: new THREE.Color(b.sky ?? "#9fc5e8"),
-      fog: new THREE.Fog(b.fog?.color ?? "#a9c7d8", b.fog?.near ?? 40, b.fog?.far ?? 110),
+      fog: new THREE.Fog(b.fog?.color ?? "#a9c7d8", (b.fog?.near ?? 40) + FOG_OFFSET, (b.fog?.far ?? 110) + FOG_OFFSET),
       ambient: b.ambient ?? 0.7,
       sun: b.sun ?? 1.1,
       tmp: new THREE.Color(),
@@ -311,8 +311,8 @@ function Atmosphere({ index }: { index: WorldIndex }) {
     if (a.sky) state.sky.lerp(state.tmp.set(a.sky), k);
     if (a.fog) {
       state.fog.color.lerp(state.tmp.set(a.fog.color), k);
-      state.fog.near += (a.fog.near - state.fog.near) * k;
-      state.fog.far += (a.fog.far - state.fog.far) * k;
+      state.fog.near += (a.fog.near + FOG_OFFSET - state.fog.near) * k;
+      state.fog.far += (a.fog.far + FOG_OFFSET - state.fog.far) * k;
     }
     if (a.ambient != null) state.ambient += (a.ambient - state.ambient) * k;
     if (a.sun != null) state.sun += (a.sun - state.sun) * k;

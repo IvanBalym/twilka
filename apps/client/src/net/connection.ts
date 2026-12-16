@@ -103,7 +103,7 @@ function bind(r: Room) {
     if (live()) void enterZone(m.zoneId, m.create, m.instanceKey);
   });
   r.onMessage(MSG.UI_OPEN, (m: UiOpenMsg) => {
-    useUi.setState({ panel: m.panel, shop: m.shop || [] });
+    useUi.setState({ panel: m.panel, shop: m.shop || [], ...(m.npc ? { questNpc: m.npc, questNpcName: m.npcName || "" } : {}) });
   });
   r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.text, m.kind || "info"));
   r.onMessage(MSG.TIMELINE, (m: TimelineMsg) => live() && useUi.setState({ timeline: { ...m, at: performance.now() } }));
@@ -262,6 +262,15 @@ export const net = {
   },
   ritual(form: FormType) {
     room?.send(MSG.ALTAR_RITUAL, { form });
+  },
+  questAccept(id: string) {
+    room?.send(MSG.QUEST_ACCEPT, { id });
+  },
+  questTurnIn(id: string) {
+    room?.send(MSG.QUEST_TURNIN, { id });
+  },
+  questAbandon(id: string) {
+    room?.send(MSG.QUEST_ABANDON, { id });
   },
   partyInvite(targetId: string) {
     room?.send(MSG.PARTY_INVITE, { targetId });

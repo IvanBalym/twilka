@@ -73,8 +73,11 @@ export function effectiveDelay(delayMs: number, haste: number): number {
 }
 
 /** Опыт, нужный для перехода с level на level+1 */
+/** Для тестирования опыта нужно в 3 раза меньше */
+export const EXP_TEST_DIVISOR = 3;
+
 export function expToNext(level: number): number {
-  return Math.round(40 * Math.pow(level, 1.7));
+  return Math.max(1, Math.round((40 * Math.pow(level, 1.7)) / EXP_TEST_DIVISOR));
 }
 
 /** Снижение урона защитой */

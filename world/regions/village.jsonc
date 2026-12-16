@@ -10,6 +10,9 @@
     { "interactable": { "id": "v_merchant", "type": "merchant", "name": "Торговец", "action": "Торговать", "at": [-7, 41], "radius": 2.6,
       "shop": ["health_potion", "mana_potion", "item_rusty_cleaver", "item_oak_staff", "item_iron_plate", "item_cracked_buckler", "item_wormwood"] } },
     { "interactable": { "id": "v_stash", "type": "stash", "name": "Общий сундук", "action": "Открыть сундук", "at": [7, 41], "radius": 2.2 } },
+    { "interactable": { "id": "v_elder", "type": "npc", "name": "Староста Ефим", "action": "Поговорить", "model": "Ranger", "at": [-3, 37.5], "radius": 2.4 } },
+    { "interactable": { "id": "v_mentor_guardian", "type": "npc", "name": "Наставник Стражей Гаррет", "action": "Поговорить", "model": "Knight", "at": [7, 50.5], "radius": 2.4 } },
+    { "interactable": { "id": "v_mentor_adept", "type": "npc", "name": "Наставница Адептов Мирена", "action": "Поговорить", "model": "Mage", "at": [2.5, 55], "radius": 2.4 } },
     { "interactable": { "id": "v_altar", "type": "altar", "name": "Алтарь Отражений", "action": "Алтарь Отражений", "at": [-7, 51], "radius": 2.6 } },
 
     { "building": { "at": [-13, 35], "w": 6, "d": 5, "h": 3, "color": "#a58a62", "roof": "#7a3b2e" } },

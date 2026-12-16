@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cx, rarityClass, type Rarity } from "../utils";
 
 /** Предмет произвольной формы (тетрамино) на сетке */
@@ -29,8 +29,17 @@ export interface ShapeGridProps {
   preview?: { cells: [number, number][]; ok: boolean } | null;
   /** звёзды показывать у всех предметов (иначе — только у выбранного) */
   allStars?: boolean;
+  /** нажатие на предмет — начало перетаскивания (cell — клетка предмета под пальцем) */
+  onItemPointerDown?: (id: string, cell: [number, number], e: ReactPointerEvent) => void;
+  /** предмет, который сейчас тащат: на месте остаётся полупрозрачный след */
+  draggingId?: string | null;
+  /** корневой элемент — чтобы контроллер перетаскивания мог найти клетку под пальцем */
+  rootRef?: (el: HTMLDivElement | null) => void;
   className?: string;
 }
+
+/** Отступ сетки от края (для расчёта клетки под пальцем) */
+export const SHAPE_GRID_PAD = 4;
 
 const PAD = 4;
 
@@ -38,7 +47,7 @@ const PAD = 4;
  * Сетка «как в Backpack Brawl»: предметы любой формы с поворотом, звёзды синергии
  * (★ золотая — сосед подходит, серая — пусто), тап-выбор и тап-перенос.
  */
-export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, onCellTap, preview, allStars, className }: ShapeGridProps) {
+export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, onCellTap, preview, allStars, onItemPointerDown, draggingId, rootRef, className }: ShapeGridProps) {
   const W = cols * cell + PAD * 2;
   const H = rows * cell + PAD * 2;
   const owner = new Map<string, ShapeGridItem>();
@@ -56,7 +65,7 @@ export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, 
   };
 
   return (
-    <div className={cx("wc-grid wc-shape-grid", className)} style={{ width: W, height: H }}>
+    <div ref={rootRef} className={cx("wc-grid wc-shape-grid", className)} style={{ width: W, height: H }}>
       {Array.from({ length: rows * cols }, (_, i) => {
         const x = i % cols, y = Math.floor(i / cols);
         const k = `${x},${y}`;
@@ -76,7 +85,7 @@ export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, 
         const cx0 = (Math.min(...xs) + Math.max(...xs) + 1) / 2, cy0 = (Math.min(...ys) + Math.max(...ys) + 1) / 2;
         const anchor = [...it.cells].sort((a, b) => Math.hypot(a[0] + 0.5 - cx0, a[1] + 0.5 - cy0) - Math.hypot(b[0] + 0.5 - cx0, b[1] + 0.5 - cy0))[0];
         return (
-          <div key={it.id} className={cx("wc-shape", rarityClass(it.rarity), it.id === selectedId && "wc-shape--selected", it.glow && "wc-shape--glow")}>
+          <div key={it.id} className={cx("wc-shape", rarityClass(it.rarity), it.id === selectedId && "wc-shape--selected", it.glow && "wc-shape--glow", it.id === draggingId && "wc-shape--dragging")}>
             {it.cells.map(([x, y]) => {
               const edge = (dx: number, dy: number) => !set.has(`${x + dx},${y + dy}`);
               return (
@@ -84,7 +93,8 @@ export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, 
                   key={`${x},${y}`}
                   className={cx("wc-shape__cell", edge(0, -1) && "t", edge(1, 0) && "r", edge(0, 1) && "b", edge(-1, 0) && "l")}
                   style={{ left: PAD + x * cell, top: PAD + y * cell, width: cell, height: cell }}
-                  onClick={() => tap(x, y)}
+                  onClick={onItemPointerDown ? undefined : () => tap(x, y)}
+                  onPointerDown={onItemPointerDown ? (e) => onItemPointerDown(it.id, [x, y], e) : undefined}
                 />
               );
             })}

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CAMERA_DISTANCE, CAMERA_PITCH_DEG, dist2, moveWithCollision, shapeSdf, type Interactable, type ZoneDef } from "@twilka/shared";
+import { CAMERA_DISTANCE, CAMERA_PITCH_DEG, CAMERA_ZOOM, dist2, moveWithCollision, shapeSdf, type Interactable, type ZoneDef } from "@twilka/shared";
 
 /** Всё, что контроллеру нужно знать о зоне: движение, интерактивы, камера, подписи */
 export interface ZoneView {
@@ -28,7 +28,7 @@ export function legacyView(zone: ZoneDef): ZoneView {
         if (d < cz.radius) {
           const w = 1 - d / cz.radius;
           const s = w * w * (3 - 2 * w);
-          distance = THREE.MathUtils.lerp(distance, cz.distance, s);
+          distance = THREE.MathUtils.lerp(distance, cz.distance * CAMERA_ZOOM, s);
           pitch = THREE.MathUtils.lerp(pitch, cz.pitchDeg, s);
         }
       }

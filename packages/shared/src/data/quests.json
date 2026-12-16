@@ -1,0 +1,138 @@
+{
+  "q_elder_bones": {
+    "id": "q_elder_bones",
+    "name": "Кости у тропы",
+    "giver": "v_elder",
+    "description": "Мертвецы бродят у самой деревни. Упокой пятерых скелетов в Проклятом лесу — и я не останусь в долгу.",
+    "completeText": "Спасибо, путник. Держи — пригодится.",
+    "objectives": [
+      {
+        "type": "kill",
+        "mobs": [
+          "skeleton_minion",
+          "skeleton_mage",
+          "skeleton_warrior",
+          "skeleton_lord"
+        ],
+        "count": 5,
+        "text": "Скелеты в лесу"
+      }
+    ],
+    "rewards": {
+      "exp": 60,
+      "gold": 25,
+      "items": [
+        {
+          "id": "health_potion",
+          "qty": 2
+        }
+      ]
+    }
+  },
+  "q_elder_graveyard": {
+    "id": "q_elder_graveyard",
+    "name": "Прополка кладбища",
+    "giver": "v_elder",
+    "description": "Скелеты лезут снова и снова. Каждые восемь упокоенных — и я плачу золотом.",
+    "completeText": "Опять полегчало. До следующего раза.",
+    "objectives": [
+      {
+        "type": "kill",
+        "mobs": [
+          "skeleton_minion",
+          "skeleton_mage",
+          "skeleton_warrior",
+          "skeleton_lord"
+        ],
+        "count": 8,
+        "text": "Скелеты"
+      }
+    ],
+    "rewards": {
+      "exp": 80,
+      "gold": 20
+    },
+    "requires": {
+      "questsDone": [
+        "q_elder_bones"
+      ]
+    },
+    "repeatable": true
+  },
+  "q_path_guardian": {
+    "id": "q_path_guardian",
+    "name": "Путь Стража",
+    "giver": "v_mentor_guardian",
+    "description": "Страж держит удар, чтобы другие жили. Докажи, что выстоишь: упокой десять скелетов. Выберешь этот путь — путь Адепта для тебя закроется.",
+    "completeText": "Отныне ты — Страж. Носи этот щит с честью.",
+    "objectives": [
+      {
+        "type": "kill",
+        "mobs": [
+          "skeleton_minion",
+          "skeleton_mage",
+          "skeleton_warrior",
+          "skeleton_lord"
+        ],
+        "count": 10,
+        "text": "Скелеты"
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "gold": 50,
+      "items": [
+        {
+          "id": "item_cracked_buckler",
+          "qty": 1
+        }
+      ],
+      "profession": "GUARDIAN"
+    },
+    "requires": {
+      "minLevel": 10,
+      "forms": [
+        "HUMAN"
+      ]
+    },
+    "exclusiveGroup": "first_profession"
+  },
+  "q_path_adept": {
+    "id": "q_path_adept",
+    "name": "Путь Адепта",
+    "giver": "v_mentor_adept",
+    "description": "Эфир слушается лишь тех, кто не дрогнет. Упокой десять скелетов — и я открою тебе магию. Выберешь этот путь — путь Стража для тебя закроется.",
+    "completeText": "Отныне ты — Адепт. Этот осколок станет твоим первым фокусом.",
+    "objectives": [
+      {
+        "type": "kill",
+        "mobs": [
+          "skeleton_minion",
+          "skeleton_mage",
+          "skeleton_warrior",
+          "skeleton_lord"
+        ],
+        "count": 10,
+        "text": "Скелеты"
+      }
+    ],
+    "rewards": {
+      "exp": 0,
+      "gold": 50,
+      "items": [
+        {
+          "id": "item_ember_whetstone",
+          "qty": 1
+        }
+      ],
+      "profession": "ADEPT"
+    },
+    "requires": {
+      "minLevel": 10,
+      "forms": [
+        "HUMAN"
+      ]
+    },
+    "exclusiveGroup": "first_profession"
+  }
+}

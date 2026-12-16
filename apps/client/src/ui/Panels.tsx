@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import {
   ChainedModal,
   CurrencyPill,
   ItemTooltip,
   MetalTabs,
   ShapeGrid,
+  SHAPE_GRID_PAD,
   StoneDrawer,
   WcButton,
   WcDivider,
@@ -27,10 +28,12 @@ import {
   type GridSpec,
   type ItemInstance,
 } from "@twilka/shared";
+import { createPortal } from "react-dom";
 import { net } from "../net/connection";
 import { pushToast, useUi } from "../state/ui";
 import { ItemIcon, itemCard, itemRarity, statLines } from "./itemVisual";
 import { PartyPanel } from "./Party";
+import { QuestPanel } from "./Quests";
 
 function close() {
   useUi.setState({ panel: null });
@@ -67,12 +70,6 @@ function toShapes(items: ItemInstance[], storage: "ACTIVE" | "BACKPACK", activeS
     });
 }
 
-/** Первая клетка формы (по строкам) — она встаёт в клетку, по которой тапнули */
-function originFor(itemId: string, rot: number, tx: number, ty: number) {
-  const [c0] = [...shapeCells(itemId, rot)].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  return { x: tx - c0[0], y: ty - c0[1] };
-}
-
 const KEY_STATS: { k: keyof import("@twilka/shared").FinalStats; label: string; pct?: boolean }[] = [
   { k: "maxHp", label: "HP" },
   { k: "maxMp", label: "Мана" },
@@ -88,9 +85,36 @@ const KEY_STATS: { k: keyof import("@twilka/shared").FinalStats; label: string; 
   { k: "dodge", label: "Уклонение", pct: true },
 ];
 
+/** Состояние перетаскивания: какой предмет, за какую его клетку взяли, поворот, где палец */
+interface DragState {
+  id: string;
+  itemId: string;
+  from: "ACTIVE" | "BACKPACK";
+  rot: number;
+  /** индекс клетки формы под пальцем — при повороте берём ту же клетку */
+  grabIdx: number;
+  pointerId: number;
+  sx: number;
+  sy: number;
+  px: number;
+  py: number;
+  started: boolean;
+}
+
+const DRAG_THRESHOLD = 8;
+
+/**
+ * Инвентарь как в Backpack Brawl:
+ * — нажал и тянешь — предмет едет за пальцем, на сетке видно, встанет ли он (зелёный/красный);
+ * — второе касание экрана (другим пальцем) во время перетаскивания — поворот на 90°;
+ * — отпустил — предмет ложится (или возвращается на место); короткий тап — карточка предмета.
+ */
 function InventoryBody() {
   const ch = useUi((s) => s.character)!;
   const [sel, setSel] = useState<string | null>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const gridEls = useRef<Record<"ACTIVE" | "BACKPACK", HTMLDivElement | null>>({ ACTIVE: null, BACKPACK: null });
   const vw = useViewport();
   const n = ch.form.gridSize;
   const cell = Math.max(36, Math.min(52, Math.floor((Math.min(vw, 480) - 60) / 6)));
@@ -100,6 +124,79 @@ function InventoryBody() {
   const activeSyn = new Set<string>(grid.synergies.filter((s) => s.active).map((s) => s.instId));
   const selected = items.find((i) => i.id === sel) ?? null;
   const selDef = selected ? ITEMS[selected.itemId] : undefined;
+  const specOf = (g: "ACTIVE" | "BACKPACK") => (g === "ACTIVE" ? active : BACKPACK_GRID);
+
+  const update = (d: DragState | null) => {
+    dragRef.current = d;
+    setDrag(d);
+  };
+
+  /** Куда ляжет предмет, если отпустить сейчас */
+  const dropTarget = (d: DragState) => {
+    const grab = shapeCells(d.itemId, d.rot)[d.grabIdx];
+    for (const g of ["ACTIVE", "BACKPACK"] as const) {
+      const el = gridEls.current[g];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (d.px < r.left || d.px > r.right || d.py < r.top || d.py > r.bottom) continue;
+      // снап по призраку: его левый верхний угол — к ближайшей клетке (так, как предмет видно под пальцем)
+      const x = Math.round((d.px - r.left - SHAPE_GRID_PAD) / cell - grab[0] - 0.5);
+      const y = Math.round((d.py - r.top - SHAPE_GRID_PAD) / cell - grab[1] - 0.5);
+      const def = ITEMS[d.itemId];
+      const pool = items.filter((i) => i.storage === g);
+      const ok = (g === "BACKPACK" || isGear(def)) && canPlace(pool, d.itemId, x, y, d.rot, specOf(g), d.id);
+      return { grid: g, x, y, ok, cells: shapeCells(d.itemId, d.rot).map(([sx, sy]) => [x + sx, y + sy] as [number, number]) };
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      const d = dragRef.current;
+      if (!d || e.pointerId !== d.pointerId) return;
+      const started = d.started || Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > DRAG_THRESHOLD;
+      if (started) e.preventDefault();
+      update({ ...d, px: e.clientX, py: e.clientY, started });
+    };
+    const down = (e: PointerEvent) => {
+      const d = dragRef.current;
+      // второе касание, пока держим предмет, — поворот
+      if (!d || e.pointerId === d.pointerId) return;
+      e.preventDefault();
+      update({ ...d, rot: (d.rot + 1) % 4, started: true });
+    };
+    const up = (e: PointerEvent) => {
+      const d = dragRef.current;
+      if (!d || e.pointerId !== d.pointerId) return;
+      update(null);
+      if (!d.started) {
+        setSel((cur) => (cur === d.id ? null : d.id));
+        return;
+      }
+      const t = dropTarget(d);
+      if (t?.ok) net.moveItem(d.id, t.grid, t.x, t.y, d.rot);
+      else if (t) pushToast(t.grid === "ACTIVE" && !isGear(ITEMS[d.itemId]) ? "На активное поле кладут только снаряжение" : "Сюда не помещается", "warn");
+    };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerdown", down, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  });
+
+  const startDrag = (id: string, at: [number, number], e: ReactPointerEvent) => {
+    if (dragRef.current) return;
+    const inst = items.find((i) => i.id === id);
+    if (!inst || inst.x == null || inst.y == null) return;
+    const rot = inst.rot || 0;
+    const grabIdx = Math.max(0, shapeCells(inst.itemId, rot).findIndex(([cx, cy]) => inst.x! + cx === at[0] && inst.y! + cy === at[1]));
+    update({ id, itemId: inst.itemId, from: inst.storage === "ACTIVE" ? "ACTIVE" : "BACKPACK", rot, grabIdx, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, started: false });
+  };
 
   const starsFor = (it: ItemInstance) =>
     (ITEMS[it.itemId].synergy || []).flatMap((_, ri) => {
@@ -107,29 +204,39 @@ function InventoryBody() {
       return starCells(it.itemId, ri, it.rot || 0).map(([sx, sy], k) => ({ x: it.x! + sx, y: it.y! + sy, filled: !!st?.stars[k]?.filledBy }));
     });
 
-  const place = (to: "ACTIVE" | "BACKPACK", tx: number, ty: number) => {
-    if (!selected || !selDef) return;
-    if (to === "ACTIVE" && !isGear(selDef)) return pushToast("На активное поле кладут только снаряжение", "warn");
-    const rot = selected.rot || 0;
-    const o = originFor(selected.itemId, rot, tx, ty);
-    const spec = to === "ACTIVE" ? active : BACKPACK_GRID;
-    const pool = items.filter((i) => i.storage === to);
-    if (!canPlace(pool, selected.itemId, o.x, o.y, rot, spec, selected.id)) return pushToast("Сюда не помещается", "warn");
-    net.moveItem(selected.id, to, o.x, o.y, rot);
-  };
+  const target = drag?.started ? dropTarget(drag) : null;
+  const previewFor = (g: "ACTIVE" | "BACKPACK") => (target && target.grid === g ? { cells: target.cells, ok: target.ok } : null);
 
-  const rotate = () => {
-    if (!selected || selected.x == null) return;
-    const rot = ((selected.rot || 0) + 1) % 4;
-    const to = selected.storage === "ACTIVE" ? "ACTIVE" : "BACKPACK";
-    const spec = to === "ACTIVE" ? active : BACKPACK_GRID;
-    const pool = items.filter((i) => i.storage === to);
-    // пробуем повернуть на месте, иначе — сдвинуть внутри сетки
-    for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1]]) {
-      if (canPlace(pool, selected.itemId, selected.x + dx, selected.y! + dy, rot, spec, selected.id)) return net.moveItem(selected.id, to, selected.x + dx, selected.y! + dy, rot);
-    }
-    pushToast("Нет места для поворота — переложите соседей", "warn");
-  };
+  // призрак под пальцем: клетка захвата — ровно под пальцем
+  let ghost: ReactElement | null = null;
+  if (drag?.started) {
+    const def = ITEMS[drag.itemId];
+    const cells = shapeCells(drag.itemId, drag.rot);
+    const grab = cells[drag.grabIdx];
+    const stars = (def.synergy || []).flatMap((_, ri) => starCells(drag.itemId, ri, drag.rot));
+    ghost = (
+      <div className={`wc-shape-ghost wc-shape ${"wc-rarity--" + itemRarity(def)}${target && !target.ok ? " wc-shape-ghost--bad" : ""}`} style={{ transform: `translate(${drag.px}px, ${drag.py}px)` }}>
+        {cells.map(([x, y], i) => {
+          const has = (dx: number, dy: number) => cells.some((c) => c[0] === x + dx && c[1] === y + dy);
+          return (
+            <div
+              key={i}
+              className={`wc-shape__cell${has(0, -1) ? "" : " t"}${has(1, 0) ? "" : " r"}${has(0, 1) ? "" : " b"}${has(-1, 0) ? "" : " l"}`}
+              style={{ left: (x - grab[0] - 0.5) * cell, top: (y - grab[1] - 0.5) * cell, width: cell, height: cell }}
+            />
+          );
+        })}
+        {stars.map(([x, y], i) => (
+          <div key={`s${i}`} className="wc-star" style={{ left: (x - grab[0]) * cell, top: (y - grab[1]) * cell, fontSize: Math.max(12, cell * 0.34) }}>
+            ★
+          </div>
+        ))}
+        <div className="wc-shape__icon" style={{ left: (cells[0][0] - grab[0] - 0.5) * cell, top: (cells[0][1] - grab[1] - 0.5) * cell, width: cell, height: cell, fontSize: cell * 0.55 }}>
+          <ItemIcon def={def} size={22} />
+        </div>
+      </div>
+    );
+  }
 
   const st = ch.form.stats;
   const over = ch.weight > st.maxWeight * OVERWEIGHT_THRESHOLD;
@@ -137,7 +244,7 @@ function InventoryBody() {
     <div className="inv2">
       <div className="inv2-head">
         <span className="wc-label">Активное поле · {n}×{n}</span>
-        <small>предметы здесь дают статы и синергии</small>
+        <small>тяни предмет · второе касание — поворот</small>
       </div>
       <div className="inv2-grid">
         <ShapeGrid
@@ -146,43 +253,29 @@ function InventoryBody() {
           cell={cell}
           items={toShapes(items, "ACTIVE", activeSyn, starsFor)}
           selectedId={sel}
-          onSelect={setSel}
-          onCellTap={(x, y) => place("ACTIVE", x, y)}
+          onItemPointerDown={startDrag}
+          draggingId={drag?.started ? drag.id : null}
+          preview={previewFor("ACTIVE")}
+          rootRef={(el) => (gridEls.current.ACTIVE = el)}
         />
       </div>
 
-      {selected && selDef && (
+      {selected && selDef && !drag?.started && (
         <div className="inv2-sel">
           {itemCard(selected)}
-          <div className="inv2-sel__btns">
-            {isGear(selDef) && (
-              <WcButton size="sm" variant="stone" onClick={rotate}>
-                ⟳ Повернуть
-              </WcButton>
-            )}
-            {selected.storage === "BACKPACK" && isGear(selDef) && (
-              <WcButton size="sm" variant="gold" onClick={() => net.moveItem(selected.id, "ACTIVE")}>
-                На поле
-              </WcButton>
-            )}
-            {selected.storage === "ACTIVE" && (
-              <WcButton size="sm" variant="stone" onClick={() => net.moveItem(selected.id, "BACKPACK")}>
-                В рюкзак
-              </WcButton>
-            )}
-            {selDef.use && (
+          {selDef.use && (
+            <div className="inv2-sel__btns">
               <WcButton size="sm" variant="primary" onClick={() => net.use(selected.id)}>
                 Использовать
               </WcButton>
-            )}
-          </div>
-          <small className="inv2-hint">Тап по клетке любой сетки — переложить сюда (первая клетка предмета встанет в неё).</small>
+            </div>
+          )}
         </div>
       )}
 
       <div className="inv2-head">
         <span className="wc-label">Рюкзак</span>
-        <small>хранилище: статов не даёт, но весит</small>
+        <small>статов не даёт, но весит</small>
       </div>
       <div className="inv2-grid">
         <ShapeGrid
@@ -191,10 +284,13 @@ function InventoryBody() {
           cell={cell}
           items={toShapes(items, "BACKPACK", activeSyn, () => [])}
           selectedId={sel}
-          onSelect={setSel}
-          onCellTap={(x, y) => place("BACKPACK", x, y)}
+          onItemPointerDown={startDrag}
+          draggingId={drag?.started ? drag.id : null}
+          preview={previewFor("BACKPACK")}
+          rootRef={(el) => (gridEls.current.BACKPACK = el)}
         />
       </div>
+      {ghost && createPortal(ghost, document.body)}
       <WcProgressBar value={ch.weight} max={st.maxWeight} kind={over ? "danger" : "weight"} label height={10} />
 
       <WcDivider />
@@ -428,7 +524,7 @@ function AltarBody() {
       <div className="altar-forms">
         {ch.forms.map((f) => (
           <div key={f.type} className="altar-form wc-slot">
-            <span className="altar-face">{f.type === "FORSAKEN" ? "💀" : f.type === "ADEPT" ? "🧙" : "🛡️"}</span>
+            <span className="altar-face">{f.type === "FORSAKEN" ? "💀" : f.type === "ADEPT" ? "🧙" : f.type === "GUARDIAN" ? "🛡️" : "🧔"}</span>
             <div className="altar-info">
               <b>{f.name}</b>
               <span className="wc-muted">
@@ -452,6 +548,7 @@ function AltarBody() {
 export function Panels() {
   const panel = useUi((s) => s.panel);
   const ch = useUi((s) => s.character);
+  const questNpcName = useUi((s) => s.questNpcName);
   if (!ch) return null;
   return (
     <>
@@ -466,6 +563,9 @@ export function Panels() {
       </ChainedModal>
       <ChainedModal open={panel === "altar"} onClose={close} title="Алтарь Отражений" gold width={460}>
         <AltarBody />
+      </ChainedModal>
+      <ChainedModal open={panel === "quests"} onClose={close} title={questNpcName || "Задания"} width={460}>
+        <QuestPanel />
       </ChainedModal>
       <ChainedModal open={panel === "party"} onClose={close} title="Группа" width={420}>
         <PartyPanel />

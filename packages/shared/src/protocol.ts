@@ -1,4 +1,5 @@
 import type { FinalStats, FormType, Gender, ItemInstance, RotationMode, StatusId } from "./types";
+import type { QuestLog } from "./quests";
 
 /** Имена сообщений (Colyseus room.send / onMessage) */
 export const MSG = {
@@ -19,6 +20,9 @@ export const MSG = {
   PARTY_RESPOND: "party_respond",
   PARTY_LEAVE: "party_leave",
   PARTY_KICK: "party_kick",
+  QUEST_ACCEPT: "quest_accept",
+  QUEST_TURNIN: "quest_turnin",
+  QUEST_ABANDON: "quest_abandon",
   // сервер -> клиент
   INIT: "init",
   SNAPSHOT: "snap",
@@ -232,6 +236,8 @@ export interface CharacterView {
   cards: Record<string, number>;
   /** у Алтаря доступен ритуал (есть трофей, форма ещё не открыта) */
   ritualForms: FormType[];
+  /** журнал квестов */
+  quests: QuestLog;
 }
 
 export interface InitMsg {
@@ -286,8 +292,14 @@ export interface PartyStateMsg {
 }
 
 export interface UiOpenMsg {
-  panel: "shop" | "stash" | "altar";
+  panel: "shop" | "stash" | "altar" | "quests";
   shop?: string[];
+  /** NPC, чьи квесты показать */
+  npc?: string;
+  npcName?: string;
+}
+export interface QuestMsg {
+  id: string;
 }
 
 export interface ToastMsg {

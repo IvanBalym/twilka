@@ -67,8 +67,15 @@ export const DEATH_EXP_PENALTY = 0.1;
 export const RESPAWN_HP_PCT = 0.5;
 export const OUT_OF_COMBAT_MS = 5000;
 
-export const CAMERA_DISTANCE = 19;
-export const CAMERA_PITCH_DEG = 52;
+/** Базовая дистанция, под которую настроены туман и зоны камеры в данных мира */
+export const CAMERA_BASE_DISTANCE = 19;
+/** Камера отдалена вдвое: герой на экране в 2 раза меньше */
+export const CAMERA_ZOOM = 2;
+export const CAMERA_DISTANCE = CAMERA_BASE_DISTANCE * CAMERA_ZOOM;
+/** Наклон камеры: 56° вниз от горизонта */
+export const CAMERA_PITCH_DEG = 56;
+/** Туман сдвигаем на столько же, на сколько отъехала камера */
+export const FOG_OFFSET = CAMERA_DISTANCE - CAMERA_BASE_DISTANCE;
 /** Смещение точки взгляда вперёд (вверх по экрану): герой чуть ниже центра, видно больше впереди */
 export const CAMERA_LOOK_AHEAD = 1.5;
 /** Допуск проверки скорости движения на сервере */

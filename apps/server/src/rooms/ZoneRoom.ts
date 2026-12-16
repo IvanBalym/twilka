@@ -3,6 +3,12 @@ import {
   dist2,
   cardOf,
   CombatTimeline,
+  QUESTS,
+  acceptQuest,
+  abandonQuest,
+  turnInQuest,
+  onKill as questOnKill,
+  type QuestMsg,
   effectiveDelay,
   getForm,
   getMob,
@@ -73,6 +79,7 @@ import { parties } from "../party";
 import {
   activeForm,
   addItem,
+  changeProfession,
   formItems,
   grantExp,
   gridOf,
@@ -319,6 +326,14 @@ export class ZoneRoom extends Room {
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.refreshDerived(p);
       this.rebuildTimeline(p);
+      p.dirty = true;
+    });
+    this.onMessage(MSG.QUEST_ACCEPT, (c, m: QuestMsg) => this.onQuestAccept(c, m));
+    this.onMessage(MSG.QUEST_TURNIN, (c, m: QuestMsg) => this.onQuestTurnIn(c, m));
+    this.onMessage(MSG.QUEST_ABANDON, (c, m: QuestMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      abandonQuest(p.ch.quests, m.id);
       p.dirty = true;
     });
     this.onMessage(MSG.TALENT_RESET, (c) => {
@@ -598,7 +613,65 @@ export class ZoneRoom extends Room {
       case "altar":
         c.send(MSG.UI_OPEN, { panel: "altar" });
         break;
+      case "npc":
+        c.send(MSG.UI_OPEN, { panel: "quests", npc: it.id, npcName: it.name });
+        break;
     }
+  }
+
+  // ---------------- Квесты ----------------
+
+  private questCtx(p: PlayerEnt) {
+    return { level: activeForm(p.ch).level, form: p.ch.activeForm };
+  }
+
+  /** Игрок рядом с NPC, который выдаёт этот квест */
+  private nearGiver(p: PlayerEnt, questId: string) {
+    const q = QUESTS[questId];
+    const npc = q && this.zone.interactables.find((i) => i.id === q.giver);
+    return !!npc && dist2(p.x, p.z, npc.x, npc.z) <= (npc.radius + 2) ** 2;
+  }
+
+  private onQuestAccept(c: Client, m: QuestMsg) {
+    const p = this.players.get(c.sessionId);
+    if (!p || !m) return;
+    if (!this.nearGiver(p, m.id)) return this.toast(c, "Подойдите к тому, кто даёт задание", "warn");
+    const res = acceptQuest(p.ch.quests, m.id, this.questCtx(p));
+    if (!res.ok) return this.toast(c, res.reason, "warn");
+    this.toast(c, `Новое задание: «${QUESTS[m.id].name}»`, "good");
+    p.dirty = true;
+  }
+
+  private onQuestTurnIn(c: Client, m: QuestMsg) {
+    const p = this.players.get(c.sessionId);
+    if (!p || !m) return;
+    if (!this.nearGiver(p, m.id)) return this.toast(c, "Сдать задание можно тому, кто его дал", "warn");
+    const res = turnInQuest(p.ch.quests, m.id);
+    if (!res.ok) return this.toast(c, res.reason, "warn");
+    const r = res.quest.rewards;
+    // профессия — первой: опыт и предметы пойдут уже новой форме
+    if (r.profession) {
+      const ch = changeProfession(p.ch, r.profession);
+      if (ch.ok) {
+        this.onFormChanged(p);
+        this.events.push({ type: "levelup", t: p.id, lv: 1 });
+      }
+    }
+    if (r.gold) p.ch.gold += r.gold;
+    for (const it of r.items || []) {
+      const add = addItem(p.ch, it.id, it.qty, true);
+      if (!add.ok) this.toast(c, `${add.reason}: ${ITEMS[it.id]?.name ?? it.id}`, "warn");
+    }
+    for (const card of r.cards || []) p.ch.cards[card] = (p.ch.cards[card] || 0) + 1;
+    if (r.exp) {
+      const ups = grantExp(p.ch, r.exp);
+      this.events.push({ type: "exp", t: p.id, v: r.exp });
+      for (const lv of ups) this.events.push({ type: "levelup", t: p.id, lv });
+    }
+    this.refreshDerived(p);
+    this.toast(c, res.quest.completeText ?? `Задание «${res.quest.name}» выполнено`, "good");
+    if (r.profession) this.toast(c, `Новая профессия: ${getForm(r.profession).name}!`, "good");
+    p.dirty = true;
   }
 
   private onUseItem(c: Client, m: InvUseMsg) {
@@ -1251,6 +1324,15 @@ export class ZoneRoom extends Room {
     for (const pid of recipients) {
       const p = this.players.get(pid);
       if (!p) continue;
+      // квесты: убийство засчитывается всем, кто получил бы опыт (включая группу рядом)
+      if (!m.summoned) {
+        for (const ch of questOnKill(p.ch.quests, m.def.id)) {
+          const q = QUESTS[ch.id];
+          const o = q.objectives[ch.objective];
+          this.toast(p.client, ch.value >= ch.count ? `«${q.name}»: ${o.text} ${ch.value}/${ch.count} — можно сдать!` : `${o.text}: ${ch.value}/${ch.count}`, ch.value >= ch.count ? "good" : "info");
+          p.dirty = true;
+        }
+      }
       const fs = activeForm(p.ch);
       let mult = levelDiffExpMult(fs.level, m.level);
       if (rules && fs.level >= rules.softCapLevel) mult *= rules.reducedMult;

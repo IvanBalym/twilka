@@ -946,3 +946,8 @@
   z-index: 3;
 }
 .wc-star--on { color: #ffd84a; text-shadow: 0 0 6px rgba(255, 200, 60, 0.9), 0 1px 1px #000; }
+.wc-shape__cell { touch-action: none; }
+.wc-shape--dragging { opacity: 0.25; }
+.wc-shape-ghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7)); }
+.wc-shape-ghost .wc-shape__cell { touch-action: none; }
+.wc-shape-ghost--bad .wc-shape__cell { --e: #d0402a; }

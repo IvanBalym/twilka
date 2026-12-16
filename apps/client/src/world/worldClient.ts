@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { ChunkField, NavGrid, parseChunk, shapeSdf, type WorldChunkJson, type WorldIndex } from "@twilka/shared";
-import { CAMERA_DISTANCE, CAMERA_PITCH_DEG } from "@twilka/shared";
+import { CAMERA_DISTANCE, CAMERA_PITCH_DEG, CAMERA_ZOOM } from "@twilka/shared";
 import type { ZoneView } from "../scene/zoneView";
 import { shapeWeight } from "../scene/zoneView";
 
@@ -122,7 +122,7 @@ class WorldClient {
         for (const c of ix.cameraRegions) {
           const w = shapeWeight(c.shape, x, z);
           if (w > 0) {
-            distance += (c.distance - distance) * w;
+            distance += (c.distance * CAMERA_ZOOM - distance) * w;
             pitch += (c.pitch - pitch) * w;
           }
         }

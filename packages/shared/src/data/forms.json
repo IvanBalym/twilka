@@ -1,4 +1,79 @@
 {
+  "HUMAN": {
+    "id": "HUMAN",
+    "name": "Человек",
+    "description": "Пустой Сосуд: обычный человек. На 10 уровне наставники в деревне откроют путь Стража или Адепта.",
+    "branch": "HUMAN",
+    "rotation": "SEQUENCE",
+    "baseStats": {
+      "str": 2,
+      "agi": 2,
+      "int": 2,
+      "hp": 94,
+      "mp": 44,
+      "ad": 8,
+      "ap": 6,
+      "armor": 2,
+      "haste": 0,
+      "moveSpeed": 4.5,
+      "hpRegen": 0.8,
+      "mpRegen": 1
+    },
+    "statsPerLevel": {
+      "str": 0.7,
+      "agi": 0.7,
+      "int": 0.7,
+      "hp": 8,
+      "mp": 4,
+      "armor": 0.3
+    },
+    "maxLevel": 10,
+    "starterSkills": [
+      "human_strike"
+    ],
+    "talents": [
+      {
+        "id": "hum_t_stone",
+        "name": "Бросок камня",
+        "description": "Открывает скилл: 80% AD на 6 м.",
+        "type": "active",
+        "level": 2,
+        "skillId": "human_stone_throw"
+      },
+      {
+        "id": "hum_t_endure",
+        "name": "Выносливость",
+        "description": "+10% к макс. HP.",
+        "type": "passive",
+        "level": 3,
+        "stats": {
+          "hpPct": 0.1
+        }
+      },
+      {
+        "id": "hum_t_trip",
+        "name": "Подножка",
+        "description": "Открывает скилл: 60% AD и Замедление 30% на 2 с.",
+        "type": "active",
+        "level": 4,
+        "skillId": "human_trip"
+      },
+      {
+        "id": "hum_t_step",
+        "name": "Лёгкий шаг",
+        "description": "+5% скорости бега.",
+        "type": "passive",
+        "level": 5,
+        "stats": {
+          "moveSpeedPct": 0.05
+        }
+      }
+    ],
+    "defaultWeapon": "dagger",
+    "model": "Ranger",
+    "modelFemale": "Rogue",
+    "color": "#b8a07a"
+  },
   "GUARDIAN": {
     "id": "GUARDIAN",
     "name": "Страж",
