@@ -25,6 +25,10 @@ import {
   SKILLS,
   starCells,
   OVERWEIGHT_THRESHOLD,
+  canMerge,
+  spentPoints,
+  talentState,
+  tierOf,
   type GridSpec,
   type ItemInstance,
 } from "@twilka/shared";
@@ -63,6 +67,7 @@ function toShapes(items: ItemInstance[], storage: "ACTIVE" | "BACKPACK", activeS
         name: def.name,
         rarity: itemRarity(def),
         qty: i.qty,
+        tier: tierOf(i),
         icon: <ItemIcon def={def} size={22} />,
         glow: storage === "ACTIVE" && activeSyn.has(i.id),
         stars: starsFor(i),
@@ -144,8 +149,15 @@ function InventoryBody() {
       const y = Math.round((d.py - r.top - SHAPE_GRID_PAD) / cell - grab[1] - 0.5);
       const def = ITEMS[d.itemId];
       const pool = items.filter((i) => i.storage === g);
+      // слияние: палец над таким же предметом того же ранга
+      const fx = Math.floor((d.px - r.left - SHAPE_GRID_PAD) / cell), fy = Math.floor((d.py - r.top - SHAPE_GRID_PAD) / cell);
+      const under = pool.find((o) => o.id !== d.id && o.x != null && shapeCells(o.itemId, o.rot || 0).some(([sx, sy]) => o.x! + sx === fx && o.y! + sy === fy));
+      const dragged = items.find((i) => i.id === d.id);
+      if (under && dragged && canMerge(dragged, under)) {
+        return { grid: g, x: under.x!, y: under.y!, ok: true, merge: under.id, cells: shapeCells(under.itemId, under.rot || 0).map(([sx, sy]) => [under.x! + sx, under.y! + sy] as [number, number]) };
+      }
       const ok = (g === "BACKPACK" || isGear(def)) && canPlace(pool, d.itemId, x, y, d.rot, specOf(g), d.id);
-      return { grid: g, x, y, ok, cells: shapeCells(d.itemId, d.rot).map(([sx, sy]) => [x + sx, y + sy] as [number, number]) };
+      return { grid: g, x, y, ok, merge: null as string | null, cells: shapeCells(d.itemId, d.rot).map(([sx, sy]) => [x + sx, y + sy] as [number, number]) };
     }
     return null;
   };
@@ -174,7 +186,8 @@ function InventoryBody() {
         return;
       }
       const t = dropTarget(d);
-      if (t?.ok) net.moveItem(d.id, t.grid, t.x, t.y, d.rot);
+      if (t?.merge) net.mergeItems(d.id, t.merge);
+      else if (t?.ok) net.moveItem(d.id, t.grid, t.x, t.y, d.rot);
       else if (t) pushToast(t.grid === "ACTIVE" && !isGear(ITEMS[d.itemId]) ? "На активное поле кладут только снаряжение" : "Сюда не помещается", "warn");
     };
     window.addEventListener("pointermove", move, { passive: false });
@@ -205,7 +218,7 @@ function InventoryBody() {
     });
 
   const target = drag?.started ? dropTarget(drag) : null;
-  const previewFor = (g: "ACTIVE" | "BACKPACK") => (target && target.grid === g ? { cells: target.cells, ok: target.ok } : null);
+  const previewFor = (g: "ACTIVE" | "BACKPACK") => (target && target.grid === g ? { cells: target.cells, ok: target.ok, merge: !!target.merge } : null);
 
   // призрак под пальцем: клетка захвата — ровно под пальцем
   let ghost: ReactElement | null = null;
@@ -244,7 +257,7 @@ function InventoryBody() {
     <div className="inv2">
       <div className="inv2-head">
         <span className="wc-label">Активное поле · {n}×{n}</span>
-        <small>тяни предмет · второе касание — поворот</small>
+        <small>тяни · второе касание — поворот · на такой же — слияние</small>
       </div>
       <div className="inv2-grid">
         <ShapeGrid
@@ -415,49 +428,88 @@ function DeckEditor() {
   );
 }
 
+/**
+ * Дерево талантов: 3 ветки × 4 яруса. Узел открывается, когда изучен узел над ним и достигнут уровень.
+ * Тап по узлу — описание и «Вложить очко»; ранги копятся до максимума.
+ */
 function TalentsBody() {
   const ch = useUi((s) => s.character)!;
   const def = FORMS[ch.form.type];
+  const learned = ch.form.talents;
+  const [selId, setSelId] = useState<string | null>(null);
+  const sel = def.talents.find((t) => t.id === selId) ?? null;
+  const rows = Math.max(...def.talents.map((t) => t.row)) + 1;
+  const at = (col: number, row: number) => def.talents.find((t) => t.col === col && t.row === row);
+  const selState = sel ? talentState(sel, def, learned, ch.form.level) : null;
   return (
-    <>
-      <p className="ritual-hint">
-        Свободных очков: <b>{ch.form.talentPoints}</b>. Очко даётся за каждый уровень. Дерево талантов — пока заглушка: по 4 узла на форму.
-      </p>
-      <div className="talents">
-        {def.talents.map((t) => {
-          const learned = ch.form.talents.includes(t.id);
-          const locked = ch.form.level < t.level;
-          return (
-            <div key={t.id} className={`talent${learned ? " on" : ""}${locked ? " locked" : ""}`}>
-              <div className="talent__head">
-                <b>{t.name}</b>
-                <small>
-                  {t.type === "active" ? "Активный" : "Пассивный"} · {t.level} ур.
-                </small>
-              </div>
-              <small>{t.description}</small>
-              {t.stats && (
-                <small className="talent__stats">
-                  {statLines(t.stats)
-                    .map((l) => `${l.label} ${l.value}`)
-                    .join(", ")}
-                </small>
-              )}
-              {!learned && (
-                <WcButton size="sm" variant="gold" disabled={locked || ch.form.talentPoints <= 0} onClick={() => net.learnTalent(t.id)}>
-                  Изучить
-                </WcButton>
-              )}
-            </div>
-          );
-        })}
+    <div className="ttree">
+      <div className="ttree__top">
+        <span>
+          Очков: <b>{ch.form.talentPoints}</b> · вложено {spentPoints(learned)}
+        </span>
+        {spentPoints(learned) > 0 && (
+          <WcButton size="sm" variant="stone" onClick={() => net.resetTalents()}>
+            Сбросить
+          </WcButton>
+        )}
       </div>
-      {ch.form.talents.length > 0 && (
-        <WcButton size="sm" variant="stone" onClick={() => net.resetTalents()}>
-          Сбросить таланты
-        </WcButton>
+      <div className="ttree__grid" style={{ gridTemplateColumns: `repeat(${def.branches.length}, 1fr)` }}>
+        {def.branches.map((b, c) => (
+          <div key={c} className="ttree__branch">
+            <span>{b.icon}</span> {b.name}
+          </div>
+        ))}
+        {Array.from({ length: rows }).flatMap((_, r) =>
+          def.branches.map((_, c) => {
+            const t = at(c, r);
+            if (!t) return <div key={`${c}-${r}`} />;
+            const rank = learned[t.id] || 0;
+            const st = talentState(t, def, learned, ch.form.level).state;
+            const linkUp = (t.requires || []).some((id) => def.talents.find((x) => x.id === id)?.col === c);
+            return (
+              <div key={t.id} className="ttree__cell">
+                {linkUp && <i className={`ttree__link${rank ? " on" : ""}`} />}
+                <button
+                  className={`tnode tnode--${t.type}${rank ? " tnode--learned" : ""}${st === "maxed" ? " tnode--max" : ""}${st === "available" ? " tnode--avail" : ""}${st === "locked" && !rank ? " tnode--locked" : ""}${selId === t.id ? " tnode--sel" : ""}`}
+                  onClick={() => setSelId(t.id === selId ? null : t.id)}
+                >
+                  <span className="tnode__ico">{t.type === "active" ? SKILLS[t.skillId!]?.icon ?? "⚔️" : t.name.slice(0, 1)}</span>
+                  <span className="tnode__rank">
+                    {rank}/{t.maxRank}
+                  </span>
+                </button>
+                <small className="tnode__name">{t.name}</small>
+              </div>
+            );
+          }),
+        )}
+      </div>
+      {sel && (
+        <div className="ttree__info">
+          <div className="talent__head">
+            <b>{sel.name}</b>
+            <small>
+              {sel.type === "active" ? "Открывает скилл" : "Пассивный"} · ранг {learned[sel.id] || 0}/{sel.maxRank} · {sel.level} ур.
+            </small>
+          </div>
+          <small>{sel.description}</small>
+          {sel.stats && (
+            <small className="talent__stats">
+              за ранг:{" "}
+              {statLines(sel.stats)
+                .map((l) => `${l.label} ${l.value}`)
+                .join(", ")}
+            </small>
+          )}
+          {selState?.reason && <small className="quest__reason">{selState.reason}</small>}
+          {selState?.state !== "maxed" && (
+            <WcButton size="sm" variant="gold" disabled={selState?.state !== "available"} onClick={() => net.learnTalent(sel.id)}>
+              Вложить очко
+            </WcButton>
+          )}
+        </div>
       )}
-    </>
+    </div>
   );
 }
 

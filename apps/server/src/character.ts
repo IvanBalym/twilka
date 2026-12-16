@@ -21,6 +21,12 @@ import {
   SKILLS,
   STARTER_CLASSES,
   talentPoints,
+  talentState,
+  talentStatBlocks,
+  freePoints,
+  canMerge,
+  MAX_TIER,
+  tierOf,
   totalWeight,
   type CharacterView,
   type FinalStats,
@@ -44,7 +50,8 @@ export interface FormState {
   type: FormType;
   level: number;
   exp: number;
-  talents: string[];
+  /** изученные таланты: id → ранг */
+  talents: Record<string, number>;
   sequence: string[];
   deck: string[];
 }
@@ -77,7 +84,7 @@ export function newFormState(type: FormType): FormState {
     type,
     level: 1,
     exp: 0,
-    talents: [],
+    talents: {},
     sequence: def.rotation === "SEQUENCE" ? [...def.starterSkills] : [],
     deck: def.rotation === "DECK" ? [...def.starterSkills] : [],
   };
@@ -193,8 +200,7 @@ export function gridOf(ch: Character): GridResult {
 
 export function talentStats(ch: Character): StatBlock[] {
   const fs = activeForm(ch);
-  const def = getForm(fs.type);
-  return def.talents.filter((t) => fs.talents.includes(t.id) && t.stats).map((t) => t.stats!);
+  return talentStatBlocks(getForm(fs.type), fs.talents);
 }
 
 /** Итоговые статы без временных баффов */
@@ -209,7 +215,7 @@ export function skillPool(ch: Character, grid = gridOf(ch)): SkillPoolEntry[] {
   const def = getForm(fs.type);
   if (def.rotation !== "SEQUENCE") return [];
   const out: SkillPoolEntry[] = def.starterSkills.map((id) => ({ id, source: "base", available: true }));
-  for (const t of def.talents) if (t.skillId) out.push({ id: t.skillId, source: "talent", available: fs.talents.includes(t.id) });
+  for (const t of def.talents) if (t.skillId) out.push({ id: t.skillId, source: "talent", available: !!fs.talents[t.id] });
   const granted = new Set(grid.grantedSkills.map((g) => g.skillId));
   // скиллы от предметов: доступные сейчас + те, что стоят в Сиквенсе, но синергия сломана
   for (const id of new Set([...granted, ...fs.sequence.filter((s) => !out.some((o) => o.id === s))])) {
@@ -323,24 +329,38 @@ export function setDeck(ch: Character, cards: string[]): InvResult {
 
 export function learnTalent(ch: Character, id: string): InvResult {
   const fs = activeForm(ch);
-  const node = getForm(fs.type).talents.find((t) => t.id === id);
+  const def = getForm(fs.type);
+  const node = def.talents.find((t) => t.id === id);
   if (!node) return { ok: false, reason: "Нет такого таланта" };
-  if (fs.talents.includes(id)) return { ok: false, reason: "Уже изучен" };
-  if (fs.level < node.level) return { ok: false, reason: `Нужен ${node.level} уровень` };
-  if (fs.talents.length >= talentPoints(fs.level)) return { ok: false, reason: "Нет свободных очков талантов" };
-  fs.talents.push(id);
+  const st = talentState(node, def, fs.talents, fs.level);
+  if (st.state === "maxed") return { ok: false, reason: "Максимальный ранг" };
+  if (st.state === "locked") return { ok: false, reason: st.reason ?? "Недоступно" };
+  const first = !fs.talents[id];
+  fs.talents[id] = (fs.talents[id] || 0) + 1;
   // новый активный скилл — сразу в свободный слот Сиквенса
-  if (node.skillId && fs.sequence.length < SEQUENCE_SLOTS) fs.sequence.push(node.skillId);
+  if (first && node.skillId && def.rotation === "SEQUENCE" && fs.sequence.length < SEQUENCE_SLOTS) fs.sequence.push(node.skillId);
   return { ok: true };
 }
 
 export function resetTalents(ch: Character): InvResult {
   const fs = activeForm(ch);
   const def = getForm(fs.type);
-  const lost = new Set(def.talents.filter((t) => fs.talents.includes(t.id) && t.skillId).map((t) => t.skillId!));
-  fs.talents = [];
+  const lost = new Set(def.talents.filter((t) => fs.talents[t.id] && t.skillId).map((t) => t.skillId!));
+  fs.talents = {};
   fs.sequence = fs.sequence.filter((s) => !lost.has(s));
   if (!fs.sequence.length && def.rotation === "SEQUENCE") fs.sequence = [...def.starterSkills];
+  return { ok: true };
+}
+
+/** Слить предмет from в такой же into: ранг +1, from исчезает */
+export function mergeItems(ch: Character, from: string, into: string): InvResult {
+  const pool = formItems(ch);
+  const a = pool.find((i) => i.id === from);
+  const b = pool.find((i) => i.id === into);
+  if (!a || !b) return { ok: false, reason: "Нет предмета" };
+  if (!canMerge(a, b)) return { ok: false, reason: tierOf(b) >= MAX_TIER ? "Уже максимальный ранг" : "Сливаются только одинаковые предметы одного ранга" };
+  b.tier = tierOf(b) + 1;
+  removeItem(ch, a.id);
   return { ok: true };
 }
 
@@ -388,7 +408,7 @@ export function viewOf(ch: Character): CharacterView {
       exp: fs.exp,
       expNext: expToNext(fs.level),
       stats: statsOf(ch, grid),
-      talentPoints: talentPoints(fs.level) - fs.talents.length,
+      talentPoints: freePoints(fs.level, fs.talents),
       talents: fs.talents,
       sequence: fs.sequence,
       skillPool: skillPool(ch, grid),

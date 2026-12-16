@@ -1,5 +1,5 @@
 import { ItemCard, type ItemStat, type Rarity } from "@twilka/ui";
-import { ITEMS, SKILLS, shapeSize, type ItemDef, type ItemInstance, type StatBlock, type StatId } from "@twilka/shared";
+import { ITEMS, SKILLS, scaleStats, shapeSize, tierMult, tierOf, type ItemDef, type ItemInstance, type StatBlock, type StatId } from "@twilka/shared";
 
 /** Подписи статов; pct — показывать в процентах */
 export const STAT_LABEL: Partial<Record<StatId, { label: string; pct?: boolean }>> = {
@@ -80,11 +80,15 @@ export function ItemIcon({ def, size = 26 }: { def: ItemDef; size?: number }) {
 }
 
 /** Карточка предмета: плюсы, минусы, теги, синергия, выдаваемый скилл */
-export function itemCard(inst: Pick<ItemInstance, "itemId"> & { rot?: number }) {
+export const TIER_ROMAN = ["I", "II", "III"];
+
+export function itemCard(inst: Pick<ItemInstance, "itemId"> & { rot?: number; tier?: number }) {
   const def = ITEMS[inst.itemId];
   if (!def) return null;
+  const tier = tierOf(inst);
   const stats: ItemStat[] = [
-    ...statLines(def.stats).map((l) => ({ label: l.label, value: <span className={l.neg ? "stat-neg" : "stat-pos"}>{l.value}</span> })),
+    ...(def.category === "GEAR" ? [{ label: "Ранг", value: <span className="stat-tier">{TIER_ROMAN[tier - 1]}{tier < 3 ? " · слей с таким же" : " · максимум"}</span> }] : []),
+    ...statLines(scaleStats(def.stats, tierMult(inst))).map((l) => ({ label: l.label, value: <span className={l.neg ? "stat-neg" : "stat-pos"}>{l.value}</span> })),
     ...statLines(def.negativeStats).map((l) => ({ label: l.label, value: <span className="stat-neg">{l.value}</span> })),
   ];
   if (def.use?.heal) stats.push({ label: "Лечит", value: def.use.heal });
@@ -97,7 +101,7 @@ export function itemCard(inst: Pick<ItemInstance, "itemId"> & { rot?: number }) 
   const description = [syn, def.description, def.visualOverride ? "Меняет облик героя на активном поле." : ""].filter(Boolean).join("\n");
   return (
     <ItemCard
-      name={def.name}
+      name={tier > 1 ? `${def.name} ${TIER_ROMAN[tier - 1]}` : def.name}
       rarity={itemRarity(def)}
       icon={<ItemIcon def={def} size={22} />}
       kind={kind}

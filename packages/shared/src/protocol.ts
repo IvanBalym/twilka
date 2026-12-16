@@ -13,6 +13,7 @@ export const MSG = {
   INV_USE: "inv_use",
   SHOP_BUY: "shop_buy",
   TALENT_LEARN: "talent_learn",
+  INV_MERGE: "inv_merge",
   TALENT_RESET: "talent_reset",
   FORM_SWITCH: "form_switch",
   ALTAR_RITUAL: "altar_ritual",
@@ -80,6 +81,11 @@ export interface InvMoveMsg {
 }
 export interface TalentLearnMsg {
   id: string;
+}
+/** Слить предмет from в одинаковый предмет into (ранг +1) */
+export interface InvMergeMsg {
+  from: string;
+  into: string;
 }
 export interface InvUseMsg {
   itemId: string;
@@ -192,7 +198,8 @@ export interface FormView {
   expNext: number;
   stats: FinalStats;
   talentPoints: number;
-  talents: string[];
+  /** изученные таланты: id → ранг */
+  talents: Record<string, number>;
   /** Сиквенс (Страж, Адепт) */
   sequence: string[];
   skillPool: SkillPoolEntry[];

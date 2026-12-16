@@ -14,6 +14,8 @@ export interface ShapeGridItem {
   stars?: { x: number; y: number; filled: boolean }[];
   /** синергия предмета активна — золотое свечение */
   glow?: boolean;
+  /** ранг улучшения 1..3 — римская цифра в углу */
+  tier?: number;
 }
 
 export interface ShapeGridProps {
@@ -26,7 +28,7 @@ export interface ShapeGridProps {
   /** тап по клетке (пустой или чужой, когда что-то выбрано) */
   onCellTap?: (x: number, y: number) => void;
   /** призрак размещения: клетки и можно ли положить */
-  preview?: { cells: [number, number][]; ok: boolean } | null;
+  preview?: { cells: [number, number][]; ok: boolean; merge?: boolean } | null;
   /** звёзды показывать у всех предметов (иначе — только у выбранного) */
   allStars?: boolean;
   /** нажатие на предмет — начало перетаскивания (cell — клетка предмета под пальцем) */
@@ -72,7 +74,7 @@ export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, 
         return (
           <div
             key={k}
-            className={cx("wc-grid__cell", prev.has(k) && (preview!.ok ? "wc-grid__cell--ok" : "wc-grid__cell--bad"))}
+            className={cx("wc-grid__cell", prev.has(k) && (preview!.merge ? "wc-grid__cell--merge" : preview!.ok ? "wc-grid__cell--ok" : "wc-grid__cell--bad"))}
             style={{ left: PAD + x * cell, top: PAD + y * cell, width: cell, height: cell }}
             onClick={() => tap(x, y)}
           />
@@ -101,7 +103,9 @@ export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, 
             <div className="wc-shape__icon" style={{ left: PAD + anchor[0] * cell, top: PAD + anchor[1] * cell, width: cell, height: cell, fontSize: cell * 0.55 }}>
               {it.icon}
               {it.qty && it.qty > 1 ? <span className="wc-grid__qty">{it.qty}</span> : null}
+              {it.tier && it.tier > 1 ? <span className="wc-shape__tier">{it.tier === 2 ? "II" : "III"}</span> : null}
             </div>
+            {prev.size > 0 && preview!.merge && it.cells.some(([x, y]) => prev.has(`${x},${y}`)) && <div className="wc-shape__merge" style={{ left: PAD + anchor[0] * cell, top: PAD + anchor[1] * cell, width: cell, height: cell }}>⇪</div>}
           </div>
         );
       })}

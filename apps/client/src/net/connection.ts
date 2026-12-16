@@ -245,6 +245,9 @@ export const net = {
   moveItem(itemId: string, to: "ACTIVE" | "BACKPACK", x?: number, y?: number, rot?: number) {
     room?.send(MSG.INV_MOVE, { itemId, to, x, y, rot });
   },
+  mergeItems(from: string, into: string) {
+    room?.send(MSG.INV_MERGE, { from, into });
+  },
   use(itemId: string) {
     room?.send(MSG.INV_USE, { itemId });
   },

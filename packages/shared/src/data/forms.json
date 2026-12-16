@@ -33,46 +33,212 @@
     ],
     "talents": [
       {
-        "id": "hum_t_stone",
-        "name": "Бросок камня",
-        "description": "Открывает скилл: 80% AD на 6 м.",
-        "type": "active",
-        "level": 2,
-        "skillId": "human_stone_throw"
-      },
-      {
-        "id": "hum_t_endure",
-        "name": "Выносливость",
-        "description": "+10% к макс. HP.",
+        "id": "hum_fist",
+        "name": "Крепкий кулак",
+        "description": "+10% урона «Удара» за ранг.",
         "type": "passive",
-        "level": 3,
-        "stats": {
-          "hpPct": 0.1
+        "col": 0,
+        "row": 0,
+        "level": 2,
+        "maxRank": 3,
+        "skillMods": {
+          "human_strike": {
+            "dmgPct": 0.1
+          }
         }
       },
       {
-        "id": "hum_t_trip",
+        "id": "hum_trip",
         "name": "Подножка",
         "description": "Открывает скилл: 60% AD и Замедление 30% на 2 с.",
         "type": "active",
+        "col": 0,
+        "row": 1,
         "level": 4,
+        "maxRank": 1,
+        "requires": [
+          "hum_fist"
+        ],
         "skillId": "human_trip"
       },
       {
-        "id": "hum_t_step",
-        "name": "Лёгкий шаг",
-        "description": "+5% скорости бега.",
+        "id": "hum_trip2",
+        "name": "Подсечка",
+        "description": "+15% урона «Подножки» и −10% её задержки за ранг.",
         "type": "passive",
-        "level": 5,
+        "col": 0,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "hum_trip"
+        ],
+        "skillMods": {
+          "human_trip": {
+            "dmgPct": 0.15,
+            "delayPct": -0.1
+          }
+        }
+      },
+      {
+        "id": "hum_finish",
+        "name": "Добивание",
+        "description": "+15% урона по замедленным и отравленным.",
+        "type": "passive",
+        "col": 0,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "hum_trip2"
+        ],
         "stats": {
-          "moveSpeedPct": 0.05
+          "dmgVsSlowedPct": 0.15
+        }
+      },
+      {
+        "id": "hum_endure",
+        "name": "Выносливость",
+        "description": "+5% к макс. HP за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 0,
+        "level": 2,
+        "maxRank": 3,
+        "stats": {
+          "hpPct": 0.05
+        }
+      },
+      {
+        "id": "hum_breath",
+        "name": "Второе дыхание",
+        "description": "+1 реген HP/с за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 1,
+        "level": 4,
+        "maxRank": 2,
+        "requires": [
+          "hum_endure"
+        ],
+        "stats": {
+          "hpRegen": 1
+        }
+      },
+      {
+        "id": "hum_step",
+        "name": "Лёгкий шаг",
+        "description": "+3% скорости бега за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "hum_breath"
+        ],
+        "stats": {
+          "moveSpeedPct": 0.03
+        }
+      },
+      {
+        "id": "hum_hard",
+        "name": "Закалённый",
+        "description": "+20 HP и +4 брони.",
+        "type": "passive",
+        "col": 1,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "hum_step"
+        ],
+        "stats": {
+          "hp": 20,
+          "armor": 4
+        }
+      },
+      {
+        "id": "hum_stone",
+        "name": "Бросок камня",
+        "description": "Открывает скилл: 80% AD на 6 м.",
+        "type": "active",
+        "col": 2,
+        "row": 0,
+        "level": 2,
+        "maxRank": 1,
+        "skillId": "human_stone_throw"
+      },
+      {
+        "id": "hum_stone2",
+        "name": "Тяжёлый камень",
+        "description": "+20% урона «Броска камня» за ранг.",
+        "type": "passive",
+        "col": 2,
+        "row": 1,
+        "level": 4,
+        "maxRank": 2,
+        "requires": [
+          "hum_stone"
+        ],
+        "skillMods": {
+          "human_stone_throw": {
+            "dmgPct": 0.2
+          }
+        }
+      },
+      {
+        "id": "hum_hands",
+        "name": "Ловкие руки",
+        "description": "+3% Haste за ранг.",
+        "type": "passive",
+        "col": 2,
+        "row": 2,
+        "level": 6,
+        "maxRank": 3,
+        "requires": [
+          "hum_stone2"
+        ],
+        "stats": {
+          "haste": 0.03
+        }
+      },
+      {
+        "id": "hum_eye",
+        "name": "Глазомер",
+        "description": "+5% крита и +20% крит. урона.",
+        "type": "passive",
+        "col": 2,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "hum_hands"
+        ],
+        "stats": {
+          "crit": 0.05,
+          "critDmg": 0.2
         }
       }
     ],
     "defaultWeapon": "dagger",
     "model": "Ranger",
     "modelFemale": "Rogue",
-    "color": "#b8a07a"
+    "color": "#b8a07a",
+    "branches": [
+      {
+        "name": "Кулак",
+        "icon": "👊"
+      },
+      {
+        "name": "Выживание",
+        "icon": "❤️"
+      },
+      {
+        "name": "Меткость",
+        "icon": "🎯"
+      }
+    ]
   },
   "GUARDIAN": {
     "id": "GUARDIAN",
@@ -107,47 +273,210 @@
     ],
     "talents": [
       {
-        "id": "war_t_lunge",
+        "id": "war_lunge",
         "name": "Рваный выпад",
         "description": "Открывает скилл: 90% AD и Кровотечение на 5 с.",
         "type": "active",
+        "col": 0,
+        "row": 0,
         "level": 2,
+        "maxRank": 1,
         "skillId": "war_rend_lunge"
       },
       {
-        "id": "war_t_crush",
-        "name": "Сокрушение",
-        "description": "Открывает скилл: 150% AD, по кровоточащей цели — 210%.",
-        "type": "active",
-        "level": 3,
-        "skillId": "war_crush"
-      },
-      {
-        "id": "war_t_harden",
-        "name": "Закалка",
-        "description": "+20% к макс. HP, −5% к скорости бега.",
+        "id": "war_wounds",
+        "name": "Глубокие раны",
+        "description": "+10% урона «Рваного выпада» за ранг.",
         "type": "passive",
+        "col": 0,
+        "row": 1,
         "level": 4,
-        "stats": {
-          "hpPct": 0.2,
-          "moveSpeedPct": -0.05
+        "maxRank": 3,
+        "requires": [
+          "war_lunge"
+        ],
+        "skillMods": {
+          "war_rend_lunge": {
+            "dmgPct": 0.1
+          }
         }
       },
       {
-        "id": "war_t_rhythm",
+        "id": "war_crush",
+        "name": "Сокрушение",
+        "description": "Открывает скилл: 150% AD, по кровоточащей цели — 210%.",
+        "type": "active",
+        "col": 0,
+        "row": 2,
+        "level": 6,
+        "maxRank": 1,
+        "requires": [
+          "war_wounds"
+        ],
+        "skillId": "war_crush"
+      },
+      {
+        "id": "war_exec",
+        "name": "Палач",
+        "description": "+15% урона «Сокрушения» и −10% его задержки за ранг.",
+        "type": "passive",
+        "col": 0,
+        "row": 3,
+        "level": 8,
+        "maxRank": 2,
+        "requires": [
+          "war_crush"
+        ],
+        "skillMods": {
+          "war_crush": {
+            "dmgPct": 0.15,
+            "delayPct": -0.1
+          }
+        }
+      },
+      {
+        "id": "war_harden",
+        "name": "Закалка",
+        "description": "+7% к макс. HP за ранг, но −1.5% скорости бега.",
+        "type": "passive",
+        "col": 1,
+        "row": 0,
+        "level": 2,
+        "maxRank": 3,
+        "stats": {
+          "hpPct": 0.07,
+          "moveSpeedPct": -0.015
+        }
+      },
+      {
+        "id": "war_skin",
+        "name": "Стальная кожа",
+        "description": "+2 брони за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 1,
+        "level": 4,
+        "maxRank": 3,
+        "requires": [
+          "war_harden"
+        ],
+        "stats": {
+          "armor": 2
+        }
+      },
+      {
+        "id": "war_whirl",
+        "name": "Вихрь",
+        "description": "Открывает скилл: 80% AD всем врагам в 2.5 м вокруг.",
+        "type": "active",
+        "col": 1,
+        "row": 2,
+        "level": 6,
+        "maxRank": 1,
+        "requires": [
+          "war_skin"
+        ],
+        "skillId": "war_whirl"
+      },
+      {
+        "id": "war_wall",
+        "name": "Несокрушимый",
+        "description": "+60 HP и +5% уклонения.",
+        "type": "passive",
+        "col": 1,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "war_whirl"
+        ],
+        "stats": {
+          "hp": 60,
+          "dodge": 0.05
+        }
+      },
+      {
+        "id": "war_stance",
+        "name": "Боевая стойка",
+        "description": "+3% Haste за ранг.",
+        "type": "passive",
+        "col": 2,
+        "row": 0,
+        "level": 2,
+        "maxRank": 3,
+        "stats": {
+          "haste": 0.03
+        }
+      },
+      {
+        "id": "war_rhythm",
         "name": "Ритм боя",
         "description": "Каждый 3-й скилл ускоряет следующий тик на 20%.",
         "type": "passive",
-        "level": 5,
+        "col": 2,
+        "row": 1,
+        "level": 4,
+        "maxRank": 1,
+        "requires": [
+          "war_stance"
+        ],
         "stats": {
           "rhythm": 0.2
+        }
+      },
+      {
+        "id": "war_tireless",
+        "name": "Неутомимость",
+        "description": "−10% задержки «Тяжёлого удара» за ранг.",
+        "type": "passive",
+        "col": 2,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "war_rhythm"
+        ],
+        "skillMods": {
+          "war_basic_strike": {
+            "delayPct": -0.1
+          }
+        }
+      },
+      {
+        "id": "war_thirst",
+        "name": "Жажда схватки",
+        "description": "Вампиризм 4%.",
+        "type": "passive",
+        "col": 2,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "war_tireless"
+        ],
+        "stats": {
+          "lifesteal": 0.04
         }
       }
     ],
     "defaultWeapon": "sword_1handed",
     "model": "Knight",
     "modelFemale": "Rogue",
-    "color": "#c9a04e"
+    "color": "#c9a04e",
+    "branches": [
+      {
+        "name": "Кровь",
+        "icon": "🩸"
+      },
+      {
+        "name": "Оборона",
+        "icon": "🛡️"
+      },
+      {
+        "name": "Ритм",
+        "icon": "🥁"
+      }
+    ]
   },
   "ADEPT": {
     "id": "ADEPT",
@@ -182,46 +511,207 @@
     ],
     "talents": [
       {
-        "id": "mage_t_spark",
+        "id": "mage_spark",
         "name": "Искра метки",
         "description": "Открывает скилл: 80% AP и Метка на 6 с.",
         "type": "active",
+        "col": 0,
+        "row": 0,
         "level": 2,
+        "maxRank": 1,
         "skillId": "mage_mark_spark"
       },
       {
-        "id": "mage_t_flash",
-        "name": "Вспышка эфира",
-        "description": "Открывает скилл: 130% AP; по помеченной цели снимает метку и взрывает всех врагов в 3 м.",
-        "type": "active",
-        "level": 3,
-        "skillId": "mage_aether_flash"
-      },
-      {
-        "id": "mage_t_flow",
-        "name": "Поток маны",
-        "description": "+3 регенерации маны в секунду.",
+        "id": "mage_reso",
+        "name": "Резонанс",
+        "description": "+10% урона «Магической стрелы» за ранг.",
         "type": "passive",
+        "col": 0,
+        "row": 1,
         "level": 4,
-        "stats": {
-          "mpRegen": 3
+        "maxRank": 3,
+        "requires": [
+          "mage_spark"
+        ],
+        "skillMods": {
+          "mage_arcane_bolt": {
+            "dmgPct": 0.1
+          }
         }
       },
       {
-        "id": "mage_t_unstable",
+        "id": "mage_flash",
+        "name": "Вспышка эфира",
+        "description": "Открывает скилл: 130% AP; по помеченной цели — взрыв в 3 м.",
+        "type": "active",
+        "col": 0,
+        "row": 2,
+        "level": 6,
+        "maxRank": 1,
+        "requires": [
+          "mage_reso"
+        ],
+        "skillId": "mage_aether_flash"
+      },
+      {
+        "id": "mage_nova",
+        "name": "Сверхновая",
+        "description": "+20% урона «Вспышки эфира» за ранг.",
+        "type": "passive",
+        "col": 0,
+        "row": 3,
+        "level": 8,
+        "maxRank": 2,
+        "requires": [
+          "mage_flash"
+        ],
+        "skillMods": {
+          "mage_aether_flash": {
+            "dmgPct": 0.2
+          }
+        }
+      },
+      {
+        "id": "mage_flow",
+        "name": "Поток маны",
+        "description": "+1 реген маны/с за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 0,
+        "level": 2,
+        "maxRank": 3,
+        "stats": {
+          "mpRegen": 1
+        }
+      },
+      {
+        "id": "mage_well",
+        "name": "Глубокий колодец",
+        "description": "+10% к макс. мане за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 1,
+        "level": 4,
+        "maxRank": 2,
+        "requires": [
+          "mage_flow"
+        ],
+        "stats": {
+          "mpPct": 0.1
+        }
+      },
+      {
+        "id": "mage_thrift",
+        "name": "Экономия",
+        "description": "−10% стоимости маны за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "mage_well"
+        ],
+        "stats": {
+          "manaCostPct": -0.1
+        }
+      },
+      {
+        "id": "mage_unstable",
         "name": "Нестабильность",
         "description": "+15% к AP, но скиллы стоят на 20% больше маны.",
         "type": "passive",
-        "level": 5,
+        "col": 1,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "mage_thrift"
+        ],
         "stats": {
           "apPct": 0.15,
           "manaCostPct": 0.2
+        }
+      },
+      {
+        "id": "mage_mind",
+        "name": "Ясный ум",
+        "description": "+2 Интеллекта за ранг.",
+        "type": "passive",
+        "col": 2,
+        "row": 0,
+        "level": 2,
+        "maxRank": 3,
+        "stats": {
+          "int": 2
+        }
+      },
+      {
+        "id": "mage_frost",
+        "name": "Морозная волна",
+        "description": "Открывает скилл: 70% AP в 3 м вокруг цели и Замедление 30% на 2 с.",
+        "type": "active",
+        "col": 2,
+        "row": 1,
+        "level": 4,
+        "maxRank": 1,
+        "requires": [
+          "mage_mind"
+        ],
+        "skillId": "mage_frost_wave"
+      },
+      {
+        "id": "mage_chill",
+        "name": "Хлад",
+        "description": "+20% урона «Морозной волны» за ранг.",
+        "type": "passive",
+        "col": 2,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "mage_frost"
+        ],
+        "skillMods": {
+          "mage_frost_wave": {
+            "dmgPct": 0.2
+          }
+        }
+      },
+      {
+        "id": "mage_ice",
+        "name": "Ледяное сердце",
+        "description": "+20% урона по замедленным и отравленным.",
+        "type": "passive",
+        "col": 2,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "mage_chill"
+        ],
+        "stats": {
+          "dmgVsSlowedPct": 0.2
         }
       }
     ],
     "defaultWeapon": "staff",
     "model": "Mage",
-    "color": "#58c6ff"
+    "color": "#58c6ff",
+    "branches": [
+      {
+        "name": "Эфир",
+        "icon": "✨"
+      },
+      {
+        "name": "Поток",
+        "icon": "💧"
+      },
+      {
+        "name": "Стужа",
+        "icon": "❄️"
+      }
+    ]
   },
   "FORSAKEN": {
     "id": "FORSAKEN",
@@ -260,50 +750,212 @@
     ],
     "talents": [
       {
-        "id": "fs_t_hooves",
+        "id": "fs_hooves",
         "name": "Копыта ветра",
-        "description": "+10% скорости бега во время боя.",
+        "description": "+5% скорости бега в бою за ранг.",
         "type": "passive",
+        "col": 0,
+        "row": 0,
         "level": 2,
+        "maxRank": 3,
         "stats": {
-          "combatMoveSpeedPct": 0.1
+          "combatMoveSpeedPct": 0.05
         }
       },
       {
-        "id": "fs_t_tame",
-        "name": "Усмирение скверны",
-        "description": "Негативные карты тратят на 30% меньше времени тика.",
+        "id": "fs_bones",
+        "name": "Лёгкие кости",
+        "description": "+4% скорости бега за ранг.",
         "type": "passive",
-        "level": 3,
-        "stats": {
-          "negDelayPct": -0.3
-        }
-      },
-      {
-        "id": "fs_t_tide",
-        "name": "Прилив перетасовки",
-        "description": "При перетасовке колоды: лечение 10% HP и +20% Haste на 3 с.",
-        "type": "passive",
+        "col": 0,
+        "row": 1,
         "level": 4,
+        "maxRank": 2,
+        "requires": [
+          "fs_hooves"
+        ],
+        "stats": {
+          "moveSpeedPct": 0.04
+        }
+      },
+      {
+        "id": "fs_hunter",
+        "name": "Охотник за тенью",
+        "description": "+10% урона по замедленным и отравленным за ранг.",
+        "type": "passive",
+        "col": 0,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "fs_bones"
+        ],
+        "stats": {
+          "dmgVsSlowedPct": 0.1
+        }
+      },
+      {
+        "id": "fs_elusive",
+        "name": "Неуловимый",
+        "description": "+10% уклонения.",
+        "type": "passive",
+        "col": 0,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "fs_hunter"
+        ],
+        "stats": {
+          "dodge": 0.1
+        }
+      },
+      {
+        "id": "fs_tame",
+        "name": "Усмирение скверны",
+        "description": "Негативные карты на 15% быстрее за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 0,
+        "level": 2,
+        "maxRank": 2,
+        "stats": {
+          "negDelayPct": -0.15
+        }
+      },
+      {
+        "id": "fs_venom",
+        "name": "Ядовитая кровь",
+        "description": "+5% шанса яда при атаке за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 1,
+        "level": 4,
+        "maxRank": 3,
+        "requires": [
+          "fs_tame"
+        ],
+        "stats": {
+          "poisonChance": 0.05
+        }
+      },
+      {
+        "id": "fs_needles",
+        "name": "Острые иглы",
+        "description": "+15% урона «Ядовитых игл» и «Костяного шипа» за ранг.",
+        "type": "passive",
+        "col": 1,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "fs_venom"
+        ],
+        "skillMods": {
+          "satyr_venom_dart": {
+            "dmgPct": 0.15
+          },
+          "satyr_bone_spike": {
+            "dmgPct": 0.15
+          }
+        }
+      },
+      {
+        "id": "fs_curse",
+        "name": "Сжившийся с проклятием",
+        "description": "+15% к макс. HP.",
+        "type": "passive",
+        "col": 1,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "fs_needles"
+        ],
+        "stats": {
+          "hpPct": 0.15
+        }
+      },
+      {
+        "id": "fs_tide",
+        "name": "Прилив перетасовки",
+        "description": "При перетасовке: лечение 10% HP и +20% Haste на 3 с.",
+        "type": "passive",
+        "col": 2,
+        "row": 0,
+        "level": 2,
+        "maxRank": 1,
         "stats": {
           "shuffleHealPct": 0.1,
           "shuffleHaste": 0.2
         }
       },
       {
-        "id": "fs_t_hunter",
-        "name": "Охотник за тенью",
-        "description": "+15% урона по врагам под Замедлением или Ядом.",
+        "id": "fs_hands",
+        "name": "Ловкость рук",
+        "description": "+3% Haste за ранг.",
         "type": "passive",
-        "level": 5,
+        "col": 2,
+        "row": 1,
+        "level": 4,
+        "maxRank": 3,
+        "requires": [
+          "fs_tide"
+        ],
         "stats": {
-          "dmgVsSlowedPct": 0.15
+          "haste": 0.03
+        }
+      },
+      {
+        "id": "fs_edges",
+        "name": "Острые грани",
+        "description": "+4% крита за ранг.",
+        "type": "passive",
+        "col": 2,
+        "row": 2,
+        "level": 6,
+        "maxRank": 2,
+        "requires": [
+          "fs_hands"
+        ],
+        "stats": {
+          "crit": 0.04
+        }
+      },
+      {
+        "id": "fs_thrill",
+        "name": "Азарт",
+        "description": "+30% крит. урона.",
+        "type": "passive",
+        "col": 2,
+        "row": 3,
+        "level": 8,
+        "maxRank": 1,
+        "requires": [
+          "fs_edges"
+        ],
+        "stats": {
+          "critDmg": 0.3
         }
       }
     ],
     "canCastWhileMoving": true,
     "defaultWeapon": "Skeleton_Blade",
     "model": "Skeleton_Rogue",
-    "color": "#8a5cff"
+    "color": "#8a5cff",
+    "branches": [
+      {
+        "name": "Кайт",
+        "icon": "💨"
+      },
+      {
+        "name": "Скверна",
+        "icon": "☠️"
+      },
+      {
+        "name": "Колода",
+        "icon": "🂠"
+      }
+    ]
   }
 }

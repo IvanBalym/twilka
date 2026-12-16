@@ -223,3 +223,27 @@ input { user-select: text; -webkit-user-select: text; }
 .quest-tracker__q b { color: #efdcb0; font-size: 12px; }
 .quest-tracker__q small { color: #cfc8b8; font-size: 11px; }
 .quest-tracker__q.ready b { color: #7dff8a; }
+
+/* ---------- дерево талантов ---------- */
+.ttree { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.ttree__top { display: flex; justify-content: space-between; align-items: center; color: #cfc8b8; font-size: 13px; }
+.ttree__top b { color: #ffd84a; }
+.ttree__grid { display: grid; gap: 4px 6px; }
+.ttree__branch { text-align: center; font: 700 12px/1.2 var(--wc-font-title); color: #c9a04e; text-transform: uppercase; letter-spacing: 0.04em; padding-bottom: 4px; border-bottom: 1px solid rgba(201, 160, 78, 0.3); }
+.ttree__cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding-top: 14px; min-height: 92px; }
+.ttree__link { position: absolute; top: 0; height: 14px; width: 3px; left: calc(50% - 1.5px); background: #3a3f46; box-shadow: 0 0 0 1px #000; }
+.ttree__link.on { background: #c9a04e; }
+.tnode { all: unset; box-sizing: border-box; position: relative; width: 54px; height: 54px; border-radius: 6px; cursor: pointer; display: grid; place-items: center; font-size: 24px; color: #efdcb0;
+  background: radial-gradient(circle at 50% 35%, #3a3d44, #16181c); box-shadow: 0 0 0 1px #000, 0 0 0 3px #4a4f58, 0 3px 6px rgba(0, 0, 0, 0.6); }
+.tnode--active { border-radius: 50%; }
+.tnode--passive .tnode__ico { font: 800 22px/1 var(--wc-font-title); }
+.tnode--avail { box-shadow: 0 0 0 1px #000, 0 0 0 3px #3fa84a, 0 0 10px rgba(80, 220, 100, 0.45); }
+.tnode--learned { box-shadow: 0 0 0 1px #000, 0 0 0 3px #c9a04e; }
+.tnode--max { box-shadow: 0 0 0 1px #000, 0 0 0 3px #ffd84a, 0 0 12px rgba(255, 210, 90, 0.5); }
+.tnode--locked { filter: grayscale(1) brightness(0.6); }
+.tnode--sel { outline: 2px solid #fff; outline-offset: 3px; }
+.tnode__rank { position: absolute; bottom: -7px; right: -7px; padding: 1px 4px; border-radius: 3px; font: 700 10px/1.2 var(--wc-font-body); color: #efdcb0; background: #111; box-shadow: 0 0 0 1px #6b717b; }
+.tnode__name { max-width: 100%; text-align: center; font-size: 10px; line-height: 1.15; color: #b8ae9a; }
+.ttree__info { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 4px; color: #cfc8b8; font-size: 12px;
+  background: linear-gradient(180deg, rgba(40, 42, 46, 0.95), rgba(20, 21, 24, 0.95)); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #c9a04e; }
+.stat-tier { color: #ffd84a; }

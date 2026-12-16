@@ -54,6 +54,9 @@ import {
   type InteractMsg,
   type InputMsg,
   type InvMoveMsg,
+  type InvMergeMsg,
+  type SkillMod,
+  talentSkillMods,
   type InvUseMsg,
   type JoinOptions,
   type MobDef,
@@ -85,6 +88,7 @@ import {
   gridOf,
   heldModels,
   learnTalent,
+  mergeItems,
   moveItem,
   removeItem,
   resetTalents,
@@ -126,6 +130,8 @@ interface PlayerEnt {
   grid: GridResult;
   /** скиллы Сиквенса, доступные сейчас (таланты + синергии) */
   available: Set<string>;
+  /** модификаторы скиллов от талантов */
+  skillMods: Record<string, Required<SkillMod>>;
   weight: number;
   held: { w: string; o: string; auras: string[] };
   targetId: string | null;
@@ -317,6 +323,14 @@ export class ZoneRoom extends Room {
       this.refreshDerived(p);
       p.dirty = true;
     });
+    this.onMessage(MSG.INV_MERGE, (c, m: InvMergeMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      const res = mergeItems(p.ch, m.from, m.into);
+      if (!res.ok) return this.toast(c, res.reason, "warn");
+      this.refreshDerived(p);
+      p.dirty = true;
+    });
     this.onMessage(MSG.INV_USE, (c, m: InvUseMsg) => this.onUseItem(c, m));
     this.onMessage(MSG.SHOP_BUY, (c, m: ShopBuyMsg) => this.onShopBuy(c, m));
     this.onMessage(MSG.TALENT_LEARN, (c, m: TalentLearnMsg) => {
@@ -455,6 +469,7 @@ export class ZoneRoom extends Room {
       derived,
       grid,
       available: new Set(skillPool(ch, grid).filter((e) => e.available).map((e) => e.id)),
+      skillMods: talentSkillMods(getForm(activeForm(ch).type), activeForm(ch).talents),
       weight: weightOf(ch),
       held: heldModels(ch, grid),
       targetId: null,
@@ -741,6 +756,7 @@ export class ZoneRoom extends Room {
     p.grid = gridOf(p.ch);
     p.derived = statsOf(p.ch, p.grid);
     p.available = new Set(skillPool(p.ch, p.grid).filter((e) => e.available).map((e) => e.id));
+    p.skillMods = talentSkillMods(getForm(activeForm(p.ch).type), activeForm(p.ch).talents);
     p.weight = weightOf(p.ch);
     p.held = heldModels(p.ch, p.grid);
     p.hp = Math.min(p.hp, p.derived.maxHp);
@@ -1030,7 +1046,8 @@ export class ZoneRoom extends Room {
       p.waiting = null;
       this.castSkill(p, sk, target, now);
       // задержка после скилла: Haste, негативные карты, «Ритм боя», «Рывок времени»
-      let delay = sk.delayMs * (sk.negative ? Math.max(0.1, 1 + p.derived.negDelayPct) : 1);
+      const mod = p.skillMods[sk.id];
+      let delay = sk.delayMs * (sk.negative ? Math.max(0.1, 1 + p.derived.negDelayPct) : 1) * Math.max(0.2, 1 + (mod?.delayPct || 0));
       delay = effectiveDelay(delay, p.derived.haste + this.buffSum(p, "haste", now));
       p.tl.casts++;
       if (p.derived.rhythm > 0 && p.tl.casts % 3 === 0) delay = Math.max(HASTE_MIN_DELAY_MS, delay * (1 - p.derived.rhythm));
@@ -1059,7 +1076,7 @@ export class ZoneRoom extends Room {
   }
 
   private manaCost(p: PlayerEnt, sk: SkillDef) {
-    return Math.round(sk.manaCost * (1 + p.derived.manaCostPct));
+    return Math.max(0, Math.round(sk.manaCost * (1 + p.derived.manaCostPct + (p.skillMods[sk.id]?.manaPct || 0))));
   }
 
   private setTimelineActive(p: PlayerEnt, active: boolean, now: number) {
@@ -1128,14 +1145,17 @@ export class ZoneRoom extends Room {
     p.animUntil = now + 450;
     this.events.push({ type: "cast", s: p.id, k: sk.id, t: sk.target === "enemy" ? target.id : undefined });
 
-    const ad = p.derived.ad, ap = p.derived.ap;
+    // таланты усиливают урон конкретного скилла
+    const dmgMult = 1 + (p.skillMods[sk.id]?.dmgPct || 0);
+    const ad = p.derived.ad * dmgMult, ap = p.derived.ap * dmgMult;
     const mobsAround = (cx: number, cz: number, r: number) => [...this.mobs.values()].filter((m) => !m.dead && dist2(cx, cz, m.x, m.z) <= (r + 0.45 * m.def.scale) ** 2);
 
     for (const ef of sk.effects) {
       switch (ef.type) {
         case "damage": {
           let kAd = ef.ad || 0, kAp = ef.ap || 0;
-          let victims = ef.radius ? mobsAround(sk.target === "self" ? p.x : target.x, sk.target === "self" ? p.z : target.z, ef.radius) : [target];
+          const aroundSelf = sk.target === "self" || ef.around === "self";
+          let victims = ef.radius ? mobsAround(aroundSelf ? p.x : target.x, aroundSelf ? p.z : target.z, ef.radius) : [target];
           if (ef.ifStatus && target.statuses.has(ef.ifStatus.status)) {
             kAd = ef.ifStatus.ad ?? kAd;
             kAp = ef.ifStatus.ap ?? kAp;

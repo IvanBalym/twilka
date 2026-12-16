@@ -462,5 +462,51 @@
         "durationMs": 2000
       }
     ]
+  },
+  "war_whirl": {
+    "id": "war_whirl",
+    "name": "Вихрь",
+    "description": "80% AD всем врагам в 2.5 м вокруг.",
+    "icon": "🌪️",
+    "target": "enemy",
+    "range": 2.5,
+    "delayMs": 1600,
+    "manaCost": 12,
+    "vfx": "nova",
+    "color": "#e8e8e8",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.8,
+        "radius": 2.5,
+        "around": "self"
+      }
+    ]
+  },
+  "mage_frost_wave": {
+    "id": "mage_frost_wave",
+    "name": "Морозная волна",
+    "description": "70% AP в 3 м вокруг цели и Замедление 30% на 2 с.",
+    "icon": "❄️",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1400,
+    "manaCost": 14,
+    "vfx": "nova",
+    "color": "#9ae6ff",
+    "effects": [
+      {
+        "type": "damage",
+        "ap": 0.7,
+        "radius": 3
+      },
+      {
+        "type": "status",
+        "status": "SLOW",
+        "pct": 0.3,
+        "durationMs": 2000,
+        "radius": 3
+      }
+    ]
   }
 }

@@ -8,3 +8,4 @@ export * from "./world";
 export * from "./worldData";
 export * from "./timeline";
 export * from "./quests";
+export * from "./talents";

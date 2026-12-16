@@ -38,6 +38,9 @@ export function deckLimit(level: number) {
 export function activeGridSize(level: number) {
   return level >= 10 ? 6 : level >= 5 ? 5 : 4;
 }
+/** множитель положительных статов предмета по рангу (I, II, III); минусы не растут */
+export const TIER_MULT = [1, 1.5, 2.25];
+export const MAX_TIER = 3;
 /** очков талантов: по одному за уровень начиная со 2-го */
 export function talentPoints(level: number) {
   return Math.max(0, level - 1);

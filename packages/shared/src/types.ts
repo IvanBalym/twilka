@@ -161,6 +161,8 @@ export interface ItemInstance {
   /** поворот: 0..3 (×90° по часовой) */
   rot?: number;
   qty: number;
+  /** ранг улучшения 1..3: два одинаковых предмета одного ранга сливаются в следующий */
+  tier?: number;
 }
 
 // ---------- Умения ----------
@@ -172,8 +174,9 @@ export type SkillEffect =
       type: "damage";
       ad?: number;
       ap?: number;
-      /** по площади вокруг цели (или себя для target=self) */
+      /** по площади вокруг цели (или себя для target=self / around=self) */
       radius?: number;
+      around?: "self" | "target";
       /** несколько снарядов (иглы) — урон делится, статусы на каждый */
       hits?: number;
       ifStatus?: { status: StatusId; ad?: number; ap?: number; consume?: boolean; radius?: number };
@@ -213,16 +216,42 @@ export interface SkillDef {
 }
 
 // ---------- Таланты ----------
+/** Модификатор скилла от таланта (за ранг): урон, задержка, стоимость маны — доли */
+export interface SkillMod {
+  dmgPct?: number;
+  delayPct?: number;
+  manaPct?: number;
+}
+
+/**
+ * Узел дерева талантов. Дерево — 3 ветки (col 0..2) × 4 яруса (row 0..3).
+ * Узел открывается, когда изучен хотя бы один ранг каждого узла из requires и достигнут уровень.
+ */
 export interface TalentNode {
   id: string;
   name: string;
   description: string;
   type: "active" | "passive";
+  /** ветка (колонка) и ярус (строка) */
+  col: number;
+  row: number;
   /** уровень формы, с которого узел доступен */
   level: number;
+  /** сколько раз можно вложить очко */
+  maxRank: number;
+  /** узлы, нужные для открытия (хотя бы 1 ранг каждого) */
+  requires?: string[];
   /** активный узел открывает скилл в пул Сиквенса */
   skillId?: string;
+  /** статы за каждый ранг */
   stats?: StatBlock;
+  /** модификаторы скиллов за каждый ранг */
+  skillMods?: Record<string, SkillMod>;
+}
+
+export interface TalentBranch {
+  name: string;
+  icon: string;
 }
 
 // ---------- Формы ----------
@@ -241,6 +270,8 @@ export interface FormDef {
   maxLevel: number;
   /** стартовые скиллы Сиквенса / стартовая колода */
   starterSkills: string[];
+  /** названия веток дерева (по колонкам) */
+  branches: TalentBranch[];
   talents: TalentNode[];
   /** каст на бегу без замедления */
   canCastWhileMoving?: boolean;

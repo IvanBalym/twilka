@@ -1,4 +1,4 @@
-import { BACKPACK_H, BACKPACK_W } from "./constants";
+import { BACKPACK_H, BACKPACK_W, MAX_TIER, TIER_MULT } from "./constants";
 import { ITEMS, TAG_SETS } from "./data";
 import { addStats, scaleStats } from "./formulas";
 import type { ItemDef, ItemInstance, ItemTag, StatBlock, StorageType } from "./types";
@@ -107,6 +107,14 @@ export function totalWeight(items: ItemInstance[]): number {
 
 export const isGear = (d: ItemDef | undefined) => d?.category === "GEAR";
 
+export const tierOf = (it: { tier?: number }) => Math.min(MAX_TIER, Math.max(1, it.tier || 1));
+export const tierMult = (it: { tier?: number }) => TIER_MULT[tierOf(it) - 1];
+
+/** Можно ли слить два экземпляра: один предмет, один ранг, снаряжение, ранг ниже максимума */
+export function canMerge(a: ItemInstance, b: ItemInstance): boolean {
+  return a.id !== b.id && a.itemId === b.itemId && tierOf(a) === tierOf(b) && tierOf(a) < MAX_TIER && isGear(ITEMS[a.itemId]);
+}
+
 // ---------------------------------------------------------------- синергии
 
 export interface StarState {
@@ -174,7 +182,7 @@ export function computeGrid(active: ItemInstance[]): GridResult {
       const count = mode === "each" ? neighbors.length : active ? 1 : 0;
       synergies.push({ instId: it.id, ruleIdx, active, count, stars, text: rule.text });
       if (!active) return;
-      if (rule.bonusStats) blocks.push(scaleStats(rule.bonusStats, count));
+      if (rule.bonusStats) blocks.push(scaleStats(rule.bonusStats, count * tierMult(it)));
       if (rule.removeNegativeStats) negRemoved.add(it.id);
       if (rule.grantsSkillId) grantedSkills.push({ skillId: rule.grantsSkillId, instId: it.id });
       if (rule.boostNeighborsPct) for (const n of neighbors) boosts.push({ target: n, pct: rule.boostNeighborsPct });
@@ -183,11 +191,13 @@ export function computeGrid(active: ItemInstance[]): GridResult {
 
   for (const it of items) {
     const def = ITEMS[it.itemId];
-    blocks.push(def.stats || {});
+    // ранг усиливает только плюсы
+    blocks.push(scaleStats(def.stats, tierMult(it)));
     if (!negRemoved.has(it.id)) blocks.push(def.negativeStats || {});
   }
   for (const b of boosts) {
-    const st = ITEMS[byId.get(b.target)!.itemId].stats || {};
+    const target = byId.get(b.target)!;
+    const st = scaleStats(ITEMS[target.itemId].stats, tierMult(target));
     blocks.push({ ad: (st.ad || 0) * b.pct, ap: (st.ap || 0) * b.pct });
   }
 
