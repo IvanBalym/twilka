@@ -29,21 +29,24 @@
     },
     "maxLevel": 10,
     "starterSkills": [
+      "rough_handful",
+      "rough_seep_jar",
+      "rough_lantern_toss",
       "human_strike"
     ],
     "talents": [
       {
         "id": "hum_fist",
         "name": "Hard Knuckles",
-        "description": "+10% Strike damage per rank.",
+        "description": "+30% Strike damage.",
         "type": "passive",
         "col": 0,
         "row": 0,
         "level": 2,
-        "maxRank": 3,
+        "maxRank": 1,
         "skillMods": {
           "human_strike": {
-            "dmgPct": 0.1
+            "dmgPct": 0.3
           }
         }
       },
@@ -56,27 +59,21 @@
         "row": 1,
         "level": 4,
         "maxRank": 1,
-        "requires": [
-          "hum_fist"
-        ],
         "skillId": "human_trip"
       },
       {
         "id": "hum_trip2",
         "name": "Sweep",
-        "description": "+15% Trip damage and −10% Trip delay per rank.",
+        "description": "+30% Trip damage and −20% Trip delay.",
         "type": "passive",
         "col": 0,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "hum_trip"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "human_trip": {
-            "dmgPct": 0.15,
-            "delayPct": -0.1
+            "dmgPct": 0.3,
+            "delayPct": -0.2
           }
         }
       },
@@ -89,9 +86,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "hum_trip2"
-        ],
         "stats": {
           "dmgVsSlowedPct": 0.15
         }
@@ -99,46 +93,40 @@
       {
         "id": "hum_endure",
         "name": "Endurance",
-        "description": "+5% max HP per rank.",
+        "description": "+15% max HP.",
         "type": "passive",
         "col": 1,
         "row": 0,
         "level": 2,
-        "maxRank": 3,
+        "maxRank": 1,
         "stats": {
-          "hpPct": 0.05
+          "hpPct": 0.15
         }
       },
       {
         "id": "hum_breath",
         "name": "Second Wind",
-        "description": "+1 HP regen/s per rank.",
+        "description": "+2 HP regen/s.",
         "type": "passive",
         "col": 1,
         "row": 1,
         "level": 4,
-        "maxRank": 2,
-        "requires": [
-          "hum_endure"
-        ],
+        "maxRank": 1,
         "stats": {
-          "hpRegen": 1
+          "hpRegen": 2
         }
       },
       {
         "id": "hum_step",
         "name": "Light Step",
-        "description": "+3% move speed per rank.",
+        "description": "+6% move speed.",
         "type": "passive",
         "col": 1,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "hum_breath"
-        ],
+        "maxRank": 1,
         "stats": {
-          "moveSpeedPct": 0.03
+          "moveSpeedPct": 0.06
         }
       },
       {
@@ -150,9 +138,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "hum_step"
-        ],
         "stats": {
           "hp": 20,
           "armor": 4
@@ -172,35 +157,29 @@
       {
         "id": "hum_stone2",
         "name": "Heavy Stone",
-        "description": "+20% Stone Throw damage per rank.",
+        "description": "+40% Stone Throw damage.",
         "type": "passive",
         "col": 2,
         "row": 1,
         "level": 4,
-        "maxRank": 2,
-        "requires": [
-          "hum_stone"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "human_stone_throw": {
-            "dmgPct": 0.2
+            "dmgPct": 0.4
           }
         }
       },
       {
         "id": "hum_hands",
         "name": "Quick Hands",
-        "description": "+3% Haste per rank.",
+        "description": "+9% Haste.",
         "type": "passive",
         "col": 2,
         "row": 2,
         "level": 6,
-        "maxRank": 3,
-        "requires": [
-          "hum_stone2"
-        ],
+        "maxRank": 1,
         "stats": {
-          "haste": 0.03
+          "haste": 0.09
         }
       },
       {
@@ -212,9 +191,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "hum_hands"
-        ],
         "stats": {
           "crit": 0.05,
           "critDmg": 0.2
@@ -227,11 +203,11 @@
     "color": "#b8a07a",
     "branches": [
       {
-        "name": "Fist",
+        "name": "Brawn",
         "icon": "👊"
       },
       {
-        "name": "Survival",
+        "name": "Grit",
         "icon": "❤️"
       },
       {
@@ -286,18 +262,15 @@
       {
         "id": "war_wounds",
         "name": "Deep Wounds",
-        "description": "+10% Rend damage per rank.",
+        "description": "+30% Rend damage.",
         "type": "passive",
         "col": 0,
         "row": 1,
         "level": 4,
-        "maxRank": 3,
-        "requires": [
-          "war_lunge"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "war_rend_lunge": {
-            "dmgPct": 0.1
+            "dmgPct": 0.3
           }
         }
       },
@@ -310,58 +283,49 @@
         "row": 2,
         "level": 6,
         "maxRank": 1,
-        "requires": [
-          "war_wounds"
-        ],
         "skillId": "war_crush"
       },
       {
         "id": "war_exec",
         "name": "Executioner",
-        "description": "+15% Crush damage and −10% Crush delay per rank.",
+        "description": "+30% Crush damage and −20% Crush delay.",
         "type": "passive",
         "col": 0,
         "row": 3,
         "level": 8,
-        "maxRank": 2,
-        "requires": [
-          "war_crush"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "war_crush": {
-            "dmgPct": 0.15,
-            "delayPct": -0.1
+            "dmgPct": 0.3,
+            "delayPct": -0.2
           }
         }
       },
       {
         "id": "war_harden",
         "name": "Tempering",
-        "description": "+7% max HP per rank, but −1.5% move speed.",
+        "description": "+21% max HP, but −4.5% move speed.",
         "type": "passive",
         "col": 1,
         "row": 0,
         "level": 2,
-        "maxRank": 3,
+        "maxRank": 1,
         "stats": {
-          "hpPct": 0.07,
-          "moveSpeedPct": -0.015
+          "hpPct": 0.21,
+          "moveSpeedPct": -0.045
         }
       },
       {
         "id": "war_skin",
         "name": "Steel Skin",
-        "description": "+2 armor per rank.",
+        "description": "+6 armor.",
         "type": "passive",
         "col": 1,
         "row": 1,
         "level": 4,
-        "maxRank": 3,
-        "requires": [
-          "war_harden"
-        ],
+        "maxRank": 1,
         "stats": {
-          "armor": 2
+          "armor": 6
         }
       },
       {
@@ -373,9 +337,6 @@
         "row": 2,
         "level": 6,
         "maxRank": 1,
-        "requires": [
-          "war_skin"
-        ],
         "skillId": "war_whirl"
       },
       {
@@ -387,9 +348,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "war_whirl"
-        ],
         "stats": {
           "hp": 60,
           "dodge": 0.05
@@ -398,14 +356,14 @@
       {
         "id": "war_stance",
         "name": "Battle Stance",
-        "description": "+3% Haste per rank.",
+        "description": "+9% Haste.",
         "type": "passive",
         "col": 2,
         "row": 0,
         "level": 2,
-        "maxRank": 3,
+        "maxRank": 1,
         "stats": {
-          "haste": 0.03
+          "haste": 0.09
         }
       },
       {
@@ -417,9 +375,6 @@
         "row": 1,
         "level": 4,
         "maxRank": 1,
-        "requires": [
-          "war_stance"
-        ],
         "stats": {
           "rhythm": 0.2
         }
@@ -427,18 +382,15 @@
       {
         "id": "war_tireless",
         "name": "Tireless",
-        "description": "−10% Heavy Strike delay per rank.",
+        "description": "−20% Heavy Strike delay.",
         "type": "passive",
         "col": 2,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "war_rhythm"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "war_basic_strike": {
-            "delayPct": -0.1
+            "delayPct": -0.2
           }
         }
       },
@@ -451,9 +403,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "war_tireless"
-        ],
         "stats": {
           "lifesteal": 0.04
         }
@@ -465,15 +414,15 @@
     "color": "#c9a04e",
     "branches": [
       {
-        "name": "Blood",
+        "name": "Butcher",
         "icon": "🩸"
       },
       {
-        "name": "Defense",
+        "name": "Bulwark",
         "icon": "🛡️"
       },
       {
-        "name": "Rhythm",
+        "name": "Brawler",
         "icon": "🥁"
       }
     ]
@@ -524,18 +473,15 @@
       {
         "id": "mage_reso",
         "name": "Resonance",
-        "description": "+10% Arcane Bolt damage per rank.",
+        "description": "+30% Arcane Bolt damage.",
         "type": "passive",
         "col": 0,
         "row": 1,
         "level": 4,
-        "maxRank": 3,
-        "requires": [
-          "mage_spark"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "mage_arcane_bolt": {
-            "dmgPct": 0.1
+            "dmgPct": 0.3
           }
         }
       },
@@ -548,72 +494,60 @@
         "row": 2,
         "level": 6,
         "maxRank": 1,
-        "requires": [
-          "mage_reso"
-        ],
         "skillId": "mage_aether_flash"
       },
       {
         "id": "mage_nova",
         "name": "Supernova",
-        "description": "+20% Aether Flash damage per rank.",
+        "description": "+40% Aether Flash damage.",
         "type": "passive",
         "col": 0,
         "row": 3,
         "level": 8,
-        "maxRank": 2,
-        "requires": [
-          "mage_flash"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "mage_aether_flash": {
-            "dmgPct": 0.2
+            "dmgPct": 0.4
           }
         }
       },
       {
         "id": "mage_flow",
         "name": "Mana Flow",
-        "description": "+1 mana regen/s per rank.",
+        "description": "+3 mana regen/s.",
         "type": "passive",
         "col": 1,
         "row": 0,
         "level": 2,
-        "maxRank": 3,
+        "maxRank": 1,
         "stats": {
-          "mpRegen": 1
+          "mpRegen": 3
         }
       },
       {
         "id": "mage_well",
         "name": "Deep Well",
-        "description": "+10% max mana per rank.",
+        "description": "+20% max mana.",
         "type": "passive",
         "col": 1,
         "row": 1,
         "level": 4,
-        "maxRank": 2,
-        "requires": [
-          "mage_flow"
-        ],
+        "maxRank": 1,
         "stats": {
-          "mpPct": 0.1
+          "mpPct": 0.2
         }
       },
       {
         "id": "mage_thrift",
         "name": "Thrift",
-        "description": "−10% mana cost per rank.",
+        "description": "−20% mana cost.",
         "type": "passive",
         "col": 1,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "mage_well"
-        ],
+        "maxRank": 1,
         "stats": {
-          "manaCostPct": -0.1
+          "manaCostPct": -0.2
         }
       },
       {
@@ -625,9 +559,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "mage_thrift"
-        ],
         "stats": {
           "apPct": 0.15,
           "manaCostPct": 0.2
@@ -636,14 +567,14 @@
       {
         "id": "mage_mind",
         "name": "Clear Mind",
-        "description": "+2 Intelligence per rank.",
+        "description": "+6 Intelligence.",
         "type": "passive",
         "col": 2,
         "row": 0,
         "level": 2,
-        "maxRank": 3,
+        "maxRank": 1,
         "stats": {
-          "int": 2
+          "int": 6
         }
       },
       {
@@ -655,26 +586,20 @@
         "row": 1,
         "level": 4,
         "maxRank": 1,
-        "requires": [
-          "mage_mind"
-        ],
         "skillId": "mage_frost_wave"
       },
       {
         "id": "mage_chill",
         "name": "Chill",
-        "description": "+20% Frost Wave damage per rank.",
+        "description": "+40% Frost Wave damage.",
         "type": "passive",
         "col": 2,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "mage_frost"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "mage_frost_wave": {
-            "dmgPct": 0.2
+            "dmgPct": 0.4
           }
         }
       },
@@ -687,9 +612,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "mage_chill"
-        ],
         "stats": {
           "dmgVsSlowedPct": 0.2
         }
@@ -752,46 +674,40 @@
       {
         "id": "fs_hooves",
         "name": "Wind Hooves",
-        "description": "+5% move speed in combat per rank.",
+        "description": "+15% move speed in combat.",
         "type": "passive",
         "col": 0,
         "row": 0,
         "level": 2,
-        "maxRank": 3,
+        "maxRank": 1,
         "stats": {
-          "combatMoveSpeedPct": 0.05
+          "combatMoveSpeedPct": 0.15
         }
       },
       {
         "id": "fs_bones",
         "name": "Hollow Bones",
-        "description": "+4% move speed per rank.",
+        "description": "+8% move speed.",
         "type": "passive",
         "col": 0,
         "row": 1,
         "level": 4,
-        "maxRank": 2,
-        "requires": [
-          "fs_hooves"
-        ],
+        "maxRank": 1,
         "stats": {
-          "moveSpeedPct": 0.04
+          "moveSpeedPct": 0.08
         }
       },
       {
         "id": "fs_hunter",
         "name": "Shadow Hunter",
-        "description": "+10% damage to slowed and poisoned targets per rank.",
+        "description": "+20% damage to slowed and poisoned targets.",
         "type": "passive",
         "col": 0,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "fs_bones"
-        ],
+        "maxRank": 1,
         "stats": {
-          "dmgVsSlowedPct": 0.1
+          "dmgVsSlowedPct": 0.2
         }
       },
       {
@@ -803,9 +719,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "fs_hunter"
-        ],
         "stats": {
           "dodge": 0.1
         }
@@ -813,50 +726,44 @@
       {
         "id": "fs_tame",
         "name": "Taming the Blight",
-        "description": "Negative cards resolve 15% faster per rank.",
+        "description": "Negative cards resolve 30% faster.",
         "type": "passive",
         "col": 1,
         "row": 0,
         "level": 2,
-        "maxRank": 2,
+        "maxRank": 1,
         "stats": {
-          "negDelayPct": -0.15
+          "negDelayPct": -0.3
         }
       },
       {
         "id": "fs_venom",
         "name": "Venom Blood",
-        "description": "+5% chance to poison on attack per rank.",
+        "description": "+15% chance to poison on attack.",
         "type": "passive",
         "col": 1,
         "row": 1,
         "level": 4,
-        "maxRank": 3,
-        "requires": [
-          "fs_tame"
-        ],
+        "maxRank": 1,
         "stats": {
-          "poisonChance": 0.05
+          "poisonChance": 0.15
         }
       },
       {
         "id": "fs_needles",
         "name": "Sharp Needles",
-        "description": "+15% Venom Darts and Bone Spike damage per rank.",
+        "description": "+30% Venom Darts and Bone Spike damage.",
         "type": "passive",
         "col": 1,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "fs_venom"
-        ],
+        "maxRank": 1,
         "skillMods": {
           "satyr_venom_dart": {
-            "dmgPct": 0.15
+            "dmgPct": 0.3
           },
           "satyr_bone_spike": {
-            "dmgPct": 0.15
+            "dmgPct": 0.3
           }
         }
       },
@@ -869,9 +776,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "fs_needles"
-        ],
         "stats": {
           "hpPct": 0.15
         }
@@ -893,33 +797,27 @@
       {
         "id": "fs_hands",
         "name": "Sleight of Hand",
-        "description": "+3% Haste per rank.",
+        "description": "+9% Haste.",
         "type": "passive",
         "col": 2,
         "row": 1,
         "level": 4,
-        "maxRank": 3,
-        "requires": [
-          "fs_tide"
-        ],
+        "maxRank": 1,
         "stats": {
-          "haste": 0.03
+          "haste": 0.09
         }
       },
       {
         "id": "fs_edges",
         "name": "Sharp Edges",
-        "description": "+4% crit chance per rank.",
+        "description": "+8% crit chance.",
         "type": "passive",
         "col": 2,
         "row": 2,
         "level": 6,
-        "maxRank": 2,
-        "requires": [
-          "fs_hands"
-        ],
+        "maxRank": 1,
         "stats": {
-          "crit": 0.04
+          "crit": 0.08
         }
       },
       {
@@ -931,9 +829,6 @@
         "row": 3,
         "level": 8,
         "maxRank": 1,
-        "requires": [
-          "fs_edges"
-        ],
         "stats": {
           "critDmg": 0.3
         }

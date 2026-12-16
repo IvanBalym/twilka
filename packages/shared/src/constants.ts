@@ -26,7 +26,8 @@ export const BACKPACK_H = 6;
 /** нижний предел задержки между скиллами при любом Haste */
 export const HASTE_MIN_DELAY_MS = 350;
 /** скиллов в Сиквенсе / карт в руке Колоды */
-export const SEQUENCE_SLOTS = 4;
+/** жёсткий предел длины Сиквенса (мягкий — SEQ_SOFT_CAP) */
+export const SEQUENCE_SLOTS = 16;
 export const HAND_SIZE = 4;
 export const DECK_MIN = 4;
 export const DECK_MAX = 20;
@@ -84,3 +85,32 @@ export const CAMERA_LOOK_AHEAD = 1.5;
 /** Допуск проверки скорости движения на сервере */
 export const MOVE_TOLERANCE_MULT = 1.35;
 export const MOVE_TOLERANCE_ABS = 0.4;
+
+// ---------- Ритуал: модификаторы и мягкий лимит (docs/COMBAT.md §2–3) ----------
+/** сколько модификаторов ждут следующий action */
+export const MOD_BUFFER_MAX = 2;
+/** после стольких слотов Сиквенс замедляется */
+export const SEQ_SOFT_CAP = 8;
+/** +4% ко всем паузам за каждый слот сверх SEQ_SOFT_CAP */
+export const SEQ_OVERFLOW_DELAY = 0.04;
+
+// ---------- Стихии ----------
+export const BURN_TICK_PER = 0.12; // доля (AD+AP) за тик
+export const BURN_MS = 3000;
+export const CHILL_MS = 3000;
+export const CHILL_SLOW_PER_STACK = 0.15;
+export const CHILL_MAX_STACKS = 3;
+export const FREEZE_MS = 1500;
+export const ACID_MS = 4000;
+/** ACID: броня цели ×0.5 */
+export const ACID_ARMOR_MULT = 0.5;
+export const OILED_MS = 6000;
+/** иммунитет к контролю после Stun/Freeze */
+export const CC_IMMUNE_MS = 4000;
+/** Shatter: удар Strike по замороженной цели +50% */
+export const SHATTER_MULT = 1.5;
+/** Flashfire (Fire + Seep): урон (AD+AP)× по площади */
+export const FLASHFIRE_DMG = 1.0;
+export const FLASHFIRE_RADIUS = 2.5;
+/** взрыв ядовитого облака огнём */
+export const BLAST_DMG = 0.8;

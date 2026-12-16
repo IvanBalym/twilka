@@ -43,6 +43,13 @@ export function SequenceRibbon() {
           </b>
         </div>
       )}
+      {!!tl.mods?.length && (
+        <div className="ribbon__mods" title="Charged modifiers: empower the next matching skill">
+          {tl.mods.map((id, i) => (
+            <span key={`${id}${i}`}>{SKILLS[id]?.icon ?? "✦"}</span>
+          ))}
+        </div>
+      )}
       <div className="ribbon__track">
         {fly && SKILLS[fly.id] && (
           <div key={fly.key} className={`ribbon__slot ribbon__slot--head ribbon__fly${SKILLS[fly.id].negative ? " neg" : ""}`}>

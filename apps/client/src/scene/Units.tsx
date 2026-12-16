@@ -1,8 +1,7 @@
 import { Suspense, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Billboard } from "@react-three/drei";
 import * as THREE from "three";
-import { MOBS, type FormType, type Gender } from "@twilka/shared";
+import { MOBS, statusInfo, type FormType, type Gender } from "@twilka/shared";
 import { useUi } from "../state/ui";
 import { world, type Ent } from "../state/world";
 import { CharacterModel, type ClipChoice } from "./CharacterModel";
@@ -20,30 +19,41 @@ function place(ent: Ent, group: THREE.Group, inner: THREE.Group | null) {
   if (inner) inner.scale.setScalar(performance.now() - ent.hitAt < 120 ? 1.06 : 1);
 }
 
-function HpBar({ getEnt, y, width = 1, color }: { getEnt: () => Ent | undefined; y: number; width?: number; color: string }) {
-  const fill = useRef<THREE.Mesh>(null);
-  const root = useRef<THREE.Group>(null);
-  useFrame(() => {
+/**
+ * Статусы на юните видны на нём самом: кольцо у ног цвета стихии (несколько статусов — цвета сменяются),
+ * лёгкое свечение вокруг корпуса. Полоски HP над головой убраны — HP в HUD (свой и цели).
+ */
+function StatusAura({ getEnt, scale = 1 }: { getEnt: () => Ent | undefined; scale?: number }) {
+  const ring = useRef<THREE.Mesh>(null);
+  const glow = useRef<THREE.Mesh>(null);
+  const ringMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), []);
+  const glowMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }), []);
+  useFrame(({ clock }) => {
     const e = getEnt();
-    if (!e || !fill.current || !root.current) return;
-    const pct = Math.max(0, Math.min(1, e.hp / Math.max(1, e.mhp)));
-    fill.current.scale.x = Math.max(0.001, pct);
-    fill.current.position.x = (-width * (1 - pct)) / 2;
-    root.current.visible = e.hp > 0 && (e.hp < e.mhp || e.kind === "player");
+    if (!ring.current || !glow.current) return;
+    const colors = (e?.st ?? []).map((id) => statusInfo(id)?.color).filter((c): c is string => !!c);
+    const on = !!e && e.hp > 0 && colors.length > 0;
+    ring.current.visible = on;
+    glow.current.visible = on;
+    if (!on) return;
+    const t = clock.elapsedTime;
+    const c = colors[Math.floor(t / 0.7) % colors.length];
+    ringMat.color.set(c);
+    glowMat.color.set(c);
+    const pulse = 1 + Math.sin(t * 5) * 0.06;
+    ring.current.scale.setScalar(scale * pulse);
+    ring.current.rotation.z = t * 0.8;
+    glowMat.opacity = 0.14 + Math.sin(t * 3.3) * 0.05;
   });
   return (
-    <Billboard position={[0, y, 0]}>
-      <group ref={root}>
-        <mesh>
-          <planeGeometry args={[width + 0.06, 0.14]} />
-          <meshBasicMaterial color="#111" transparent opacity={0.8} depthWrite={false} />
-        </mesh>
-        <mesh ref={fill} position={[0, 0, 0.001]}>
-          <planeGeometry args={[width, 0.09]} />
-          <meshBasicMaterial color={color} depthWrite={false} />
-        </mesh>
-      </group>
-    </Billboard>
+    <>
+      <mesh ref={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} visible={false}>
+        <ringGeometry args={[0.62, 0.78, 6]} />
+      </mesh>
+      <mesh ref={glow} material={glowMat} position={[0, 1.0 * scale, 0]} scale={[1, 1.6, 1]} visible={false}>
+        <sphereGeometry args={[0.55 * scale, 12, 10]} />
+      </mesh>
+    </>
   );
 }
 
@@ -96,7 +106,6 @@ function Auras({ auras }: { auras: string[] }) {
 export function PlayerView({ id, form, gender, weapon, offhand, auras = [] }: { id: string; form: FormType; gender: Gender; weapon: string; offhand: string; auras?: string[] }) {
   const group = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
-  const isSelf = id === world.selfId;
   const model = playerModelId(form, gender);
   const atk = attackClip(weapon, form);
 
@@ -123,7 +132,7 @@ export function PlayerView({ id, form, gender, weapon, offhand, auras = [] }: { 
         </Suspense>
         {auras.length > 0 && <Auras auras={auras} />}
       </group>
-      <HpBar getEnt={() => world.players.get(id)} y={2.3} width={0.9} color={isSelf ? "#3ddc5a" : "#4aa3ff"} />
+      <StatusAura getEnt={() => world.players.get(id)} />
     </group>
   );
 }
@@ -136,7 +145,6 @@ export function MobView({ id }: { id: string }) {
   const ent0 = world.mobs.get(id);
   const def = ent0 ? MOBS[ent0.key] : undefined;
   const scale = def?.scale ?? 1;
-  const boss = !!def?.boss;
   // появился после загрузки зоны → восстаёт из земли
   const spawnedAt = useMemo(() => (performance.now() - world.zoneLoadedAt > 1500 ? performance.now() : 0), []);
   const attack = def?.ranged ? "Ranged_Magic_Shoot" : "Melee_1H_Attack_Chop";
@@ -176,7 +184,7 @@ export function MobView({ id }: { id: string }) {
           </Suspense>
         </group>
       </group>
-      <HpBar getEnt={() => world.mobs.get(id)} y={2.15 * scale + 0.1} width={boss ? 1.8 : 0.9} color={boss ? "#c03030" : "#e04848"} />
+      <StatusAura getEnt={() => world.mobs.get(id)} scale={scale} />
     </group>
   );
 }

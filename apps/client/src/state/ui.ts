@@ -18,8 +18,12 @@ export interface UiState {
   mobIds: string[];
   lootIds: string[];
   teleIds: string[];
+  /** поверхности стихий на земле */
+  surfIds: string[];
+  /** статусы своего героя (иконки под HP) */
+  selfSt: string[];
   hud: { hp: number; mhp: number; mp: number; mmp: number };
-  target: { id: string; name: string; hp: number; mhp: number; lv: number } | null;
+  target: { id: string; name: string; hp: number; mhp: number; lv: number; st: string[] } | null;
   panel: Panel;
   shop: string[];
   /** NPC, чьё окно заданий открыто */
@@ -51,6 +55,8 @@ export const useUi = create<UiState>(() => ({
   mobIds: [],
   lootIds: [],
   teleIds: [],
+  surfIds: [],
+  selfSt: [],
   hud: { hp: 0, mhp: 1, mp: 0, mmp: 1 },
   target: null,
   panel: null,

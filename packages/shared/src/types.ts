@@ -166,7 +166,37 @@ export interface ItemInstance {
 }
 
 // ---------- Умения ----------
-export type StatusId = "BLEED" | "POISON" | "SLOW" | "MARK" | "STUN";
+export type StatusId = "BLEED" | "POISON" | "SLOW" | "MARK" | "STUN" | "BURN" | "CHILL" | "FREEZE" | "ACID" | "OILED";
+
+/** Стихии: статус на цели + поверхность на земле (docs/COMBAT.md §4) */
+export type Element = "Fire" | "Ice" | "Acid" | "Poison" | "Seep";
+/** Теги скилла: форма + стихия. Модификаторы цепляются к тегам, а не к конкретным скиллам */
+export type SkillTag = "Strike" | "Throw" | "Spell" | "Self" | Element;
+/** action — делает сам; modifier — правит следующий подходящий action; primer — action + мод на следующий */
+export type SkillKind = "action" | "modifier" | "primer";
+
+/** Правка, которую модификатор вносит в следующий подходящий action */
+export type ModOp =
+  /** несколько снарядов: основная цель + ближайшие враги рядом с ней (поверхности — под каждым) */
+  | { type: "projectiles"; count: number }
+  /** повтор action на pct силы */
+  | { type: "repeat"; pct: number }
+  /** одиночный урон бьёт по площади вокруг цели */
+  | { type: "area"; radius: number }
+  /** множитель урона: +pct */
+  | { type: "dmgPct"; pct: number }
+  /** добавить статус всем задетым */
+  | { type: "addStatus"; status: StatusId; durationMs: number; stacks?: number }
+  /** добавить тег (например, стихию — удар становится огненным) */
+  | { type: "addTag"; tag: SkillTag }
+  /** взять стихию поверхности под целью */
+  | { type: "dipSurface" };
+
+export interface ModSpec {
+  /** к каким тегам цепляется; пусто — к любому action */
+  appliesTo?: SkillTag[];
+  mods: ModOp[];
+}
 
 export type SkillEffect =
   /** урон: доли AD и AP; ifStatus — другой множитель, если на цели статус */
@@ -192,10 +222,19 @@ export type SkillEffect =
   | { type: "burnNextNegative" }
   | { type: "dash"; distance: number }
   | { type: "puddle"; radius: number; durationMs: number; stacks: number }
+  /** поверхность стихии на земле: под целью (по умолчанию) или под собой */
+  | { type: "surface"; element: Element; radius: number; durationMs: number; at?: "target" | "self" }
   | { type: "resetNextDelay" };
 
 export interface SkillDef {
   id: string;
+  /** по умолчанию action */
+  kind?: SkillKind;
+  tags?: SkillTag[];
+  /** modifier: что и к чему применяется */
+  modifier?: ModSpec;
+  /** primer: мод, который остаётся на следующий скилл после каста */
+  primes?: ModSpec;
   name: string;
   description: string;
   icon?: string;

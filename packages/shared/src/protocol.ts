@@ -1,4 +1,4 @@
-import type { FinalStats, FormType, Gender, ItemInstance, RotationMode, StatusId } from "./types";
+import type { Element, FinalStats, FormType, Gender, ItemInstance, RotationMode, StatusId } from "./types";
 import type { QuestLog } from "./quests";
 
 /** Имена сообщений (Colyseus room.send / onMessage) */
@@ -123,6 +123,8 @@ export interface PlayerSnap {
   o: string;
   /** ауры редких предметов */
   au?: string[];
+  /** статусы героя: стихии + баффы (HASTE, SPEED, CAST_SLOW) */
+  st?: string[];
   /** множитель скорости бега сейчас (замедления, каст) — только для своего героя */
   sm?: number;
 }
@@ -165,6 +167,18 @@ export interface Snapshot {
   m: MobSnap[];
   l: LootSnap[];
   tg: TelegraphSnap[];
+  /** поверхности стихий на земле */
+  sf?: SurfaceSnap[];
+}
+
+export interface SurfaceSnap {
+  id: string;
+  e: Element;
+  x: number;
+  z: number;
+  r: number;
+  /** мс до исчезновения */
+  left: number;
 }
 
 export type GameEvent =
@@ -175,11 +189,15 @@ export type GameEvent =
   | { type: "levelup"; t: string; lv: number }
   | { type: "exp"; t: string; v: number }
   | { type: "pickup"; t: string; i: string; q: number }
-  | { type: "cast"; s: string; k: string; t?: string; x?: number; z?: number }
+  | { type: "cast"; s: string; k: string; t?: string; x?: number; z?: number; /** применённые модификаторы */ m?: string[]; /** стихия, добавленная модом */ el?: Element }
   /** урон по себе (негативные карты, проклятия) */
   | { type: "self_hurt"; t: string; v: number }
   | { type: "shuffle"; t: string }
-  | { type: "card"; t: string; k: string };
+  | { type: "card"; t: string; k: string }
+  /** реакция стихий: вспышка на земле */
+  | { type: "react"; x: number; z: number; r: number; k: "flashfire" | "shatter" | "quench" | "blast" | "freeze" }
+  /** модификатор сгорел: следующий action не подошёл по тегам */
+  | { type: "fizzle"; t: string; k: string };
 
 /** Скилл в пуле Сиквенса */
 export interface SkillPoolEntry {
@@ -225,6 +243,10 @@ export interface TimelineMsg {
   discard?: number;
   deckSize?: number;
   shuffles?: number;
+  /** модификаторы, ждущие следующий action (id скиллов) */
+  mods?: string[];
+  /** длина Сиквенса сверх мягкого лимита (замедление пауз) */
+  overflow?: number;
 }
 
 export interface CharacterView {
