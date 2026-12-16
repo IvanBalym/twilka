@@ -471,9 +471,9 @@
   },
   "human_strike": {
     "id": "human_strike",
-    "name": "Strike",
-    "description": "100% AD physical damage.",
-    "icon": "👊",
+    "name": "Pick Swing",
+    "description": "Swing your work pick: 100% AD.",
+    "icon": "⛏️",
     "target": "enemy",
     "range": 2.0,
     "delayMs": 1000,
@@ -564,7 +564,7 @@
   "mage_frost_wave": {
     "id": "mage_frost_wave",
     "name": "Frost Wave",
-    "description": "70% AP within 3 m of the target and 30% Slow for 2 s.",
+    "description": "70% AP within 3 m of the target and Chill (3 Chill = Freeze).",
     "icon": "❄️",
     "target": "enemy",
     "range": 8.0,
@@ -576,13 +576,6 @@
       {
         "type": "damage",
         "ap": 0.7,
-        "radius": 3
-      },
-      {
-        "type": "status",
-        "status": "SLOW",
-        "pct": 0.3,
-        "durationMs": 2000,
         "radius": 3
       }
     ],
@@ -665,6 +658,593 @@
       {
         "type": "damage",
         "ad": 0.7
+      }
+    ]
+  },
+  "rough_brace": {
+    "id": "rough_brace",
+    "kind": "modifier",
+    "tags": [],
+    "name": "Brace",
+    "description": "Modifier: the next Strike stuns for 0.8 s and deals +20%.",
+    "icon": "🧱",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#d8c49a",
+    "effects": [],
+    "modifier": {
+      "appliesTo": [
+        "Strike"
+      ],
+      "mods": [
+        {
+          "type": "addStatus",
+          "status": "STUN",
+          "durationMs": 800
+        },
+        {
+          "type": "dmgPct",
+          "pct": 0.2
+        }
+      ]
+    }
+  },
+  "rough_second_wind": {
+    "id": "rough_second_wind",
+    "kind": "action",
+    "tags": [
+      "Self"
+    ],
+    "name": "Second Wind",
+    "description": "Catch your breath: regenerate 6 HP/s for 5 s.",
+    "icon": "🫁",
+    "target": "self",
+    "delayMs": 1000,
+    "manaCost": 0,
+    "cooldownMs": 12000,
+    "vfx": "buff",
+    "color": "#7dff8a",
+    "effects": [
+      {
+        "type": "selfBuff",
+        "stat": "hpRegen",
+        "value": 6,
+        "durationMs": 5000
+      }
+    ]
+  },
+  "rough_double_shift": {
+    "id": "rough_double_shift",
+    "kind": "modifier",
+    "tags": [],
+    "name": "Double Shift",
+    "description": "Modifier: the next action repeats at 50% power.",
+    "icon": "🔁",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#ffd23f",
+    "effects": [],
+    "modifier": {
+      "mods": [
+        {
+          "type": "repeat",
+          "pct": 0.5
+        }
+      ]
+    }
+  },
+  "war_cleave": {
+    "id": "war_cleave",
+    "kind": "modifier",
+    "tags": [],
+    "name": "Cleave",
+    "description": "Modifier: the next Strike hits everything within 2.2 m of the target.",
+    "icon": "🪓",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#ff8a7a",
+    "effects": [],
+    "modifier": {
+      "appliesTo": [
+        "Strike"
+      ],
+      "mods": [
+        {
+          "type": "area",
+          "radius": 2.2
+        }
+      ]
+    }
+  },
+  "war_shield_bash": {
+    "id": "war_shield_bash",
+    "kind": "primer",
+    "tags": [
+      "Strike"
+    ],
+    "name": "Shield Bash",
+    "description": "40% AD and a 1 s stun. Primer: the next action deals +30%.",
+    "icon": "🛡️",
+    "target": "enemy",
+    "range": 2.0,
+    "delayMs": 1400,
+    "manaCost": 6,
+    "vfx": "bash",
+    "color": "#c9d4e0",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.4
+      },
+      {
+        "type": "status",
+        "status": "STUN",
+        "durationMs": 1000
+      }
+    ],
+    "primes": {
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.3
+        }
+      ]
+    }
+  },
+  "war_throwing_axe": {
+    "id": "war_throwing_axe",
+    "kind": "action",
+    "tags": [
+      "Throw"
+    ],
+    "name": "Throwing Axe",
+    "description": "Hurl an axe: 110% AD at range. Works with Handful.",
+    "icon": "🪓",
+    "target": "enemy",
+    "range": 7.0,
+    "delayMs": 1200,
+    "manaCost": 6,
+    "vfx": "bolt",
+    "color": "#d0c0a0",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 1.1
+      }
+    ]
+  },
+  "war_hold_line": {
+    "id": "war_hold_line",
+    "kind": "action",
+    "tags": [
+      "Self"
+    ],
+    "name": "Hold the Line",
+    "description": "+12 armor for 5 s and taunt enemies within 5 m.",
+    "icon": "🏰",
+    "target": "self",
+    "delayMs": 1000,
+    "manaCost": 10,
+    "cooldownMs": 10000,
+    "vfx": "buff",
+    "color": "#c9a04e",
+    "effects": [
+      {
+        "type": "selfBuff",
+        "stat": "armor",
+        "value": 12,
+        "durationMs": 5000
+      },
+      {
+        "type": "taunt",
+        "radius": 5
+      }
+    ]
+  },
+  "war_dip_blade": {
+    "id": "war_dip_blade",
+    "kind": "modifier",
+    "tags": [],
+    "name": "Dip the Blade",
+    "description": "Modifier: the next Strike or Throw takes the element of the surface under the target and deals +15%.",
+    "icon": "🗡️",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#ff9a3a",
+    "effects": [],
+    "modifier": {
+      "appliesTo": [
+        "Strike",
+        "Throw"
+      ],
+      "mods": [
+        {
+          "type": "dipSurface"
+        },
+        {
+          "type": "dmgPct",
+          "pct": 0.15
+        }
+      ]
+    }
+  },
+  "war_execute": {
+    "id": "war_execute",
+    "kind": "action",
+    "tags": [
+      "Strike"
+    ],
+    "name": "Execute",
+    "description": "130% AD; ×2 against targets below 30% HP.",
+    "icon": "💀",
+    "target": "enemy",
+    "range": 2.2,
+    "delayMs": 1600,
+    "manaCost": 12,
+    "vfx": "bash",
+    "color": "#ff4a4a",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 1.3,
+        "execute": {
+          "belowPct": 0.3,
+          "mult": 2
+        }
+      }
+    ]
+  },
+  "mage_split": {
+    "id": "mage_split",
+    "kind": "modifier",
+    "tags": [],
+    "name": "Split",
+    "description": "Modifier: the next Spell flies as 3 bolts.",
+    "icon": "🔱",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 4,
+    "vfx": "buff",
+    "color": "#b48cff",
+    "effects": [],
+    "modifier": {
+      "appliesTo": [
+        "Spell"
+      ],
+      "mods": [
+        {
+          "type": "projectiles",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "mage_ember": {
+    "id": "mage_ember",
+    "kind": "action",
+    "tags": [
+      "Spell",
+      "Fire"
+    ],
+    "name": "Ember",
+    "description": "A bolt of burning distillate: 100% AP and Burn. Ignites Seep.",
+    "icon": "🔥",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1100,
+    "manaCost": 10,
+    "vfx": "bolt",
+    "color": "#ff8a2a",
+    "effects": [
+      {
+        "type": "damage",
+        "ap": 1.0
+      }
+    ]
+  },
+  "mage_linger": {
+    "id": "mage_linger",
+    "kind": "modifier",
+    "tags": [],
+    "name": "Linger",
+    "description": "Modifier: the next Spell leaves a 2 m surface of its element.",
+    "icon": "🫗",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 6,
+    "vfx": "buff",
+    "color": "#7fd8ff",
+    "effects": [],
+    "modifier": {
+      "appliesTo": [
+        "Spell"
+      ],
+      "mods": [
+        {
+          "type": "leaveSurface",
+          "radius": 2,
+          "durationMs": 5000
+        }
+      ]
+    }
+  },
+  "mage_caustic_flask": {
+    "id": "mage_caustic_flask",
+    "kind": "action",
+    "tags": [
+      "Spell",
+      "Acid"
+    ],
+    "name": "Caustic Flask",
+    "description": "80% AP, Acid (armor down) and an acid pool.",
+    "icon": "🧪",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1300,
+    "manaCost": 14,
+    "vfx": "bolt",
+    "color": "#e6e23a",
+    "effects": [
+      {
+        "type": "damage",
+        "ap": 0.8
+      },
+      {
+        "type": "surface",
+        "element": "Acid",
+        "radius": 1.8,
+        "durationMs": 5000
+      }
+    ]
+  },
+  "mage_catalyst": {
+    "id": "mage_catalyst",
+    "kind": "primer",
+    "tags": [
+      "Spell"
+    ],
+    "name": "Catalyst",
+    "description": "50% AP, then burns every elemental status on the target: 60% (AD+AP) each. Primer: next Spell +20%.",
+    "icon": "⚗️",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1500,
+    "manaCost": 12,
+    "vfx": "nova",
+    "color": "#ffffff",
+    "effects": [
+      {
+        "type": "damage",
+        "ap": 0.5
+      },
+      {
+        "type": "catalyze",
+        "perStatus": 0.6
+      }
+    ],
+    "primes": {
+      "appliesTo": [
+        "Spell"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.2
+        }
+      ]
+    }
+  },
+  "mage_siphon": {
+    "id": "mage_siphon",
+    "kind": "action",
+    "tags": [
+      "Self"
+    ],
+    "name": "Siphon",
+    "description": "Draw in surfaces within 4 m: +10 mana and +6 HP for each.",
+    "icon": "🌀",
+    "target": "self",
+    "delayMs": 900,
+    "manaCost": 0,
+    "cooldownMs": 6000,
+    "vfx": "nova",
+    "color": "#6a4fb0",
+    "effects": [
+      {
+        "type": "siphon",
+        "radius": 4,
+        "manaPer": 10,
+        "healPer": 6
+      }
+    ]
+  },
+  "sl_bone_shrapnel": {
+    "id": "sl_bone_shrapnel",
+    "kind": "modifier",
+    "tags": [],
+    "name": "Bone Shrapnel",
+    "description": "Modifier: the next attack card bursts as shrapnel within 2 m (+10%).",
+    "icon": "🦴",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#e8e0d0",
+    "effects": [],
+    "modifier": {
+      "appliesTo": [
+        "Strike",
+        "Throw"
+      ],
+      "mods": [
+        {
+          "type": "area",
+          "radius": 2
+        },
+        {
+          "type": "dmgPct",
+          "pct": 0.1
+        }
+      ]
+    }
+  },
+  "sl_ooze_spit": {
+    "id": "sl_ooze_spit",
+    "kind": "action",
+    "tags": [
+      "Throw",
+      "Poison"
+    ],
+    "name": "Ooze Spit",
+    "description": "Spit black ooze: 60% AD and a poison pool.",
+    "icon": "🤮",
+    "target": "enemy",
+    "range": 6.0,
+    "delayMs": 1100,
+    "manaCost": 6,
+    "vfx": "bolt",
+    "color": "#1c1a22",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.6
+      },
+      {
+        "type": "surface",
+        "element": "Poison",
+        "radius": 1.8,
+        "durationMs": 5000
+      }
+    ]
+  },
+  "sl_feed": {
+    "id": "sl_feed",
+    "kind": "action",
+    "tags": [
+      "Self"
+    ],
+    "name": "Feed",
+    "description": "Feed the parasite: heal 10% HP and burn the next negative card in hand.",
+    "icon": "🍖",
+    "target": "self",
+    "delayMs": 900,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#e0303a",
+    "effects": [
+      {
+        "type": "selfHpPct",
+        "pct": 0.1
+      },
+      {
+        "type": "burnNextNegative"
+      }
+    ]
+  },
+  "sl_marrow_armor": {
+    "id": "sl_marrow_armor",
+    "kind": "action",
+    "tags": [
+      "Self"
+    ],
+    "name": "Marrow Armor",
+    "description": "Bone plates grow over you: +15 armor for 6 s.",
+    "icon": "🦴",
+    "target": "self",
+    "delayMs": 900,
+    "manaCost": 8,
+    "vfx": "buff",
+    "color": "#e8e0d0",
+    "effects": [
+      {
+        "type": "selfBuff",
+        "stat": "armor",
+        "value": 15,
+        "durationMs": 6000
+      }
+    ]
+  },
+  "sl_molt": {
+    "id": "sl_molt",
+    "kind": "primer",
+    "tags": [
+      "Self"
+    ],
+    "name": "Molt",
+    "description": "Shed the old skin: remove slows. Primer: the next card deals double damage.",
+    "icon": "🐍",
+    "target": "self",
+    "delayMs": 800,
+    "manaCost": 10,
+    "vfx": "buff",
+    "color": "#b070ff",
+    "effects": [
+      {
+        "type": "cleanseSelf"
+      }
+    ],
+    "primes": {
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 1.0
+        }
+      ]
+    }
+  },
+  "sl_marrow_lance": {
+    "id": "sl_marrow_lance",
+    "kind": "action",
+    "tags": [
+      "Throw"
+    ],
+    "name": "Marrow Lance",
+    "description": "A lance of bone: 160% AD at range.",
+    "icon": "🔱",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1500,
+    "manaCost": 10,
+    "vfx": "needles",
+    "color": "#e8e0d0",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 1.6
+      }
+    ]
+  },
+  "sl_swarm": {
+    "id": "sl_swarm",
+    "kind": "action",
+    "tags": [
+      "Self",
+      "Poison"
+    ],
+    "name": "Swarm",
+    "description": "Release parasites: 2 Poison stacks to all enemies within 5 m.",
+    "icon": "🪰",
+    "target": "self",
+    "delayMs": 1200,
+    "manaCost": 12,
+    "vfx": "nova",
+    "color": "#5ee05a",
+    "effects": [
+      {
+        "type": "status",
+        "status": "POISON",
+        "durationMs": 8000,
+        "stacks": 2,
+        "radius": 5,
+        "around": "self"
       }
     ]
   }

@@ -29,20 +29,18 @@
     },
     "maxLevel": 10,
     "starterSkills": [
-      "rough_handful",
-      "rough_seep_jar",
-      "rough_lantern_toss",
       "human_strike"
     ],
     "talents": [
       {
-        "id": "hum_fist",
-        "name": "Hard Knuckles",
-        "description": "+30% Strike damage.",
+        "id": "rn_heavy_hands",
+        "icon": "⛏️",
+        "name": "Heavy Hands",
+        "description": "+30% Pick Swing damage.",
         "type": "passive",
         "col": 0,
         "row": 0,
-        "level": 2,
+        "level": 3,
         "maxRank": 1,
         "skillMods": {
           "human_strike": {
@@ -51,149 +49,125 @@
         }
       },
       {
-        "id": "hum_trip",
-        "name": "Trip",
-        "description": "Unlocks a skill: 60% AD and 30% Slow for 2 s.",
-        "type": "active",
-        "col": 0,
-        "row": 1,
-        "level": 4,
-        "maxRank": 1,
-        "skillId": "human_trip"
-      },
-      {
-        "id": "hum_trip2",
-        "name": "Sweep",
-        "description": "+30% Trip damage and −20% Trip delay.",
+        "id": "rn_wide_spill",
+        "icon": "🫙",
+        "name": "Wide Spill",
+        "description": "Seep Jar puddles are 40% wider.",
         "type": "passive",
-        "col": 0,
-        "row": 2,
-        "level": 6,
+        "col": 1,
+        "row": 0,
+        "level": 3,
         "maxRank": 1,
         "skillMods": {
-          "human_trip": {
-            "dmgPct": 0.3,
-            "delayPct": -0.2
+          "rough_seep_jar": {
+            "radiusPct": 0.4
           }
         }
       },
       {
-        "id": "hum_finish",
-        "name": "Finish Off",
-        "description": "+15% damage to slowed and poisoned targets.",
-        "type": "passive",
-        "col": 0,
-        "row": 3,
-        "level": 8,
-        "maxRank": 1,
-        "stats": {
-          "dmgVsSlowedPct": 0.15
-        }
-      },
-      {
-        "id": "hum_endure",
-        "name": "Endurance",
+        "id": "rn_thick_skin",
+        "icon": "🪨",
+        "name": "Thick Skin",
         "description": "+15% max HP.",
         "type": "passive",
-        "col": 1,
+        "col": 2,
         "row": 0,
-        "level": 2,
+        "level": 3,
         "maxRank": 1,
         "stats": {
           "hpPct": 0.15
         }
       },
       {
-        "id": "hum_breath",
-        "name": "Second Wind",
-        "description": "+2 HP regen/s.",
+        "id": "rn_iron_grip",
+        "icon": "💪",
+        "name": "Iron Grip",
+        "description": "+10% AD.",
         "type": "passive",
-        "col": 1,
+        "col": 0,
         "row": 1,
-        "level": 4,
-        "maxRank": 1,
-        "stats": {
-          "hpRegen": 2
-        }
-      },
-      {
-        "id": "hum_step",
-        "name": "Light Step",
-        "description": "+6% move speed.",
-        "type": "passive",
-        "col": 1,
-        "row": 2,
         "level": 6,
         "maxRank": 1,
         "stats": {
-          "moveSpeedPct": 0.06
+          "adPct": 0.1
         }
       },
       {
-        "id": "hum_hard",
-        "name": "Hardened",
-        "description": "+20 HP and +4 armor.",
+        "id": "rn_volatile",
+        "icon": "🏮",
+        "name": "Volatile Mix",
+        "description": "+40% Lantern Toss damage.",
         "type": "passive",
         "col": 1,
-        "row": 3,
-        "level": 8,
-        "maxRank": 1,
-        "stats": {
-          "hp": 20,
-          "armor": 4
-        }
-      },
-      {
-        "id": "hum_stone",
-        "name": "Stone Throw",
-        "description": "Unlocks a skill: 80% AD at 6 m.",
-        "type": "active",
-        "col": 2,
-        "row": 0,
-        "level": 2,
-        "maxRank": 1,
-        "skillId": "human_stone_throw"
-      },
-      {
-        "id": "hum_stone2",
-        "name": "Heavy Stone",
-        "description": "+40% Stone Throw damage.",
-        "type": "passive",
-        "col": 2,
         "row": 1,
-        "level": 4,
+        "level": 6,
         "maxRank": 1,
         "skillMods": {
-          "human_stone_throw": {
+          "rough_lantern_toss": {
             "dmgPct": 0.4
           }
         }
       },
       {
-        "id": "hum_hands",
-        "name": "Quick Hands",
-        "description": "+9% Haste.",
+        "id": "rn_stubborn",
+        "icon": "🫁",
+        "name": "Stubborn",
+        "description": "+2 HP regen/s; Second Wind −30% delay.",
         "type": "passive",
         "col": 2,
-        "row": 2,
+        "row": 1,
         "level": 6,
         "maxRank": 1,
         "stats": {
-          "haste": 0.09
+          "hpRegen": 2
+        },
+        "skillMods": {
+          "rough_second_wind": {
+            "delayPct": -0.3
+          }
         }
       },
       {
-        "id": "hum_eye",
-        "name": "Keen Eye",
-        "description": "+5% crit chance and +20% crit damage.",
+        "id": "rn_work_rhythm",
+        "icon": "🥁",
+        "name": "Work Rhythm",
+        "description": "Every 3rd skill speeds up the next by 20%.",
         "type": "passive",
-        "col": 2,
-        "row": 3,
-        "level": 8,
+        "col": 0,
+        "row": 2,
+        "level": 9,
         "maxRank": 1,
         "stats": {
-          "crit": 0.05,
-          "critDmg": 0.2
+          "rhythm": 0.2
+        }
+      },
+      {
+        "id": "rn_flash_point",
+        "icon": "🔥",
+        "name": "Flash Point",
+        "description": "+20% damage to slowed, chilled and poisoned targets.",
+        "type": "passive",
+        "col": 1,
+        "row": 2,
+        "level": 9,
+        "maxRank": 1,
+        "stats": {
+          "dmgVsSlowedPct": 0.2
+        }
+      },
+      {
+        "id": "rn_last_breath",
+        "icon": "🛡️",
+        "name": "Last Breath",
+        "description": "+40 HP and +6 armor.",
+        "type": "passive",
+        "col": 2,
+        "row": 2,
+        "level": 9,
+        "maxRank": 1,
+        "stats": {
+          "hp": 40,
+          "armor": 6
         }
       }
     ],
@@ -204,15 +178,41 @@
     "branches": [
       {
         "name": "Brawn",
-        "icon": "👊"
+        "icon": "💪"
+      },
+      {
+        "name": "Wits",
+        "icon": "🧠"
       },
       {
         "name": "Grit",
-        "icon": "❤️"
+        "icon": "🪨"
+      }
+    ],
+    "skillUnlocks": [
+      {
+        "level": 2,
+        "skill": "rough_seep_jar"
       },
       {
-        "name": "Aim",
-        "icon": "🎯"
+        "level": 3,
+        "skill": "rough_handful"
+      },
+      {
+        "level": 4,
+        "skill": "rough_lantern_toss"
+      },
+      {
+        "level": 5,
+        "skill": "rough_brace"
+      },
+      {
+        "level": 7,
+        "skill": "rough_second_wind"
+      },
+      {
+        "level": 8,
+        "skill": "rough_double_shift"
       }
     ]
   },
@@ -243,168 +243,200 @@
       "hp": 12,
       "armor": 0.5
     },
-    "maxLevel": 10,
+    "maxLevel": 20,
     "starterSkills": [
       "war_basic_strike"
     ],
     "talents": [
       {
-        "id": "war_lunge",
-        "name": "Rend",
-        "description": "Unlocks a skill: 90% AD and Bleed for 5 s.",
-        "type": "active",
-        "col": 0,
-        "row": 0,
-        "level": 2,
-        "maxRank": 1,
-        "skillId": "war_rend_lunge"
-      },
-      {
-        "id": "war_wounds",
-        "name": "Deep Wounds",
-        "description": "+30% Rend damage.",
+        "id": "br_deep_cuts",
+        "icon": "🩸",
+        "name": "Deep Cuts",
+        "description": "+40% Rend damage.",
         "type": "passive",
         "col": 0,
-        "row": 1,
-        "level": 4,
+        "row": 0,
+        "level": 5,
         "maxRank": 1,
         "skillMods": {
           "war_rend_lunge": {
-            "dmgPct": 0.3
+            "dmgPct": 0.4
           }
         }
       },
       {
-        "id": "war_crush",
-        "name": "Crush",
-        "description": "Unlocks a skill: 150% AD, 210% against a bleeding target.",
-        "type": "active",
-        "col": 0,
-        "row": 2,
-        "level": 6,
-        "maxRank": 1,
-        "skillId": "war_crush"
-      },
-      {
-        "id": "war_exec",
-        "name": "Executioner",
-        "description": "+30% Crush damage and −20% Crush delay.",
-        "type": "passive",
-        "col": 0,
-        "row": 3,
-        "level": 8,
-        "maxRank": 1,
-        "skillMods": {
-          "war_crush": {
-            "dmgPct": 0.3,
-            "delayPct": -0.2
-          }
-        }
-      },
-      {
-        "id": "war_harden",
-        "name": "Tempering",
-        "description": "+21% max HP, but −4.5% move speed.",
-        "type": "passive",
-        "col": 1,
-        "row": 0,
-        "level": 2,
-        "maxRank": 1,
-        "stats": {
-          "hpPct": 0.21,
-          "moveSpeedPct": -0.045
-        }
-      },
-      {
-        "id": "war_skin",
-        "name": "Steel Skin",
+        "id": "br_plating",
+        "icon": "🛡️",
+        "name": "Plating",
         "description": "+6 armor.",
         "type": "passive",
         "col": 1,
-        "row": 1,
-        "level": 4,
+        "row": 0,
+        "level": 5,
         "maxRank": 1,
         "stats": {
           "armor": 6
         }
       },
       {
-        "id": "war_whirl",
-        "name": "Whirlwind",
-        "description": "Unlocks a skill: 80% AD to all enemies within 2.5 m.",
-        "type": "active",
-        "col": 1,
-        "row": 2,
-        "level": 6,
-        "maxRank": 1,
-        "skillId": "war_whirl"
-      },
-      {
-        "id": "war_wall",
-        "name": "Unbreakable",
-        "description": "+60 HP and +5% dodge.",
-        "type": "passive",
-        "col": 1,
-        "row": 3,
-        "level": 8,
-        "maxRank": 1,
-        "stats": {
-          "hp": 60,
-          "dodge": 0.05
-        }
-      },
-      {
-        "id": "war_stance",
-        "name": "Battle Stance",
-        "description": "+9% Haste.",
+        "id": "br_heavy_bash",
+        "icon": "💥",
+        "name": "Heavy Bash",
+        "description": "+40% Shield Bash damage, −20% delay.",
         "type": "passive",
         "col": 2,
         "row": 0,
-        "level": 2,
-        "maxRank": 1,
-        "stats": {
-          "haste": 0.09
-        }
-      },
-      {
-        "id": "war_rhythm",
-        "name": "Battle Rhythm",
-        "description": "Every 3rd skill speeds up the next tick by 20%.",
-        "type": "passive",
-        "col": 2,
-        "row": 1,
-        "level": 4,
-        "maxRank": 1,
-        "stats": {
-          "rhythm": 0.2
-        }
-      },
-      {
-        "id": "war_tireless",
-        "name": "Tireless",
-        "description": "−20% Heavy Strike delay.",
-        "type": "passive",
-        "col": 2,
-        "row": 2,
-        "level": 6,
+        "level": 5,
         "maxRank": 1,
         "skillMods": {
-          "war_basic_strike": {
+          "war_shield_bash": {
+            "dmgPct": 0.4,
             "delayPct": -0.2
           }
         }
       },
       {
-        "id": "war_thirst",
-        "name": "Bloodlust",
-        "description": "4% lifesteal.",
+        "id": "br_open_veins",
+        "icon": "🔨",
+        "name": "Open Veins",
+        "description": "+30% Crush damage, −15% delay.",
+        "type": "passive",
+        "col": 0,
+        "row": 1,
+        "level": 10,
+        "maxRank": 1,
+        "skillMods": {
+          "war_crush": {
+            "dmgPct": 0.3,
+            "delayPct": -0.15
+          }
+        }
+      },
+      {
+        "id": "br_hold_fast",
+        "icon": "🏰",
+        "name": "Hold Fast",
+        "description": "+15% max HP.",
+        "type": "passive",
+        "col": 1,
+        "row": 1,
+        "level": 10,
+        "maxRank": 1,
+        "stats": {
+          "hpPct": 0.15
+        }
+      },
+      {
+        "id": "br_sure_arm",
+        "icon": "🪓",
+        "name": "Sure Arm",
+        "description": "+40% Throwing Axe damage.",
+        "type": "passive",
+        "col": 2,
+        "row": 1,
+        "level": 10,
+        "maxRank": 1,
+        "skillMods": {
+          "war_throwing_axe": {
+            "dmgPct": 0.4
+          }
+        }
+      },
+      {
+        "id": "br_bloodletting",
+        "icon": "🧛",
+        "name": "Bloodletting",
+        "description": "5% lifesteal.",
+        "type": "passive",
+        "col": 0,
+        "row": 2,
+        "level": 15,
+        "maxRank": 1,
+        "stats": {
+          "lifesteal": 0.05
+        }
+      },
+      {
+        "id": "br_iron_will",
+        "icon": "⚙️",
+        "name": "Iron Will",
+        "description": "+60 HP and +6% dodge.",
+        "type": "passive",
+        "col": 1,
+        "row": 2,
+        "level": 15,
+        "maxRank": 1,
+        "stats": {
+          "hp": 60,
+          "dodge": 0.06
+        }
+      },
+      {
+        "id": "br_momentum",
+        "icon": "🌪️",
+        "name": "Momentum",
+        "description": "+12% Haste; Whirlwind reaches 30% further.",
+        "type": "passive",
+        "col": 2,
+        "row": 2,
+        "level": 15,
+        "maxRank": 1,
+        "stats": {
+          "haste": 0.12
+        },
+        "skillMods": {
+          "war_whirl": {
+            "radiusPct": 0.3
+          }
+        }
+      },
+      {
+        "id": "br_bloodletter",
+        "icon": "💀",
+        "name": "Bloodletter",
+        "description": "+50% Execute damage, +5% crit.",
+        "type": "passive",
+        "col": 0,
+        "row": 3,
+        "level": 20,
+        "maxRank": 1,
+        "stats": {
+          "crit": 0.05
+        },
+        "skillMods": {
+          "war_execute": {
+            "dmgPct": 0.5
+          }
+        }
+      },
+      {
+        "id": "br_unbreakable",
+        "icon": "🗿",
+        "name": "Unbreakable",
+        "description": "+20% max HP and +8 armor.",
+        "type": "passive",
+        "col": 1,
+        "row": 3,
+        "level": 20,
+        "maxRank": 1,
+        "stats": {
+          "hpPct": 0.2,
+          "armor": 8
+        }
+      },
+      {
+        "id": "br_reckless",
+        "icon": "😤",
+        "name": "Reckless",
+        "description": "+15% AD, but −4 armor.",
         "type": "passive",
         "col": 2,
         "row": 3,
-        "level": 8,
+        "level": 20,
         "maxRank": 1,
         "stats": {
-          "lifesteal": 0.04
+          "adPct": 0.15,
+          "armor": -4
         }
       }
     ],
@@ -423,7 +455,45 @@
       },
       {
         "name": "Brawler",
-        "icon": "🥁"
+        "icon": "🪓"
+      }
+    ],
+    "skillUnlocks": [
+      {
+        "level": 2,
+        "skill": "war_rend_lunge"
+      },
+      {
+        "level": 4,
+        "skill": "war_cleave"
+      },
+      {
+        "level": 6,
+        "skill": "war_shield_bash"
+      },
+      {
+        "level": 8,
+        "skill": "war_crush"
+      },
+      {
+        "level": 10,
+        "skill": "war_throwing_axe"
+      },
+      {
+        "level": 12,
+        "skill": "war_hold_line"
+      },
+      {
+        "level": 14,
+        "skill": "war_dip_blade"
+      },
+      {
+        "level": 16,
+        "skill": "war_whirl"
+      },
+      {
+        "level": 18,
+        "skill": "war_execute"
       }
     ]
   },
@@ -454,148 +524,83 @@
       "hp": 8,
       "mp": 6
     },
-    "maxLevel": 10,
+    "maxLevel": 20,
     "starterSkills": [
       "mage_arcane_bolt"
     ],
     "talents": [
       {
-        "id": "mage_spark",
-        "name": "Marking Spark",
-        "description": "Unlocks a skill: 80% AP and Mark for 6 s.",
-        "type": "active",
-        "col": 0,
-        "row": 0,
-        "level": 2,
-        "maxRank": 1,
-        "skillId": "mage_mark_spark"
-      },
-      {
-        "id": "mage_reso",
-        "name": "Resonance",
-        "description": "+30% Arcane Bolt damage.",
+        "id": "ds_kindling",
+        "icon": "🔥",
+        "name": "Kindling",
+        "description": "+30% Arcane Bolt and Ember damage.",
         "type": "passive",
         "col": 0,
-        "row": 1,
-        "level": 4,
+        "row": 0,
+        "level": 5,
         "maxRank": 1,
         "skillMods": {
           "mage_arcane_bolt": {
+            "dmgPct": 0.3
+          },
+          "mage_ember": {
             "dmgPct": 0.3
           }
         }
       },
       {
-        "id": "mage_flash",
-        "name": "Aether Flash",
-        "description": "Unlocks a skill: 130% AP; on a marked target, bursts in 3 m.",
-        "type": "active",
-        "col": 0,
-        "row": 2,
-        "level": 6,
-        "maxRank": 1,
-        "skillId": "mage_aether_flash"
-      },
-      {
-        "id": "mage_nova",
-        "name": "Supernova",
-        "description": "+40% Aether Flash damage.",
+        "id": "ds_wide_frost",
+        "icon": "❄️",
+        "name": "Wide Frost",
+        "description": "Frost Wave reaches 30% further.",
         "type": "passive",
-        "col": 0,
-        "row": 3,
-        "level": 8,
+        "col": 1,
+        "row": 0,
+        "level": 5,
         "maxRank": 1,
         "skillMods": {
-          "mage_aether_flash": {
-            "dmgPct": 0.4
+          "mage_frost_wave": {
+            "radiusPct": 0.3
           }
         }
       },
       {
-        "id": "mage_flow",
-        "name": "Mana Flow",
-        "description": "+3 mana regen/s.",
-        "type": "passive",
-        "col": 1,
-        "row": 0,
-        "level": 2,
-        "maxRank": 1,
-        "stats": {
-          "mpRegen": 3
-        }
-      },
-      {
-        "id": "mage_well",
-        "name": "Deep Well",
-        "description": "+20% max mana.",
-        "type": "passive",
-        "col": 1,
-        "row": 1,
-        "level": 4,
-        "maxRank": 1,
-        "stats": {
-          "mpPct": 0.2
-        }
-      },
-      {
-        "id": "mage_thrift",
-        "name": "Thrift",
-        "description": "−20% mana cost.",
-        "type": "passive",
-        "col": 1,
-        "row": 2,
-        "level": 6,
-        "maxRank": 1,
-        "stats": {
-          "manaCostPct": -0.2
-        }
-      },
-      {
-        "id": "mage_unstable",
-        "name": "Instability",
-        "description": "+15% AP, but skills cost 20% more mana.",
-        "type": "passive",
-        "col": 1,
-        "row": 3,
-        "level": 8,
-        "maxRank": 1,
-        "stats": {
-          "apPct": 0.15,
-          "manaCostPct": 0.2
-        }
-      },
-      {
-        "id": "mage_mind",
-        "name": "Clear Mind",
-        "description": "+6 Intelligence.",
+        "id": "ds_bitter",
+        "icon": "🧪",
+        "name": "Bitter Tongue",
+        "description": "10% chance to Poison on hit.",
         "type": "passive",
         "col": 2,
         "row": 0,
-        "level": 2,
+        "level": 5,
         "maxRank": 1,
         "stats": {
-          "int": 6
+          "poisonChance": 0.1
         }
       },
       {
-        "id": "mage_frost",
-        "name": "Frost Wave",
-        "description": "Unlocks a skill: 70% AP within 3 m of the target and 30% Slow for 2 s.",
-        "type": "active",
-        "col": 2,
+        "id": "ds_hot_still",
+        "icon": "♨️",
+        "name": "Hot Still",
+        "description": "+10% AP.",
+        "type": "passive",
+        "col": 0,
         "row": 1,
-        "level": 4,
+        "level": 10,
         "maxRank": 1,
-        "skillId": "mage_frost_wave"
+        "stats": {
+          "apPct": 0.1
+        }
       },
       {
-        "id": "mage_chill",
-        "name": "Chill",
+        "id": "ds_deep_cold",
+        "icon": "🧊",
+        "name": "Deep Cold",
         "description": "+40% Frost Wave damage.",
         "type": "passive",
-        "col": 2,
-        "row": 2,
-        "level": 6,
+        "col": 1,
+        "row": 1,
+        "level": 10,
         "maxRank": 1,
         "skillMods": {
           "mage_frost_wave": {
@@ -604,16 +609,108 @@
         }
       },
       {
-        "id": "mage_ice",
-        "name": "Frozen Heart",
-        "description": "+20% damage to slowed and poisoned targets.",
+        "id": "ds_corrosive",
+        "icon": "🫗",
+        "name": "Corrosive",
+        "description": "Caustic Flask pools 30% wider.",
+        "type": "passive",
+        "col": 2,
+        "row": 1,
+        "level": 10,
+        "maxRank": 1,
+        "skillMods": {
+          "mage_caustic_flask": {
+            "radiusPct": 0.3
+          }
+        }
+      },
+      {
+        "id": "ds_flare",
+        "icon": "🎇",
+        "name": "Flare",
+        "description": "+8% crit.",
+        "type": "passive",
+        "col": 0,
+        "row": 2,
+        "level": 15,
+        "maxRank": 1,
+        "stats": {
+          "crit": 0.08
+        }
+      },
+      {
+        "id": "ds_brittle",
+        "icon": "💎",
+        "name": "Brittle",
+        "description": "+40% crit damage.",
+        "type": "passive",
+        "col": 1,
+        "row": 2,
+        "level": 15,
+        "maxRank": 1,
+        "stats": {
+          "critDmg": 0.4
+        }
+      },
+      {
+        "id": "ds_thrift",
+        "icon": "💧",
+        "name": "Thrift",
+        "description": "−20% mana cost.",
+        "type": "passive",
+        "col": 2,
+        "row": 2,
+        "level": 15,
+        "maxRank": 1,
+        "stats": {
+          "manaCostPct": -0.2
+        }
+      },
+      {
+        "id": "ds_wellfire",
+        "icon": "🌋",
+        "name": "Wellfire",
+        "description": "Ember +30% damage and −25% delay.",
+        "type": "passive",
+        "col": 0,
+        "row": 3,
+        "level": 20,
+        "maxRank": 1,
+        "skillMods": {
+          "mage_ember": {
+            "dmgPct": 0.3,
+            "delayPct": -0.25
+          }
+        }
+      },
+      {
+        "id": "ds_hoarfrost",
+        "icon": "🌨️",
+        "name": "Hoarfrost",
+        "description": "+25% max mana and +6 Intelligence.",
+        "type": "passive",
+        "col": 1,
+        "row": 3,
+        "level": 20,
+        "maxRank": 1,
+        "stats": {
+          "mpPct": 0.25,
+          "int": 6
+        }
+      },
+      {
+        "id": "ds_blight",
+        "icon": "☣️",
+        "name": "Blight",
+        "description": "+15% Poison chance and +10% AP.",
         "type": "passive",
         "col": 2,
         "row": 3,
-        "level": 8,
+        "level": 20,
         "maxRank": 1,
         "stats": {
-          "dmgVsSlowedPct": 0.2
+          "poisonChance": 0.15,
+          "apPct": 0.1
         }
       }
     ],
@@ -622,16 +719,54 @@
     "color": "#58c6ff",
     "branches": [
       {
-        "name": "Aether",
-        "icon": "✨"
+        "name": "Pyre",
+        "icon": "🔥"
       },
       {
-        "name": "Flow",
-        "icon": "💧"
-      },
-      {
-        "name": "Frost",
+        "name": "Rime",
         "icon": "❄️"
+      },
+      {
+        "name": "Rot",
+        "icon": "🧪"
+      }
+    ],
+    "skillUnlocks": [
+      {
+        "level": 2,
+        "skill": "mage_mark_spark"
+      },
+      {
+        "level": 4,
+        "skill": "mage_split"
+      },
+      {
+        "level": 6,
+        "skill": "mage_frost_wave"
+      },
+      {
+        "level": 8,
+        "skill": "mage_aether_flash"
+      },
+      {
+        "level": 10,
+        "skill": "mage_ember"
+      },
+      {
+        "level": 12,
+        "skill": "mage_linger"
+      },
+      {
+        "level": 14,
+        "skill": "mage_caustic_flask"
+      },
+      {
+        "level": 16,
+        "skill": "mage_catalyst"
+      },
+      {
+        "level": 18,
+        "skill": "mage_siphon"
       }
     ]
   },
@@ -663,174 +798,235 @@
       "hp": 8,
       "mp": 3
     },
-    "maxLevel": 10,
+    "maxLevel": 40,
     "starterSkills": [
       "satyr_bone_spike",
+      "satyr_bone_spike",
       "satyr_rend_lunge",
+      "satyr_venom_dart",
+      "satyr_shadow_leap",
+      "human_strike",
       "satyr_blight_spasm",
       "satyr_blood_thirst"
     ],
     "talents": [
       {
-        "id": "fs_hooves",
-        "name": "Wind Hooves",
-        "description": "+15% move speed in combat.",
+        "id": "sl_hunger",
+        "icon": "🦴",
+        "name": "Hunger",
+        "description": "+15% AD, but negative cards resolve 20% slower.",
         "type": "passive",
         "col": 0,
         "row": 0,
-        "level": 2,
-        "maxRank": 1,
-        "stats": {
-          "combatMoveSpeedPct": 0.15
-        }
-      },
-      {
-        "id": "fs_bones",
-        "name": "Hollow Bones",
-        "description": "+8% move speed.",
-        "type": "passive",
-        "col": 0,
-        "row": 1,
-        "level": 4,
-        "maxRank": 1,
-        "stats": {
-          "moveSpeedPct": 0.08
-        }
-      },
-      {
-        "id": "fs_hunter",
-        "name": "Shadow Hunter",
-        "description": "+20% damage to slowed and poisoned targets.",
-        "type": "passive",
-        "col": 0,
-        "row": 2,
-        "level": 6,
-        "maxRank": 1,
-        "stats": {
-          "dmgVsSlowedPct": 0.2
-        }
-      },
-      {
-        "id": "fs_elusive",
-        "name": "Elusive",
-        "description": "+10% dodge.",
-        "type": "passive",
-        "col": 0,
-        "row": 3,
         "level": 8,
         "maxRank": 1,
         "stats": {
-          "dodge": 0.1
+          "adPct": 0.15,
+          "negDelayPct": 0.2
         }
       },
       {
-        "id": "fs_tame",
-        "name": "Taming the Blight",
-        "description": "Negative cards resolve 30% faster.",
+        "id": "sl_tide",
+        "icon": "🪱",
+        "name": "Shuffle Tide",
+        "description": "On shuffle: heal 8% HP.",
         "type": "passive",
         "col": 1,
         "row": 0,
-        "level": 2,
+        "level": 8,
+        "maxRank": 1,
+        "stats": {
+          "shuffleHealPct": 0.08
+        }
+      },
+      {
+        "id": "sl_steady",
+        "icon": "🧍",
+        "name": "Steady Self",
+        "description": "Negative cards resolve 30% faster.",
+        "type": "passive",
+        "col": 2,
+        "row": 0,
+        "level": 8,
         "maxRank": 1,
         "stats": {
           "negDelayPct": -0.3
         }
       },
       {
-        "id": "fs_venom",
-        "name": "Venom Blood",
-        "description": "+15% chance to poison on attack.",
+        "id": "sl_rend",
+        "icon": "🩸",
+        "name": "Rending Maw",
+        "description": "+40% crit damage.",
+        "type": "passive",
+        "col": 0,
+        "row": 1,
+        "level": 16,
+        "maxRank": 1,
+        "stats": {
+          "critDmg": 0.4
+        }
+      },
+      {
+        "id": "sl_quick",
+        "icon": "⚡",
+        "name": "Quickened",
+        "description": "+10% Haste.",
         "type": "passive",
         "col": 1,
         "row": 1,
-        "level": 4,
+        "level": 16,
         "maxRank": 1,
         "stats": {
-          "poisonChance": 0.15
+          "haste": 0.1
         }
       },
       {
-        "id": "fs_needles",
-        "name": "Sharp Needles",
-        "description": "+30% Venom Darts and Bone Spike damage.",
-        "type": "passive",
-        "col": 1,
-        "row": 2,
-        "level": 6,
-        "maxRank": 1,
-        "skillMods": {
-          "satyr_venom_dart": {
-            "dmgPct": 0.3
-          },
-          "satyr_bone_spike": {
-            "dmgPct": 0.3
-          }
-        }
-      },
-      {
-        "id": "fs_curse",
-        "name": "At Home in the Curse",
+        "id": "sl_flesh",
+        "icon": "❤️",
+        "name": "Human Flesh",
         "description": "+15% max HP.",
         "type": "passive",
-        "col": 1,
-        "row": 3,
-        "level": 8,
+        "col": 2,
+        "row": 1,
+        "level": 16,
         "maxRank": 1,
         "stats": {
           "hpPct": 0.15
         }
       },
       {
-        "id": "fs_tide",
-        "name": "Shuffle Surge",
-        "description": "On shuffle: heal 10% HP and +20% Haste for 3 s.",
+        "id": "sl_drink",
+        "icon": "🧛",
+        "name": "Drink Deep",
+        "description": "5% lifesteal.",
         "type": "passive",
-        "col": 2,
-        "row": 0,
-        "level": 2,
+        "col": 0,
+        "row": 2,
+        "level": 24,
         "maxRank": 1,
         "stats": {
-          "shuffleHealPct": 0.1,
-          "shuffleHaste": 0.2
+          "lifesteal": 0.05
         }
       },
       {
-        "id": "fs_hands",
-        "name": "Sleight of Hand",
-        "description": "+9% Haste.",
+        "id": "sl_venom",
+        "icon": "☠️",
+        "name": "Venom Glands",
+        "description": "+15% Poison chance.",
         "type": "passive",
-        "col": 2,
-        "row": 1,
-        "level": 4,
+        "col": 1,
+        "row": 2,
+        "level": 24,
         "maxRank": 1,
         "stats": {
-          "haste": 0.09
+          "poisonChance": 0.15
         }
       },
       {
-        "id": "fs_edges",
-        "name": "Sharp Edges",
-        "description": "+8% crit chance.",
+        "id": "sl_guard",
+        "icon": "🛡️",
+        "name": "Guarded",
+        "description": "+8 armor and +5% dodge.",
         "type": "passive",
         "col": 2,
         "row": 2,
-        "level": 6,
+        "level": 24,
         "maxRank": 1,
         "stats": {
-          "crit": 0.08
+          "armor": 8,
+          "dodge": 0.05
         }
       },
       {
-        "id": "fs_thrill",
-        "name": "Thrill",
-        "description": "+30% crit damage.",
+        "id": "sl_bite",
+        "icon": "😬",
+        "name": "Wide Jaws",
+        "description": "+50% Reckless Bite damage.",
+        "type": "passive",
+        "col": 0,
+        "row": 3,
+        "level": 32,
+        "maxRank": 1,
+        "skillMods": {
+          "satyr_reckless_bite": {
+            "dmgPct": 0.5
+          }
+        }
+      },
+      {
+        "id": "sl_harvest",
+        "icon": "🌾",
+        "name": "Rich Harvest",
+        "description": "+40% Blight Harvest damage.",
+        "type": "passive",
+        "col": 1,
+        "row": 3,
+        "level": 32,
+        "maxRank": 1,
+        "skillMods": {
+          "satyr_blight_harvest": {
+            "dmgPct": 0.4
+          }
+        }
+      },
+      {
+        "id": "sl_mend",
+        "icon": "🩹",
+        "name": "Mending",
+        "description": "+4 HP regen/s.",
         "type": "passive",
         "col": 2,
         "row": 3,
-        "level": 8,
+        "level": 32,
         "maxRank": 1,
         "stats": {
-          "critDmg": 0.3
+          "hpRegen": 4
+        }
+      },
+      {
+        "id": "sl_abomination",
+        "icon": "👹",
+        "name": "Abomination",
+        "description": "+25% AD, but −10% max HP.",
+        "type": "passive",
+        "col": 0,
+        "row": 4,
+        "level": 40,
+        "maxRank": 1,
+        "stats": {
+          "adPct": 0.25,
+          "hpPct": -0.1
+        }
+      },
+      {
+        "id": "sl_hive",
+        "icon": "🐝",
+        "name": "Hive",
+        "description": "On shuffle: +30% Haste and heal 10% HP.",
+        "type": "passive",
+        "col": 1,
+        "row": 4,
+        "level": 40,
+        "maxRank": 1,
+        "stats": {
+          "shuffleHaste": 0.3,
+          "shuffleHealPct": 0.1
+        }
+      },
+      {
+        "id": "sl_warden",
+        "icon": "🧍",
+        "name": "Warden of Self",
+        "description": "+20% max HP and +10 armor.",
+        "type": "passive",
+        "col": 2,
+        "row": 4,
+        "level": 40,
+        "maxRank": 1,
+        "stats": {
+          "hpPct": 0.2,
+          "armor": 10
         }
       }
     ],
@@ -840,16 +1036,66 @@
     "color": "#8a5cff",
     "branches": [
       {
-        "name": "Kiting",
-        "icon": "💨"
+        "name": "Embrace",
+        "icon": "🦴"
       },
       {
-        "name": "Blight",
-        "icon": "☠️"
+        "name": "Symbiosis",
+        "icon": "🪱"
       },
       {
-        "name": "Deck",
-        "icon": "🂠"
+        "name": "Resist",
+        "icon": "🧍"
+      }
+    ],
+    "skillUnlocks": [
+      {
+        "level": 3,
+        "skill": "satyr_horn_call"
+      },
+      {
+        "level": 6,
+        "skill": "satyr_blight_harvest"
+      },
+      {
+        "level": 9,
+        "skill": "satyr_curse_purge"
+      },
+      {
+        "level": 12,
+        "skill": "satyr_adrenaline"
+      },
+      {
+        "level": 15,
+        "skill": "satyr_reckless_bite"
+      },
+      {
+        "level": 18,
+        "skill": "sl_bone_shrapnel"
+      },
+      {
+        "level": 21,
+        "skill": "sl_ooze_spit"
+      },
+      {
+        "level": 24,
+        "skill": "sl_feed"
+      },
+      {
+        "level": 27,
+        "skill": "sl_marrow_armor"
+      },
+      {
+        "level": 30,
+        "skill": "sl_molt"
+      },
+      {
+        "level": 33,
+        "skill": "sl_marrow_lance"
+      },
+      {
+        "level": 36,
+        "skill": "sl_swarm"
       }
     ]
   }

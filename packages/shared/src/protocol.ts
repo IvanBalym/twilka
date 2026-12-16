@@ -202,7 +202,7 @@ export type GameEvent =
 /** Скилл в пуле Сиквенса */
 export interface SkillPoolEntry {
   id: string;
-  source: "base" | "talent" | "item";
+  source: "base" | "talent" | "item" | "legacy";
   /** false — источник пропал (например, синергия предмета сломана); слот в Сиквенсе будет пропускаться */
   available: boolean;
 }

@@ -1034,7 +1034,8 @@ export class ZoneRoom extends Room {
     if (p.buffs.length) p.buffs = p.buffs.filter((b) => b.until > now);
     const inCombat = now - p.lastCombatAt < OUT_OF_COMBAT_MS;
     const st = p.derived;
-    p.hp = Math.min(st.maxHp, p.hp + st.hpRegen * dt * (inCombat ? 0.25 : 2));
+    // временный реген (Second Wind и т. п.) — в бою в полную силу
+    p.hp = Math.min(st.maxHp, p.hp + st.hpRegen * dt * (inCombat ? 0.25 : 2) + this.buffSum(p, "hpRegen", now) * dt);
     p.mp = Math.min(st.maxMp, p.mp + st.mpRegen * dt);
     // проклятия: потеря HP в бою (не убивает)
     if (inCombat && st.combatDrain > 0) p.hp = Math.max(1, p.hp - st.combatDrain * dt);
@@ -1216,6 +1217,7 @@ export class ZoneRoom extends Room {
     const baseTags = skillTags(sk);
     const tags = [...baseTags];
     let projectiles = 1, repeat = 0, area = 0, dmgPct = 0, dip = false;
+    let leave: { radius: number; durationMs: number } | null = null;
     const extraStatuses: HitCtx["statuses"] = [];
     const applied: string[] = [];
     for (const m of p.modBuf) {
@@ -1232,6 +1234,7 @@ export class ZoneRoom extends Room {
         else if (op.type === "addStatus") extraStatuses.push({ status: op.status, durationMs: op.durationMs, stacks: op.stacks });
         else if (op.type === "addTag" && !tags.includes(op.tag)) tags.push(op.tag);
         else if (op.type === "dipSurface") dip = true;
+        else if (op.type === "leaveSurface") leave = { radius: op.radius, durationMs: op.durationMs };
       }
     }
     p.modBuf = [];
@@ -1246,6 +1249,7 @@ export class ZoneRoom extends Room {
     const ad = p.derived.ad * dmgMult, ap = p.derived.ap * dmgMult;
     const mobsAround = (cx: number, cz: number, r: number) => [...this.mobs.values()].filter((m) => !m.dead && dist2(cx, cz, m.x, m.z) <= (r + 0.45 * m.def.scale) ** 2);
     const ctx: HitCtx = { tags, statuses: extraStatuses };
+    const rMul = 1 + (p.skillMods[sk.id]?.radiusPct || 0);
 
     // «Снаряды»: основная цель + ближайшие враги рядом; лишние снаряды — по основной цели слабее, поверхности — веером
     const fan: { mob: MobEnt; k: number; x: number; z: number }[] = [{ mob: target, k: 1, x: target.x, z: target.z }];
@@ -1270,7 +1274,7 @@ export class ZoneRoom extends Room {
           case "damage": {
             let kAd = ef.ad || 0, kAp = ef.ap || 0;
             const aroundSelf = sk.target === "self" || ef.around === "self";
-            const radius = ef.radius || area;
+            const radius = (ef.radius || area) * rMul;
             let boosted = false;
             if (ef.ifStatus && target.statuses.has(ef.ifStatus.status)) {
               boosted = true;
@@ -1278,7 +1282,8 @@ export class ZoneRoom extends Room {
               kAp = ef.ifStatus.ap ?? kAp;
               if (ef.ifStatus.consume) target.statuses.delete(ef.ifStatus.status);
             }
-            const raw = (ad * kAd + ap * kAp) * scale;
+            let raw = (ad * kAd + ap * kAp) * scale;
+            if (ef.execute && target.hp / Math.max(1, target.maxHp) < ef.execute.belowPct) raw *= ef.execute.mult;
             const shots = aroundSelf || radius ? [{ mob: target, k: 1, x: target.x, z: target.z }] : fan;
             for (const shot of shots) {
               let victims: MobEnt[];
@@ -1290,7 +1295,7 @@ export class ZoneRoom extends Room {
             break;
           }
           case "status": {
-            const victims = ef.radius ? mobsAround(ef.around === "self" ? p.x : target.x, ef.around === "self" ? p.z : target.z, ef.radius) : fan.map((f) => f.mob);
+            const victims = ef.radius ? mobsAround(ef.around === "self" ? p.x : target.x, ef.around === "self" ? p.z : target.z, ef.radius * rMul) : fan.map((f) => f.mob);
             for (const v of new Set(victims)) this.applyStatus(v, ef.status, { durationMs: ef.durationMs, stacks: ef.stacks, maxStacks: ef.maxStacks, pct: ef.pct }, p, now);
             break;
           }
@@ -1341,8 +1346,37 @@ export class ZoneRoom extends Room {
             this.addSurface(p, "Poison", p.x, p.z, ef.radius, ef.durationMs, now, ef.stacks);
             break;
           case "surface": {
-            if (ef.at === "self") this.addSurface(p, ef.element, p.x, p.z, ef.radius, ef.durationMs, now);
-            else for (const shot of fan) this.addSurface(p, ef.element, shot.x, shot.z, ef.radius, ef.durationMs, now);
+            if (ef.at === "self") this.addSurface(p, ef.element, p.x, p.z, ef.radius * rMul, ef.durationMs, now);
+            else for (const shot of fan) this.addSurface(p, ef.element, shot.x, shot.z, ef.radius * rMul, ef.durationMs, now);
+            break;
+          }
+          case "taunt": {
+            for (const v of mobsAround(p.x, p.z, ef.radius)) {
+              v.threat.set(p.id, Math.max(...[0, ...v.threat.values()]) + 50);
+              v.targetId = p.id;
+              if (v.state !== "chase") v.state = "chase";
+            }
+            break;
+          }
+          case "catalyze": {
+            // мгновенно «сжечь» все стихийные статусы цели
+            const els: StatusId[] = ["BURN", "CHILL", "FREEZE", "ACID", "POISON", "OILED"];
+            const had = els.filter((st) => target.statuses.has(st));
+            if (!had.length) break;
+            for (const st of had) target.statuses.delete(st);
+            if (had.includes("FREEZE")) target.stunUntil = now;
+            this.events.push({ type: "react", x: r2(target.x), z: r2(target.z), r: 1.5, k: had.includes("BURN") || had.includes("OILED") ? "flashfire" : had.includes("FREEZE") || had.includes("CHILL") ? "shatter" : "blast" });
+            this.playerHit(p, target, (p.derived.ad + p.derived.ap) * ef.perStatus * had.length * scale, "catalyst", now);
+            break;
+          }
+          case "siphon": {
+            if (scale < 1) break;
+            const near = this.surfaces.filter((sf) => dist2(p.x, p.z, sf.x, sf.z) <= (ef.radius + sf.r) ** 2);
+            if (!near.length) break;
+            this.surfaces = this.surfaces.filter((sf) => !near.includes(sf));
+            p.mp = Math.min(p.derived.maxMp, p.mp + ef.manaPer * near.length);
+            if (ef.healPer) this.healPlayer(p, ef.healPer * near.length);
+            for (const sf of near) this.events.push({ type: "react", x: r2(sf.x), z: r2(sf.z), r: sf.r, k: "quench" });
             break;
           }
           case "resetNextDelay":
@@ -1353,6 +1387,9 @@ export class ZoneRoom extends Room {
     };
     runEffects(1);
     if (repeat > 0) runEffects(repeat);
+    // мод «оставить поверхность»: стихия action (свой тег или добавленный) под каждой целью
+    const leaveEl = leave ? tags.find(isElement) : undefined;
+    if (leave && leaveEl) for (const shot of fan) this.addSurface(p, leaveEl, shot.x, shot.z, leave.radius * rMul, leave.durationMs, now);
 
     // Primer: после каста оставляет мод на следующий скилл
     if (skillKind(sk) === "primer" && sk.primes) this.pushMod(p, sk.id, sk.primes);
@@ -1384,6 +1421,8 @@ export class ZoneRoom extends Room {
     const spd = this.buffSum(p, "moveSpeedPct", now);
     if (spd > 0) out.push("SPEED");
     else if (spd < 0) out.push("SLOW");
+    if (this.buffSum(p, "armor", now) > 0) out.push("ARMOR");
+    if (this.buffSum(p, "hpRegen", now) > 0) out.push("REGEN");
     if (p.castSlowUntil > now) out.push("CAST_SLOW");
     return out.length ? out : undefined;
   }
@@ -1850,7 +1889,7 @@ export class ZoneRoom extends Room {
 
   private damagePlayer(p: PlayerEnt, raw: number, sourceId: string, key: string, now: number) {
     if (p.hp <= 0) return;
-    const dmg = Math.max(1, Math.round(mitigate(raw, p.derived.armor)));
+    const dmg = Math.max(1, Math.round(mitigate(raw, p.derived.armor + this.buffSum(p, "armor", now))));
     p.hp -= dmg;
     p.lastCombatAt = now;
     this.events.push({ type: "hit", s: sourceId, t: p.id, k: key, d: dmg, c: false });

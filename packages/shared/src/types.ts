@@ -190,7 +190,9 @@ export type ModOp =
   /** добавить тег (например, стихию — удар становится огненным) */
   | { type: "addTag"; tag: SkillTag }
   /** взять стихию поверхности под целью */
-  | { type: "dipSurface" };
+  | { type: "dipSurface" }
+  /** action оставляет поверхность своей стихии под каждой целью */
+  | { type: "leaveSurface"; radius: number; durationMs: number };
 
 export interface ModSpec {
   /** к каким тегам цепляется; пусто — к любому action */
@@ -210,6 +212,8 @@ export type SkillEffect =
       /** несколько снарядов (иглы) — урон делится, статусы на каждый */
       hits?: number;
       ifStatus?: { status: StatusId; ad?: number; ap?: number; consume?: boolean; radius?: number };
+      /** добивание: по цели ниже belowPct HP урон ×mult */
+      execute?: { belowPct: number; mult: number };
     }
   | { type: "status"; status: StatusId; durationMs: number; stacks?: number; maxStacks?: number; pct?: number; radius?: number; around?: "self" | "target" }
   /** взорвать стаки яда: урон за стак + доля за каждый метр до цели */
@@ -224,6 +228,12 @@ export type SkillEffect =
   | { type: "puddle"; radius: number; durationMs: number; stacks: number }
   /** поверхность стихии на земле: под целью (по умолчанию) или под собой */
   | { type: "surface"; element: Element; radius: number; durationMs: number; at?: "target" | "self" }
+  /** враги в радиусе переключаются на героя */
+  | { type: "taunt"; radius: number }
+  /** запустить реакции на цели: за каждый стихийный статус урон (AD+AP)×perStatus, статусы снимаются */
+  | { type: "catalyze"; perStatus: number }
+  /** втянуть поверхности вокруг: мана и HP за каждую */
+  | { type: "siphon"; radius: number; manaPer: number; healPer?: number }
   | { type: "resetNextDelay" };
 
 export interface SkillDef {
@@ -260,6 +270,8 @@ export interface SkillMod {
   dmgPct?: number;
   delayPct?: number;
   manaPct?: number;
+  /** радиус площади и поверхностей скилла */
+  radiusPct?: number;
 }
 
 /**
@@ -268,6 +280,8 @@ export interface SkillMod {
  */
 export interface TalentNode {
   id: string;
+  /** иконка узла (эмодзи); активный узел берёт иконку скилла */
+  icon?: string;
   name: string;
   description: string;
   type: "active" | "passive";
@@ -307,6 +321,8 @@ export interface FormDef {
   baseStats: StatBlock;
   statsPerLevel: StatBlock;
   maxLevel: number;
+  /** скиллы (Сиквенс) или карты (Колода), открывающиеся с уровнем формы */
+  skillUnlocks?: { level: number; skill: string }[];
   /** стартовые скиллы Сиквенса / стартовая колода */
   starterSkills: string[];
   /** названия веток дерева (по колонкам) */

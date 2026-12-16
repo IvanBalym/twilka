@@ -73,10 +73,11 @@ export function talentSkillMods(form: FormDef, learned: Learned): Record<string,
     const r = learned[t.id] || 0;
     if (!r || !t.skillMods) continue;
     for (const [skill, m] of Object.entries(t.skillMods)) {
-      const cur = (out[skill] ??= { dmgPct: 0, delayPct: 0, manaPct: 0 });
+      const cur = (out[skill] ??= { dmgPct: 0, delayPct: 0, manaPct: 0, radiusPct: 0 });
       cur.dmgPct += (m.dmgPct || 0) * r;
       cur.delayPct += (m.delayPct || 0) * r;
       cur.manaPct += (m.manaPct || 0) * r;
+      cur.radiusPct += (m.radiusPct || 0) * r;
     }
   }
   return out;
@@ -85,4 +86,14 @@ export function talentSkillMods(form: FormDef, learned: Learned): Record<string,
 /** Узлы, которые после сброса одного узла остались бы без опоры (для каскадного сброса) */
 export function orphanedAfter(form: FormDef, learned: Learned): string[] {
   return form.talents.filter((t) => learned[t.id] && (t.requires || []).some((r) => !learned[r])).map((t) => t.id);
+}
+
+/** скиллы, открытые уровнем формы */
+export function unlockedSkills(form: FormDef, level: number): string[] {
+  return (form.skillUnlocks ?? []).filter((u) => u.level <= level).map((u) => u.skill);
+}
+
+/** скиллы, открывающиеся ровно на этом уровне */
+export function unlocksAt(form: FormDef, level: number): string[] {
+  return (form.skillUnlocks ?? []).filter((u) => u.level === level).map((u) => u.skill);
 }

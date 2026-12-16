@@ -256,45 +256,29 @@ input { user-select: text; -webkit-user-select: text; }
   border-radius: 3px; border: 1px solid #c9a04e; background: rgba(10, 10, 14, 0.85); }
 .hud-status__ico.debuff { border-radius: 50%; }
 
-/* ---------- «Скважина»: таланты как бурение вглубь ---------- */
-.well { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
-.well__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #cfc8b8; font-size: 13px; }
-.well__top b { color: #ffd84a; }
-.well__top small { color: #8f8676; }
-.well__legend { display: flex; justify-content: space-around; font: 700 11px/1.2 var(--wc-font-title); text-transform: uppercase; letter-spacing: 0.05em; }
-.well__bore { position: relative; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden;
-  background: linear-gradient(180deg, #3a3128 0%, #2a241f 35%, #1b1816 70%, #0e0d0d 100%); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #4a3f30, inset 0 10px 24px rgba(0, 0, 0, 0.6); }
-.well__shaft { position: absolute; top: 0; bottom: 0; left: calc(50% - 7px); width: 14px; background: #0b0a0a; box-shadow: inset 0 0 0 2px #2b2520, 0 0 0 1px #000; z-index: 0; }
-.well__shaft-fill { width: 100%; background: linear-gradient(180deg, #1a1622, #3b2d55 60%, #6a4fb0); box-shadow: 0 0 10px #6a4fb0; transition: height 0.6s ease;
-  background-size: 100% 24px; animation: seep-flow 1.4s linear infinite; }
-@keyframes seep-flow { from { background-position: 0 0; } to { background-position: 0 24px; } }
-.stratum { position: relative; z-index: 1; display: grid; grid-template-columns: 44px 1fr; align-items: center; min-height: 96px; padding: 6px 6px 6px 0;
-  border-top: 1px dashed rgba(201, 160, 78, calc(0.28 - var(--depth) * 0.05)); }
-.stratum__depth { display: flex; flex-direction: column; align-items: center; color: #c9a04e; font-size: 11px; }
-.stratum__depth b { font: 700 12px/1 var(--wc-font-title); }
-.stratum__depth small { color: #7a705f; font-size: 9px; }
-.stratum__veins { display: grid; grid-template-columns: repeat(3, 1fr); }
-.vein { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.vein__pipe { position: absolute; top: 26px; height: 6px; background: #1a1614; box-shadow: 0 0 0 1px #000; z-index: -1; }
-.vein--c0 .vein__pipe { left: 50%; right: -50%; }
-.vein--c2 .vein__pipe { left: -50%; right: 50%; }
-.vein--c1 .vein__pipe { display: none; }
-.vein--taken .vein__pipe { background: var(--vein); box-shadow: 0 0 8px var(--vein), 0 0 0 1px #000; }
-.vein__node { all: unset; box-sizing: border-box; position: relative; width: 52px; height: 52px; border-radius: 50% 50% 46% 46%; display: grid; place-items: center; font-size: 22px; cursor: pointer;
-  background: radial-gradient(circle at 50% 38%, #4a4038, #1a1614); box-shadow: 0 0 0 1px #000, 0 0 0 3px #4a3f30, 0 4px 8px rgba(0, 0, 0, 0.7); transition: transform 0.15s, box-shadow 0.2s; }
-.vein__node--passive { border-radius: 12px; }
-.vein__node:disabled { cursor: default; }
-.vein__node.sel { transform: scale(1.08); outline: 2px solid #fff; outline-offset: 3px; }
-.vein--avail .vein__node { box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--vein), 0 0 12px var(--vein); animation: vein-pulse 1.6s ease-in-out infinite; }
-@keyframes vein-pulse { 50% { box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--vein), 0 0 20px var(--vein); } }
-.vein--taken .vein__node { background: radial-gradient(circle at 50% 38%, var(--vein), #1a1614 85%); box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--vein), 0 0 16px var(--vein); }
-.vein--dry { filter: grayscale(1) brightness(0.45) contrast(1.2); }
-.vein--dry .vein__node::after { content: ""; position: absolute; inset: 8px; background: linear-gradient(135deg, transparent 46%, #000 48%, transparent 52%), linear-gradient(45deg, transparent 58%, #000 60%, transparent 63%); opacity: 0.7; pointer-events: none; }
-.vein__name { max-width: 96%; text-align: center; font-size: 10px; line-height: 1.15; color: #b8ae9a; }
-.vein--taken .vein__name { color: var(--vein); }
-.stratum--rock .stratum__veins { filter: blur(1.5px) brightness(0.35); }
-.stratum__rock { position: absolute; inset: 0 0 0 44px; display: grid; place-items: center; font: 700 12px/1 var(--wc-font-title); color: #8f8676; letter-spacing: 0.06em; text-transform: uppercase;
-  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.25) 0 6px, rgba(40, 34, 28, 0.25) 6px 12px); }
+/* ---------- таланты-развилки ---------- */
+.forks { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.forks__top { display: flex; justify-content: space-between; align-items: center; color: #cfc8b8; font-size: 13px; }
+.forks__top b { color: #ffd84a; }
+.forks__grid { display: grid; grid-template-columns: 38px repeat(3, 1fr); gap: 6px 6px; align-items: start; }
+.forks__branch { text-align: center; font: 700 11px/1.2 var(--wc-font-title); color: #c9a04e; text-transform: uppercase; letter-spacing: 0.04em; padding-bottom: 4px; border-bottom: 1px solid rgba(201, 160, 78, 0.3); }
+.forks__lv { align-self: center; font: 700 11px/1 var(--wc-font-title); color: #c9a04e; text-align: center; }
+.forks__lv.locked { color: #6b6457; }
+.forks__cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fork-node { all: unset; box-sizing: border-box; position: relative; width: 52px; height: 52px; border-radius: 8px; display: grid; place-items: center; font-size: 24px; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #3a3d44, #16181c); box-shadow: 0 0 0 1px #000, 0 0 0 2px #4a4f58, 0 3px 6px rgba(0, 0, 0, 0.6); }
+.fork-node.avail { box-shadow: 0 0 0 1px #000, 0 0 0 2px #c9a04e; }
+.fork-node.locked { filter: grayscale(1) brightness(0.5); }
+.fork-node.passed { filter: grayscale(0.8) brightness(0.55); }
+.fork-node.sel { transform: scale(1.06); }
+/* выбранный талант: тонкая переливающаяся фиолетовая обводка */
+.fork-node.chosen { box-shadow: 0 0 0 1px #000, 0 0 10px rgba(160, 90, 255, 0.55); }
+.fork-node.chosen::before { content: ""; position: absolute; inset: -2px; border-radius: 10px; padding: 2px; pointer-events: none;
+  background: linear-gradient(120deg, #4b1d9e, #b77bff, #e7c8ff, #7a3cf0, #4b1d9e); background-size: 300% 300%; animation: fork-shimmer 2.4s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+@keyframes fork-shimmer { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+.fork-node__name { max-width: 100%; text-align: center; font-size: 10px; line-height: 1.15; color: #b8ae9a; }
+.fork-node.chosen + .fork-node__name { color: #d6b4ff; }
 
 /* ---------- Ритуал: типы скиллов и теги ---------- */
 .skill-chip__kind { margin-left: 6px; padding: 0 4px; border-radius: 3px; font: 700 9px/1.4 var(--wc-font-body); font-style: normal; color: #111; background: #c9a04e; vertical-align: middle; }
@@ -305,3 +289,4 @@ input { user-select: text; -webkit-user-select: text; }
 .skill-chip__tags i.to { color: #c9a04e; }
 .seq-slot--over { box-shadow: inset 0 0 0 1px rgba(255, 120, 80, 0.5); }
 .ribbon__mods { display: flex; flex-direction: column; gap: 2px; align-self: center; padding: 3px; border-radius: 4px; background: rgba(10, 10, 14, 0.8); box-shadow: 0 0 0 1px #000, 0 0 8px rgba(201, 160, 78, 0.7); font-size: 14px; line-height: 1; animation: vein-pulse 1s ease-in-out infinite; --vein: #c9a04e; }
+@keyframes vein-pulse { 50% { box-shadow: 0 0 0 1px #000, 0 0 14px var(--vein); } }
