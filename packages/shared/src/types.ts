@@ -9,11 +9,11 @@ export type Gender = "MALE" | "FEMALE";
  * он становится Стражем (воин) или Адептом (маг) — ветка профессий, выбор один.
  * Отрекшийся — скрытая форма-сущность на Колоде.
  */
-export type FormType = "HUMAN" | "GUARDIAN" | "ADEPT" | "FORSAKEN";
+export type FormType = "ROUGHNECK" | "BREAKER" | "DISTILLER" | "SLOUGHED";
 /** С чего начинается герой */
-export const STARTER_CLASSES: FormType[] = ["HUMAN"];
+export const STARTER_CLASSES: FormType[] = ["ROUGHNECK"];
 /** Дерево профессий основного героя: из какой формы в какие можно перейти */
-export const PROFESSION_TREE: Partial<Record<FormType, FormType[]>> = { HUMAN: ["GUARDIAN", "ADEPT"] };
+export const PROFESSION_TREE: Partial<Record<FormType, FormType[]>> = { ROUGHNECK: ["BREAKER", "DISTILLER"] };
 export type FormBranch = "HUMAN" | "ENTITY";
 export type RotationMode = "SEQUENCE" | "DECK";
 

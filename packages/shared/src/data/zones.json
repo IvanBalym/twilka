@@ -1,7 +1,7 @@
 {
   "village": {
     "id": "village",
-    "name": "Деревня выживших",
+    "name": "Survivors' Village",
     "safe": true,
     "width": 40,
     "depth": 40,
@@ -28,8 +28,8 @@
       {
         "id": "v_fire",
         "type": "campfire",
-        "name": "Костёр",
-        "action": "Отдохнуть у костра",
+        "name": "Campfire",
+        "action": "Rest by the fire",
         "x": 0,
         "z": 0,
         "radius": 2.6
@@ -37,8 +37,8 @@
       {
         "id": "v_merchant",
         "type": "merchant",
-        "name": "Торговец",
-        "action": "Торговать",
+        "name": "Trader",
+        "action": "Trade",
         "x": -7,
         "z": -3,
         "radius": 2.6,
@@ -55,8 +55,8 @@
       {
         "id": "v_stash",
         "type": "stash",
-        "name": "Общий сундук",
-        "action": "Открыть сундук",
+        "name": "Shared Chest",
+        "action": "Open the chest",
         "x": 7,
         "z": -3,
         "radius": 2.2
@@ -64,8 +64,8 @@
       {
         "id": "v_altar",
         "type": "altar",
-        "name": "Алтарь Отражений",
-        "action": "Алтарь Отражений",
+        "name": "Altar of Reflections",
+        "action": "Altar of Reflections",
         "x": -7,
         "z": 7,
         "radius": 2.6
@@ -73,8 +73,8 @@
       {
         "id": "v_gate",
         "type": "portal",
-        "name": "Врата в Проклятый лес",
-        "action": "Войти в лес",
+        "name": "Gate to the Cursed Forest",
+        "action": "Enter the forest",
         "x": 0,
         "z": -17,
         "radius": 2.6,
@@ -162,7 +162,7 @@
   },
   "forest": {
     "id": "forest",
-    "name": "Окраина Проклятого леса",
+    "name": "Edge of the Cursed Forest",
     "safe": false,
     "width": 70,
     "depth": 70,
@@ -194,8 +194,8 @@
       {
         "id": "f_gate",
         "type": "portal",
-        "name": "Дорога в деревню",
-        "action": "В деревню",
+        "name": "Road to the village",
+        "action": "To the village",
         "x": 0,
         "z": 33,
         "radius": 2.6,
@@ -205,8 +205,8 @@
       {
         "id": "f_fire",
         "type": "campfire",
-        "name": "Костёр",
-        "action": "Отдохнуть у костра",
+        "name": "Campfire",
+        "action": "Rest by the fire",
         "x": 4,
         "z": 25,
         "radius": 2.4
@@ -214,8 +214,8 @@
       {
         "id": "f_cave",
         "type": "dungeon_entrance",
-        "name": "Склеп",
-        "action": "Войти в склеп",
+        "name": "Crypt",
+        "action": "Enter the crypt",
         "x": 0,
         "z": -31,
         "radius": 3,
@@ -586,7 +586,7 @@
   },
   "dungeon": {
     "id": "dungeon",
-    "name": "Склеп Костяного Владыки",
+    "name": "Crypt of the Bone Lord",
     "safe": false,
     "instanced": true,
     "width": 24,
@@ -615,8 +615,8 @@
       {
         "id": "d_exit",
         "type": "portal",
-        "name": "Выход из склепа",
-        "action": "Покинуть склеп",
+        "name": "Crypt Exit",
+        "action": "Leave the crypt",
         "x": 0,
         "z": 30.5,
         "radius": 2.4,
@@ -626,8 +626,8 @@
       {
         "id": "d_fire",
         "type": "campfire",
-        "name": "Алтарь-чекпоинт",
-        "action": "Коснуться алтаря",
+        "name": "Checkpoint Altar",
+        "action": "Touch the altar",
         "x": 4,
         "z": 26,
         "radius": 2.2

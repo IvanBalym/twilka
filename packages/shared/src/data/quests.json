@@ -1,10 +1,10 @@
 {
   "q_elder_bones": {
     "id": "q_elder_bones",
-    "name": "Кости у тропы",
+    "name": "Bones by the Path",
     "giver": "v_elder",
-    "description": "Мертвецы бродят у самой деревни. Упокой пятерых скелетов в Проклятом лесу — и я не останусь в долгу.",
-    "completeText": "Спасибо, путник. Держи — пригодится.",
+    "description": "The dead roam right up to the village. Put five skeletons in the Cursed Forest to rest, and I won't forget it.",
+    "completeText": "Thank you, stranger. Take this, it'll come in handy.",
     "objectives": [
       {
         "type": "kill",
@@ -15,7 +15,7 @@
           "skeleton_lord"
         ],
         "count": 5,
-        "text": "Скелеты в лесу"
+        "text": "Skeletons in the forest"
       }
     ],
     "rewards": {
@@ -31,10 +31,10 @@
   },
   "q_elder_graveyard": {
     "id": "q_elder_graveyard",
-    "name": "Прополка кладбища",
+    "name": "Weeding the Graveyard",
     "giver": "v_elder",
-    "description": "Скелеты лезут снова и снова. Каждые восемь упокоенных — и я плачу золотом.",
-    "completeText": "Опять полегчало. До следующего раза.",
+    "description": "The skeletons keep crawling back. Every eight you put down, I pay in gold.",
+    "completeText": "Quiet again. Until next time.",
     "objectives": [
       {
         "type": "kill",
@@ -45,7 +45,7 @@
           "skeleton_lord"
         ],
         "count": 8,
-        "text": "Скелеты"
+        "text": "Skeletons"
       }
     ],
     "rewards": {
@@ -61,10 +61,10 @@
   },
   "q_path_guardian": {
     "id": "q_path_guardian",
-    "name": "Путь Стража",
+    "name": "Path of the Breaker",
     "giver": "v_mentor_guardian",
-    "description": "Страж держит удар, чтобы другие жили. Докажи, что выстоишь: упокой десять скелетов. Выберешь этот путь — путь Адепта для тебя закроется.",
-    "completeText": "Отныне ты — Страж. Носи этот щит с честью.",
+    "description": "A Breaker takes the blow so others can live. Prove you can stand: put ten skeletons to rest. Choose this path and the Distiller's path closes to you.",
+    "completeText": "From now on you are a Breaker. Carry this shield with honor.",
     "objectives": [
       {
         "type": "kill",
@@ -75,7 +75,7 @@
           "skeleton_lord"
         ],
         "count": 10,
-        "text": "Скелеты"
+        "text": "Skeletons"
       }
     ],
     "rewards": {
@@ -87,22 +87,22 @@
           "qty": 1
         }
       ],
-      "profession": "GUARDIAN"
+      "profession": "BREAKER"
     },
     "requires": {
       "minLevel": 10,
       "forms": [
-        "HUMAN"
+        "ROUGHNECK"
       ]
     },
     "exclusiveGroup": "first_profession"
   },
   "q_path_adept": {
     "id": "q_path_adept",
-    "name": "Путь Адепта",
+    "name": "Path of the Distiller",
     "giver": "v_mentor_adept",
-    "description": "Эфир слушается лишь тех, кто не дрогнет. Упокой десять скелетов — и я открою тебе магию. Выберешь этот путь — путь Стража для тебя закроется.",
-    "completeText": "Отныне ты — Адепт. Этот осколок станет твоим первым фокусом.",
+    "description": "Distilled Seep obeys only those who don't flinch. Put ten skeletons to rest and I'll teach you the craft. Choose this path and the Breaker's path closes to you.",
+    "completeText": "From now on you are a Distiller. This shard will be your first focus.",
     "objectives": [
       {
         "type": "kill",
@@ -113,7 +113,7 @@
           "skeleton_lord"
         ],
         "count": 10,
-        "text": "Скелеты"
+        "text": "Skeletons"
       }
     ],
     "rewards": {
@@ -125,12 +125,12 @@
           "qty": 1
         }
       ],
-      "profession": "ADEPT"
+      "profession": "DISTILLER"
     },
     "requires": {
       "minLevel": 10,
       "forms": [
-        "HUMAN"
+        "ROUGHNECK"
       ]
     },
     "exclusiveGroup": "first_profession"

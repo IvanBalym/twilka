@@ -39,8 +39,8 @@ export function StartScreen() {
     <div className="start wc-root">
       <div className="start-card">
         <div className="logo wc-title">Twilka</div>
-        <StonePanel title="Сосуд и Сущности">
-          <p className="lore">Вы — Пустой Сосуд. Обычный человек без магической печати, способный впитывать отпечатки других существ.</p>
+        <StonePanel title="Blackwick">
+          <p className="lore">You are a roughneck on the Seep wells. Nobody chose you. Nobody is coming. The Seep feeds the lamps of the world — and breeds the things that wear people like skins.</p>
           <WcDivider />
           <input className="wc-input name-input" value={name} maxLength={20} placeholder="Имя героя" onChange={(e) => setName(e.target.value)} />
           <div className="gender">
@@ -55,7 +55,7 @@ export function StartScreen() {
           <WcButton variant="gold" size="lg" block disabled={busy} onClick={start}>
             {busy ? "Подключение…" : "Начать"}
           </WcButton>
-          <div className="wc-muted hint-small">Пол выбирается при создании. Путь Стража или Адепта откроют наставники в деревне на 10 уровне</div>
+          <div className="wc-muted hint-small">Gender is chosen at creation. At level 10, mentors in the village open the path of the Breaker or the Distiller</div>
         </StonePanel>
       </div>
     </div>

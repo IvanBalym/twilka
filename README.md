@@ -1,4 +1,4 @@
-# Twilka RPG — «Сосуд и Сущности»
+# Blackwick (repo: twilka)
 
 3D-изометрическая ORPG для Telegram Mini Apps. MVP: вертикальный срез.
 

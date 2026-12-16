@@ -3,7 +3,7 @@
     "id": "item_rusty_cleaver",
     "category": "GEAR",
     "weight": 3,
-    "name": "Ржавый тесак",
+    "name": "Rusty Cleaver",
     "rarity": "common",
     "shape": [
       [
@@ -42,7 +42,7 @@
           "ad": 5
         },
         "removeNegativeStats": true,
-        "text": "Сверху FIRE или POISON: +5 AD и без штрафа к Haste"
+        "text": "FIRE or POISON above: +5 AD and no Haste penalty"
       }
     ]
   },
@@ -50,7 +50,7 @@
     "id": "item_ember_whetstone",
     "category": "GEAR",
     "weight": 1,
-    "name": "Осколок огненного точила",
+    "name": "Fire Whetstone Shard",
     "rarity": "uncommon",
     "shape": [
       [
@@ -94,7 +94,7 @@
         ],
         "mode": "each",
         "boostNeighborsPct": 0.2,
-        "text": "Каждое соседнее оружие (крестом) получает +20% к своему AD/AP"
+        "text": "Each adjacent weapon (cross pattern) gets +20% to its AD/AP"
       }
     ]
   },
@@ -102,7 +102,7 @@
     "id": "item_cracked_buckler",
     "category": "GEAR",
     "weight": 4,
-    "name": "Потрескавшийся щит стражи",
+    "name": "Cracked Guard Shield",
     "rarity": "common",
     "shape": [
       [
@@ -144,7 +144,7 @@
           "WEAPON"
         ],
         "grantsSkillId": "shield_bash",
-        "text": "Справа оружие: открывает скилл «Толчок щитом»"
+        "text": "Weapon to the right: unlocks the Shield Bash skill"
       }
     ]
   },
@@ -152,7 +152,7 @@
     "id": "item_forest_bile",
     "category": "GEAR",
     "weight": 1,
-    "name": "Флакон лесной желчи",
+    "name": "Vial of Forest Bile",
     "rarity": "uncommon",
     "shape": [
       [
@@ -193,7 +193,7 @@
         "bonusStats": {
           "poisonChance": 0.2
         },
-        "text": "Слева BONE или WEAPON: атаки с шансом 20% вешают Яд"
+        "text": "BONE or WEAPON to the left: attacks have a 20% chance to apply Poison"
       }
     ]
   },
@@ -201,7 +201,7 @@
     "id": "item_satyr_bone_bracer",
     "category": "GEAR",
     "weight": 1,
-    "name": "Костяной браслет сатира",
+    "name": "Satyr Bone Bracelet",
     "rarity": "uncommon",
     "shape": [
       [
@@ -241,7 +241,7 @@
         "bonusStats": {
           "haste": 0.1
         },
-        "text": "Во внутреннем углу RUNE или ALCHEMY: ещё +10% Haste"
+        "text": "RUNE or ALCHEMY in the inner corner: another +10% Haste"
       }
     ]
   },
@@ -249,7 +249,7 @@
     "id": "item_haste_rune",
     "category": "GEAR",
     "weight": 0.5,
-    "name": "Руна ускорения",
+    "name": "Rune of Haste",
     "rarity": "rare",
     "shape": [
       [
@@ -286,7 +286,7 @@
         ],
         "mode": "all",
         "grantsSkillId": "time_rush",
-        "text": "С обеих сторон MAGIC или RUNE: открывает скилл «Рывок времени»"
+        "text": "MAGIC or RUNE on both sides: unlocks the Time Rush skill"
       }
     ]
   },
@@ -294,7 +294,7 @@
     "id": "item_chieftain_blade",
     "category": "GEAR",
     "weight": 5,
-    "name": "Клинок Проклятого Вожака",
+    "name": "Blade of the Cursed Alpha",
     "rarity": "rare",
     "shape": [
       [
@@ -346,16 +346,16 @@
           "lifesteal": 0.05
         },
         "removeNegativeStats": true,
-        "text": "У гарды с обеих сторон BONE или FIRE: проклятие снято, вампиризм 5%"
+        "text": "BONE or FIRE on both sides of the guard: curse lifted, 5% lifesteal"
       }
     ],
-    "description": "Проклятие: −2 HP в секунду в бою."
+    "description": "Curse: −2 HP per second in combat."
   },
   "item_ancient_satyr_head": {
     "id": "item_ancient_satyr_head",
     "category": "GEAR",
     "weight": 4,
-    "name": "Голова Древнего Сатира",
+    "name": "Head of the Ancient Satyr",
     "rarity": "legendary",
     "shape": [
       [
@@ -381,7 +381,7 @@
     },
     "icon": "🐐",
     "dropModel": "Silver_Nugget_Large",
-    "unlocksForm": "FORSAKEN",
+    "unlocksForm": "SLOUGHED",
     "visualOverride": {
       "attachment": "shadow_horns_aura"
     },
@@ -421,16 +421,16 @@
         "bonusStats": {
           "moveSpeedPct": 0.05
         },
-        "text": "За каждый соседний CURSED или BONE: +5% скорости бега"
+        "text": "Each adjacent CURSED or BONE: +5% move speed"
       }
     ],
-    "description": "Ритуал у Алтаря навсегда открывает форму Отрекшегося."
+    "description": "A ritual at the Altar permanently unlocks the Sloughed form."
   },
   "item_oak_staff": {
     "id": "item_oak_staff",
     "category": "GEAR",
     "weight": 2,
-    "name": "Дубовый посох",
+    "name": "Oak Staff",
     "rarity": "common",
     "shape": [
       [
@@ -471,7 +471,7 @@
         "bonusStats": {
           "ap": 4
         },
-        "text": "Над навершием RUNE или FIRE: +4 AP"
+        "text": "RUNE or FIRE above the pommel: +4 AP"
       }
     ]
   },
@@ -479,7 +479,7 @@
     "id": "item_bone_dagger",
     "category": "GEAR",
     "weight": 1,
-    "name": "Костяной кинжал",
+    "name": "Bone Dagger",
     "rarity": "common",
     "shape": [
       [
@@ -501,7 +501,7 @@
     "id": "item_iron_plate",
     "category": "GEAR",
     "weight": 3,
-    "name": "Железная пластина",
+    "name": "Iron Plate",
     "rarity": "common",
     "shape": [
       [
@@ -528,7 +528,7 @@
     "id": "item_wormwood",
     "category": "GEAR",
     "weight": 0.3,
-    "name": "Пучок полыни",
+    "name": "Bundle of Wormwood",
     "rarity": "common",
     "shape": [
       [
@@ -550,7 +550,7 @@
     "id": "item_moss_charm",
     "category": "GEAR",
     "weight": 0.5,
-    "name": "Моховой оберег",
+    "name": "Moss Charm",
     "rarity": "uncommon",
     "shape": [
       [
@@ -570,7 +570,7 @@
   },
   "health_potion": {
     "id": "health_potion",
-    "name": "Зелье здоровья",
+    "name": "Health Potion",
     "category": "CONSUMABLE",
     "shape": [
       [
@@ -588,7 +588,7 @@
   },
   "mana_potion": {
     "id": "mana_potion",
-    "name": "Зелье маны",
+    "name": "Mana Potion",
     "category": "CONSUMABLE",
     "shape": [
       [
@@ -606,7 +606,7 @@
   },
   "bone_fragment": {
     "id": "bone_fragment",
-    "name": "Осколок кости",
+    "name": "Bone Shard",
     "category": "MATERIAL",
     "shape": [
       [
@@ -621,7 +621,7 @@
   },
   "grave_dust": {
     "id": "grave_dust",
-    "name": "Могильная пыль",
+    "name": "Grave Dust",
     "category": "MATERIAL",
     "shape": [
       [
