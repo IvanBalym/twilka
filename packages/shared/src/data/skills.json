@@ -15,6 +15,9 @@
         "type": "damage",
         "ad": 1.0
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "war_rend_lunge": {
@@ -38,6 +41,9 @@
         "status": "BLEED",
         "durationMs": 5000
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "war_crush": {
@@ -60,12 +66,15 @@
           "ad": 2.1
         }
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "shield_bash": {
     "id": "shield_bash",
     "name": "Shield Bash",
-    "description": "40% AD and a 1 s stun. Granted by a shield next to a weapon.",
+    "description": "40% AD and a 1 s stun. Primer: the next action deals +30% damage. Granted by a shield next to a weapon.",
     "icon": "🛡️",
     "target": "enemy",
     "range": 2.0,
@@ -83,7 +92,19 @@
         "status": "STUN",
         "durationMs": 1000
       }
-    ]
+    ],
+    "tags": [
+      "Strike"
+    ],
+    "kind": "primer",
+    "primes": {
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.3
+        }
+      ]
+    }
   },
   "mage_arcane_bolt": {
     "id": "mage_arcane_bolt",
@@ -101,6 +122,9 @@
         "type": "damage",
         "ap": 1.0
       }
+    ],
+    "tags": [
+      "Spell"
     ]
   },
   "mage_mark_spark": {
@@ -124,6 +148,9 @@
         "status": "MARK",
         "durationMs": 6000
       }
+    ],
+    "tags": [
+      "Spell"
     ]
   },
   "mage_aether_flash": {
@@ -148,6 +175,9 @@
           "radius": 3
         }
       }
+    ],
+    "tags": [
+      "Spell"
     ]
   },
   "time_rush": {
@@ -164,6 +194,9 @@
       {
         "type": "resetNextDelay"
       }
+    ],
+    "tags": [
+      "Self"
     ]
   },
   "satyr_bone_spike": {
@@ -182,6 +215,9 @@
         "type": "damage",
         "ad": 1.0
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "satyr_rend_lunge": {
@@ -206,6 +242,9 @@
         "pct": 0.25,
         "durationMs": 3000
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "satyr_blight_spasm": {
@@ -226,6 +265,9 @@
         "value": -0.2,
         "durationMs": 1500
       }
+    ],
+    "tags": [
+      "Self"
     ]
   },
   "satyr_blood_thirst": {
@@ -244,6 +286,9 @@
         "type": "selfHpPct",
         "pct": -0.03
       }
+    ],
+    "tags": [
+      "Self"
     ]
   },
   "satyr_venom_dart": {
@@ -270,6 +315,9 @@
         "stacks": 3,
         "maxStacks": 5
       }
+    ],
+    "tags": [
+      "Throw"
     ]
   },
   "satyr_shadow_leap": {
@@ -293,6 +341,9 @@
         "type": "dash",
         "distance": 4
       }
+    ],
+    "tags": [
+      "Self"
     ]
   },
   "satyr_horn_call": {
@@ -320,6 +371,9 @@
         "value": 0.25,
         "durationMs": 3000
       }
+    ],
+    "tags": [
+      "Self"
     ]
   },
   "satyr_blight_harvest": {
@@ -341,6 +395,9 @@
         "perStackAp": 0.35,
         "perMeterPct": 0.1
       }
+    ],
+    "tags": [
+      "Spell"
     ]
   },
   "satyr_adrenaline": {
@@ -360,6 +417,9 @@
         "value": 0.25,
         "durationMs": 4000
       }
+    ],
+    "tags": [
+      "Self"
     ]
   },
   "satyr_curse_purge": {
@@ -379,6 +439,9 @@
       {
         "type": "burnNextNegative"
       }
+    ],
+    "tags": [
+      "Self"
     ]
   },
   "satyr_reckless_bite": {
@@ -401,6 +464,9 @@
         "type": "selfHp",
         "value": -20
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "human_strike": {
@@ -419,6 +485,9 @@
         "type": "damage",
         "ad": 1.0
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "human_stone_throw": {
@@ -437,6 +506,9 @@
         "type": "damage",
         "ad": 0.8
       }
+    ],
+    "tags": [
+      "Throw"
     ]
   },
   "human_trip": {
@@ -461,6 +533,9 @@
         "pct": 0.3,
         "durationMs": 2000
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "war_whirl": {
@@ -481,6 +556,9 @@
         "radius": 2.5,
         "around": "self"
       }
+    ],
+    "tags": [
+      "Strike"
     ]
   },
   "mage_frost_wave": {
@@ -506,6 +584,87 @@
         "pct": 0.3,
         "durationMs": 2000,
         "radius": 3
+      }
+    ],
+    "tags": [
+      "Spell",
+      "Ice"
+    ]
+  },
+  "rough_seep_jar": {
+    "id": "rough_seep_jar",
+    "kind": "action",
+    "tags": [
+      "Throw",
+      "Seep"
+    ],
+    "name": "Seep Jar",
+    "description": "Throws a jar of Seep: 50% AD and a Seep puddle (Oiled, slow). Fire ignites it.",
+    "icon": "🫙",
+    "target": "enemy",
+    "range": 6.0,
+    "delayMs": 1000,
+    "manaCost": 0,
+    "vfx": "bolt",
+    "color": "#2a2633",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.5
+      },
+      {
+        "type": "surface",
+        "element": "Seep",
+        "radius": 1.8,
+        "durationMs": 7000
+      }
+    ]
+  },
+  "rough_handful": {
+    "id": "rough_handful",
+    "kind": "modifier",
+    "tags": [],
+    "modifier": {
+      "appliesTo": [
+        "Throw"
+      ],
+      "mods": [
+        {
+          "type": "projectiles",
+          "count": 3
+        }
+      ]
+    },
+    "name": "Handful",
+    "description": "Modifier: the next Throw flies as a fan of 3.",
+    "icon": "✋",
+    "target": "self",
+    "delayMs": 300,
+    "manaCost": 0,
+    "vfx": "buff",
+    "color": "#d8c49a",
+    "effects": []
+  },
+  "rough_lantern_toss": {
+    "id": "rough_lantern_toss",
+    "kind": "action",
+    "tags": [
+      "Throw",
+      "Fire"
+    ],
+    "name": "Lantern Toss",
+    "description": "Throws a burning lantern: 70% AD and Burn. Ignites Seep puddles and Oiled targets.",
+    "icon": "🏮",
+    "target": "enemy",
+    "range": 6.0,
+    "delayMs": 1100,
+    "manaCost": 0,
+    "vfx": "bolt",
+    "color": "#ff8a2a",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.7
       }
     ]
   }

@@ -1,4 +1,4 @@
-import { MOBS, type Anim, type FormType, type Gender, type LootSnap, type Snapshot } from "@twilka/shared";
+import { MOBS, type Anim, type Element, type FormType, type Gender, type LootSnap, type Snapshot } from "@twilka/shared";
 import { sameIds, useUi } from "./ui";
 
 /**
@@ -31,8 +31,28 @@ export interface Ent {
   o: string;
   /** ауры редких предметов */
   auras: string[];
-  /** статусы (мобы) */
+  /** статусы: стихии, баффы */
   st: string[];
+}
+
+/** Поверхность стихии на земле */
+export interface Surface {
+  id: string;
+  e: Element;
+  x: number;
+  z: number;
+  r: number;
+  endsAt: number;
+}
+
+/** Вспышка реакции стихий */
+export interface React {
+  id: number;
+  x: number;
+  z: number;
+  r: number;
+  k: "flashfire" | "shatter" | "quench" | "blast" | "freeze";
+  born: number;
 }
 
 /** Короткий визуальный эффект скилла */
@@ -89,6 +109,8 @@ export const world = {
   mobs: new Map<string, Ent>(),
   loot: new Map<string, LootSnap>(),
   telegraphs: new Map<string, Telegraph>(),
+  surfaces: new Map<string, Surface>(),
+  reacts: [] as React[],
   floats: [] as FloatText[],
   bolts: [] as Bolt[],
   vfx: [] as Vfx[],
@@ -106,12 +128,14 @@ export function resetWorld(zoneId: string) {
   world.mobs.clear();
   world.loot.clear();
   world.telegraphs.clear();
+  world.surfaces.clear();
+  world.reacts = [];
   world.floats = [];
   world.bolts = [];
   world.vfx = [];
   world.self.ready = false;
   world.self.fs = -1;
-  useUi.setState({ playerIds: [], mobIds: [], lootIds: [], teleIds: [], target: null, nearby: null });
+  useUi.setState({ playerIds: [], mobIds: [], lootIds: [], teleIds: [], surfIds: [], selfSt: [], target: null, nearby: null });
 }
 
 function upsert(map: Map<string, Ent>, kind: Ent["kind"], s: { id: string; x: number; z: number; r: number; hp: number; mhp: number; lv: number; a: Anim }, extra: Partial<Ent>) {
@@ -140,7 +164,7 @@ export function applySnapshot(snap: Snapshot) {
   const seenP = new Set<string>();
   for (const p of snap.p) {
     seenP.add(p.id);
-    upsert(world.players, "player", p, { key: p.f as FormType, name: p.n, gender: p.g, mp: p.mp, mmp: p.mmp, targetId: p.tg, w: p.w, o: p.o, auras: p.au ?? [] });
+    upsert(world.players, "player", p, { key: p.f as FormType, name: p.n, gender: p.g, mp: p.mp, mmp: p.mmp, targetId: p.tg, w: p.w, o: p.o, auras: p.au ?? [], st: p.st ?? [] });
     if (p.id === world.selfId && p.sm != null) world.self.sm = p.sm;
   }
   for (const id of world.players.keys()) if (!seenP.has(id)) world.players.delete(id);
@@ -158,6 +182,15 @@ export function applySnapshot(snap: Snapshot) {
   const now = performance.now();
   world.telegraphs.clear();
   for (const t of snap.tg) world.telegraphs.set(t.id, { id: t.id, x: t.x, z: t.z, rad: t.rad, endsAt: now + t.left, dur: t.dur });
+  const seenS = new Set<string>();
+  for (const sf of snap.sf ?? []) {
+    seenS.add(sf.id);
+    const cur = world.surfaces.get(sf.id);
+    // лужа жижи может загореться — элемент меняется, id тот же
+    if (cur) Object.assign(cur, { e: sf.e, x: sf.x, z: sf.z, r: sf.r, endsAt: now + sf.left });
+    else world.surfaces.set(sf.id, { id: sf.id, e: sf.e, x: sf.x, z: sf.z, r: sf.r, endsAt: now + sf.left });
+  }
+  for (const id of world.surfaces.keys()) if (!seenS.has(id)) world.surfaces.delete(id);
 
   // Синхронизируем списки id для React только при изменении состава
   const st = useUi.getState();
@@ -166,11 +199,13 @@ export function applySnapshot(snap: Snapshot) {
   const mobIds = [...world.mobs.keys()];
   const lootIds = [...world.loot.keys()];
   const teleIds = [...world.telegraphs.keys()];
+  const surfIds = [...world.surfaces.keys()];
   const patch: Partial<typeof st> = {};
   if (!sameIds(st.playerIds, playerIds)) patch.playerIds = playerIds;
   if (!sameIds(st.mobIds, mobIds)) patch.mobIds = mobIds;
   if (!sameIds(st.lootIds, lootIds)) patch.lootIds = lootIds;
   if (!sameIds(st.teleIds, teleIds)) patch.teleIds = teleIds;
+  if (!sameIds(st.surfIds, surfIds)) patch.surfIds = surfIds;
 
   const me = world.players.get(world.selfId);
   if (me) {
@@ -187,9 +222,10 @@ export function applySnapshot(snap: Snapshot) {
       patch.hud = { hp: me.hp, mhp: me.mhp, mp: me.mp, mmp: me.mmp };
     }
     const t = me.targetId ? world.mobs.get(me.targetId) : undefined;
-    const tv = t && t.hp > 0 ? { id: t.id, name: t.name, hp: t.hp, mhp: t.mhp, lv: t.lv } : null;
+    const tv = t && t.hp > 0 ? { id: t.id, name: t.name, hp: t.hp, mhp: t.mhp, lv: t.lv, st: t.st } : null;
     const ct = st.target;
-    if (!ct !== !tv || (ct && tv && (ct.id !== tv.id || ct.hp !== tv.hp))) patch.target = tv;
+    if (!ct !== !tv || (ct && tv && (ct.id !== tv.id || ct.hp !== tv.hp || !sameIds(ct.st, tv.st)))) patch.target = tv;
+    if (!sameIds(st.selfSt, me.st)) patch.selfSt = me.st;
   }
   if (Object.keys(patch).length) useUi.setState(patch);
 }
@@ -209,6 +245,12 @@ export function entityPos(id: string): { x: number; z: number } | null {
   if (id === world.selfId && world.self.ready) return world.self;
   const e = world.players.get(id) || world.mobs.get(id);
   return e ? { x: e.x, z: e.z } : null;
+}
+
+let reactSeq = 0;
+export function addReact(r: Omit<React, "id" | "born">) {
+  world.reacts.push({ ...r, id: ++reactSeq, born: performance.now() });
+  if (world.reacts.length > 12) world.reacts.shift();
 }
 
 let vfxSeq = 0;

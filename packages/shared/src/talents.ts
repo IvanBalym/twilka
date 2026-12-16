@@ -3,7 +3,8 @@ import { scaleStats } from "./formulas";
 import type { FormDef, SkillMod, StatBlock, TalentNode } from "./types";
 
 /**
- * Дерево талантов: проверка «можно ли вложить очко», статы и модификаторы скиллов по рангам.
+ * Таланты — развилки (docs/COMBAT.md §5): ряд (row) = развилка, в каждом ряду можно взять ровно один узел из трёх.
+ * Развилка открывается уровнем (минимальный level узлов ряда); одна развилка = одно очко.
  * Чистые функции — одни и те же на сервере и в окне талантов.
  */
 
@@ -13,9 +14,34 @@ export function spentPoints(learned: Learned): number {
   return Object.values(learned).reduce((a, b) => a + b, 0);
 }
 
-export function freePoints(level: number, learned: Learned): number {
-  return talentPoints(level) - spentPoints(learned);
+/** уровень, с которого открывается развилка (ряд) */
+export function forkLevel(form: FormDef, row: number): number {
+  const lv = form.talents.filter((t) => t.row === row).map((t) => t.level);
+  return lv.length ? Math.min(...lv) : Infinity;
 }
+
+/** ряды-развилки формы по порядку */
+export function forkRows(form: FormDef): number[] {
+  return [...new Set(form.talents.map((t) => t.row))].sort((a, b) => a - b);
+}
+
+/** сколько развилок уже открыто уровнем */
+export function openForks(form: FormDef, level: number): number {
+  return forkRows(form).filter((r) => forkLevel(form, r) <= level).length;
+}
+
+/** выбранный узел развилки (или undefined) */
+export function forkPick(form: FormDef, row: number, learned: Learned): TalentNode | undefined {
+  return form.talents.find((t) => t.row === row && learned[t.id]);
+}
+
+export function freePoints(form: FormDef, level: number, learned: Learned): number {
+  const picked = forkRows(form).filter((r) => forkPick(form, r, learned)).length;
+  return Math.max(0, openForks(form, level) - picked);
+}
+
+/** @deprecated старая схема «очко за уровень»; оставлено для совместимости */
+export const legacyTalentPoints = talentPoints;
 
 export type TalentState = "maxed" | "available" | "locked";
 
@@ -23,13 +49,15 @@ export type TalentState = "maxed" | "available" | "locked";
 export function talentState(node: TalentNode, form: FormDef, learned: Learned, level: number): { state: TalentState; reason?: string } {
   const rank = learned[node.id] || 0;
   if (rank >= node.maxRank) return { state: "maxed" };
-  if (level < node.level) return { state: "locked", reason: `Нужен ${node.level} уровень` };
+  if (level < node.level) return { state: "locked", reason: `Opens at level ${node.level}` };
+  const taken = forkPick(form, node.row, learned);
+  if (taken && taken.id !== node.id) return { state: "locked", reason: `Fork taken: ${taken.name}` };
   const missing = (node.requires || []).filter((r) => !learned[r]);
   if (missing.length) {
     const names = missing.map((id) => form.talents.find((t) => t.id === id)?.name ?? id);
-    return { state: "locked", reason: `Сначала: ${names.join(", ")}` };
+    return { state: "locked", reason: `Requires: ${names.join(", ")}` };
   }
-  if (freePoints(level, learned) <= 0) return { state: "locked", reason: "Нет свободных очков" };
+  if (freePoints(form, level, learned) <= 0) return { state: "locked", reason: "No free picks" };
   return { state: "available" };
 }
 

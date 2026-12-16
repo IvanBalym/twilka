@@ -41,6 +41,32 @@ import {
   BLEED_TICK_AD,
   POISON_TICK_PER_STACK,
   POISON_MAX_STACKS,
+  MOD_BUFFER_MAX,
+  SEQ_SOFT_CAP,
+  SEQ_OVERFLOW_DELAY,
+  BURN_TICK_PER,
+  BURN_MS,
+  CHILL_MS,
+  CHILL_SLOW_PER_STACK,
+  CHILL_MAX_STACKS,
+  FREEZE_MS,
+  ACID_MS,
+  ACID_ARMOR_MULT,
+  OILED_MS,
+  CC_IMMUNE_MS,
+  SHATTER_MULT,
+  FLASHFIRE_DMG,
+  FLASHFIRE_RADIUS,
+  BLAST_DMG,
+  ELEMENT_STATUS,
+  isElement,
+  modApplies,
+  skillKind,
+  skillTags,
+  type Element,
+  type ModSpec,
+  type SkillTag,
+  type SurfaceSnap,
   levelDiffExpMult,
   mitigate,
   mobStatsAt,
@@ -145,6 +171,8 @@ interface PlayerEnt {
   tlKey: string;
   /** «Рывок времени»: следующий скилл без задержки */
   resetNext: boolean;
+  /** модификаторы, ждущие следующий action (docs/COMBAT.md §2) */
+  modBuf: { id: string; spec: ModSpec }[];
   castSlowUntil: number;
   /** скорость для проверки движения: после замедления старая ещё 700 мс допустима (задержка сети) */
   curSpeed: number;
@@ -192,6 +220,10 @@ interface MobEnt {
   threat: Map<string, number>;
   nextAttackAt: number;
   stunUntil: number;
+  /** иммунитет к контролю (Stun/Freeze) до этого момента */
+  ccImmuneUntil: number;
+  /** последняя вспышка (Flashfire) по этому мобу — одна за FLASH_ICD_MS, чтобы ковёр огня не множил урон */
+  flashAt?: number;
   statuses: Map<StatusId, StatusEnt>;
   abilityReadyAt: Map<string, number>;
   castingUntil: number;
@@ -207,16 +239,28 @@ interface MobEnt {
   summoned: boolean;
 }
 
-/** Ядовитая лужа «Прыжка в тень» */
-interface PuddleEnt {
+/** Поверхность стихии на земле (бывшая ядовитая лужа «Прыжка в тень» — это Poison) */
+interface SurfaceEnt {
+  id: string;
+  el: Element;
   x: number;
   z: number;
   r: number;
   until: number;
   nextTick: number;
+  /** стаки яда за тик (Poison) */
   stacks: number;
   sourceId: string;
 }
+
+/** что применяется к каждому задетому врагу при касте (теги, моды) */
+interface HitCtx {
+  tags: SkillTag[];
+  statuses: { status: StatusId; durationMs: number; stacks?: number }[];
+}
+
+const MAX_SURFACES = 40;
+const FLASH_ICD_MS = 600;
 
 interface LootEnt {
   id: string;
@@ -258,7 +302,7 @@ export class ZoneRoom extends Room {
   mobs = new Map<string, MobEnt>();
   loot = new Map<string, LootEnt>();
   telegraphs = new Map<string, TelegraphEnt>();
-  puddles: PuddleEnt[] = [];
+  surfaces: SurfaceEnt[] = [];
   events: GameEvent[] = [];
   private idSeq = 0;
   /** номер канала (только открытый мир) */
@@ -481,6 +525,7 @@ export class ZoneRoom extends Room {
       waiting: null,
       tlKey: "",
       resetNext: false,
+      modBuf: [],
       castSlowUntil: 0,
       curSpeed: derived.moveSpeed,
       prevSpeed: derived.moveSpeed,
@@ -736,6 +781,7 @@ export class ZoneRoom extends Room {
     p.hp = p.derived.maxHp;
     p.mp = p.derived.maxMp;
     p.buffs = [];
+    p.modBuf = [];
     p.cooldowns.clear();
     this.rebuildTimeline(p);
     p.dirty = true;
@@ -811,6 +857,7 @@ export class ZoneRoom extends Room {
       threat: new Map(),
       nextAttackAt: 0,
       stunUntil: 0,
+      ccImmuneUntil: 0,
       statuses: new Map(),
       abilityReadyAt: new Map((def.abilities || []).map((ab) => [ab.id, now + ab.cooldownMs * 0.5])),
       castingUntil: 0,
@@ -846,7 +893,7 @@ export class ZoneRoom extends Room {
       this.updateMob(m, dt, now);
     }
     this.updateTelegraphs(now);
-    this.updatePuddles(now);
+    this.updateSurfaces(now);
     this.updateLoot(now);
 
     // ---- снапшот: собираем один раз, каждому клиенту — только то, что рядом (AOI)
@@ -870,6 +917,7 @@ export class ZoneRoom extends Room {
       w: p.held.w,
       o: p.held.o,
       au: p.held.auras.length ? p.held.auras : undefined,
+      st: this.playerStatuses(p, now),
       sm: Math.round((p.curSpeed / p.derived.moveSpeed) * 100) / 100,
     }));
     const mobs = [...this.mobs.values()]
@@ -884,7 +932,7 @@ export class ZoneRoom extends Room {
         mhp: m.maxHp,
         lv: m.level,
         a: m.anim,
-        st: m.statuses.size || m.stunUntil > now ? [...m.statuses.keys(), ...(m.stunUntil > now ? (["STUN"] as StatusId[]) : [])] : undefined,
+        st: m.statuses.size || m.stunUntil > now ? [...m.statuses.keys(), ...(m.stunUntil > now && !m.statuses.has("FREEZE") ? (["STUN"] as StatusId[]) : [])] : undefined,
       }));
     const loot = [...this.loot.values()].map((l) => ({ id: l.id, i: l.itemId, q: l.qty, x: r2(l.x), z: r2(l.z) }));
     const teles = [...this.telegraphs.values()].map((t) => ({
@@ -895,6 +943,7 @@ export class ZoneRoom extends Room {
       left: Math.max(0, t.start + t.dur - now),
       dur: t.dur,
     }));
+    const surfaces: SurfaceSnap[] = this.surfaces.map((sf) => ({ id: sf.id, e: sf.el, x: r2(sf.x), z: r2(sf.z), r: sf.r, left: Math.max(0, sf.until - now) }));
     const posOf = new Map<string, Positioned>();
     for (const p of players) posOf.set(p.id, p);
     for (const m of mobs) posOf.set(m.id, m);
@@ -907,10 +956,12 @@ export class ZoneRoom extends Room {
         m: mobs.filter(near),
         l: loot.filter(near),
         tg: teles.filter((t) => dist2(viewer.x, viewer.z, t.x, t.z) <= (AOI_RADIUS + t.rad) ** 2),
+        sf: surfaces.filter((sf) => dist2(viewer.x, viewer.z, sf.x, sf.z) <= (AOI_RADIUS + sf.r) ** 2),
       };
       viewer.client.send(MSG.SNAPSHOT, snap);
       if (this.events.length) {
         const evs = this.events.filter((e) => {
+          if (e.type === "react") return near(e);
           const ids = "s" in e ? [e.s, (e as { t?: string }).t] : [(e as { t: string }).t];
           return ids.some((id) => id === viewer.id || (id != null && posOf.has(id) && near(posOf.get(id)!)));
         });
@@ -1048,6 +1099,8 @@ export class ZoneRoom extends Room {
       // задержка после скилла: Haste, негативные карты, «Ритм боя», «Рывок времени»
       const mod = p.skillMods[sk.id];
       let delay = sk.delayMs * (sk.negative ? Math.max(0.1, 1 + p.derived.negDelayPct) : 1) * Math.max(0.2, 1 + (mod?.delayPct || 0));
+      // мягкий лимит Сиквенса: +4% ко всем паузам за каждый слот сверх 8
+      delay *= 1 + this.seqOverflow(p) * SEQ_OVERFLOW_DELAY;
       delay = effectiveDelay(delay, p.derived.haste + this.buffSum(p, "haste", now));
       p.tl.casts++;
       if (p.derived.rhythm > 0 && p.tl.casts % 3 === 0) delay = Math.max(HASTE_MIN_DELAY_MS, delay * (1 - p.derived.rhythm));
@@ -1085,6 +1138,7 @@ export class ZoneRoom extends Room {
       // новый бой (после паузы) — Сиквенс с начала, колода перетасована
       if (now - p.lastCombatAt > OUT_OF_COMBAT_MS) {
         p.tl.reset();
+        p.modBuf = [];
         p.readyAt = now + 250;
       }
       p.lastCombatAt = now;
@@ -1101,6 +1155,8 @@ export class ZoneRoom extends Room {
       if (p.derived.shuffleHealPct > 0) this.healPlayer(p, p.derived.maxHp * p.derived.shuffleHealPct);
       if (p.derived.shuffleHaste > 0) p.buffs.push({ stat: "haste", value: p.derived.shuffleHaste, until: now + 3000 });
     }
+    // Колода: модификатор, оставшийся последним в руке, сгорает
+    if (res.cycleEnded && p.tl.mode === "DECK" && p.modBuf.length) this.fizzleMods(p);
     if (res.cycleEnded && p.derived.cycleHealPct > 0) this.healPlayer(p, p.derived.maxHp * p.derived.cycleHealPct);
   }
 
@@ -1125,6 +1181,8 @@ export class ZoneRoom extends Room {
       readyIn: Math.max(0, p.readyAt - now),
       delay: p.lastDelay,
       waiting: p.waiting,
+      mods: p.modBuf.length ? p.modBuf.map((m) => m.id) : undefined,
+      overflow: this.seqOverflow(p) || undefined,
       ...(p.tl.mode === "DECK" ? { draw: p.tl.drawPile.length, discard: p.tl.discard.length, deckSize: activeForm(p.ch).deck.length, shuffles: p.tl.shuffles } : {}),
     };
     const key = JSON.stringify({ ...msg, readyIn: 0 });
@@ -1139,94 +1197,228 @@ export class ZoneRoom extends Room {
     p.mp -= this.manaCost(p, sk);
     if (sk.cooldownMs) p.cooldowns.set(sk.id, now + sk.cooldownMs);
     p.lastCombatAt = now;
+
+    // Modifier: сам ничего не делает — встаёт в буфер и ждёт следующий action (docs/COMBAT.md §2)
+    if (skillKind(sk) === "modifier") {
+      this.pushMod(p, sk.id, sk.modifier ?? { mods: [] });
+      p.anim = "cast";
+      p.animUntil = now + 300;
+      this.events.push({ type: "cast", s: p.id, k: sk.id });
+      return;
+    }
+
     const moving = p.dx !== 0 || p.dz !== 0;
     if (sk.target === "enemy" && !moving) p.rot = Math.atan2(target.x - p.x, target.z - p.z);
     p.anim = sk.target === "self" ? "cast" : "attack";
     p.animUntil = now + 450;
-    this.events.push({ type: "cast", s: p.id, k: sk.id, t: sk.target === "enemy" ? target.id : undefined });
 
-    // таланты усиливают урон конкретного скилла
-    const dmgMult = 1 + (p.skillMods[sk.id]?.dmgPct || 0);
-    const ad = p.derived.ad * dmgMult, ap = p.derived.ap * dmgMult;
-    const mobsAround = (cx: number, cz: number, r: number) => [...this.mobs.values()].filter((m) => !m.dead && dist2(cx, cz, m.x, m.z) <= (r + 0.45 * m.def.scale) ** 2);
-
-    for (const ef of sk.effects) {
-      switch (ef.type) {
-        case "damage": {
-          let kAd = ef.ad || 0, kAp = ef.ap || 0;
-          const aroundSelf = sk.target === "self" || ef.around === "self";
-          let victims = ef.radius ? mobsAround(aroundSelf ? p.x : target.x, aroundSelf ? p.z : target.z, ef.radius) : [target];
-          if (ef.ifStatus && target.statuses.has(ef.ifStatus.status)) {
-            kAd = ef.ifStatus.ad ?? kAd;
-            kAp = ef.ifStatus.ap ?? kAp;
-            if (ef.ifStatus.consume) target.statuses.delete(ef.ifStatus.status);
-            if (ef.ifStatus.radius) victims = mobsAround(target.x, target.z, ef.ifStatus.radius);
-          }
-          const raw = ad * kAd + ap * kAp;
-          for (let h = 0; h < (ef.hits || 1); h++) for (const v of victims) this.playerHit(p, v, raw, sk.id, now);
-          break;
-        }
-        case "status": {
-          const victims = ef.radius ? mobsAround(ef.around === "self" ? p.x : target.x, ef.around === "self" ? p.z : target.z, ef.radius) : [target];
-          for (const v of victims) this.applyStatus(v, ef.status, { durationMs: ef.durationMs, stacks: ef.stacks, maxStacks: ef.maxStacks, pct: ef.pct }, p, now);
-          break;
-        }
-        case "detonate": {
-          const s = target.statuses.get(ef.status);
-          if (!s) break;
-          const dist = Math.sqrt(dist2(p.x, p.z, target.x, target.z));
-          const raw = s.stacks * (ad * (ef.perStackAd || 0) + ap * (ef.perStackAp || 0)) * (1 + (ef.perMeterPct || 0) * dist);
-          target.statuses.delete(ef.status);
-          this.playerHit(p, target, raw, sk.id, now);
-          break;
-        }
-        case "selfHpPct":
-          this.hurtSelf(p, Math.abs(p.hp * ef.pct), ef.pct < 0);
-          break;
-        case "selfHp":
-          if (ef.value < 0) this.hurtSelf(p, -ef.value, true);
-          else this.healPlayer(p, ef.value);
-          break;
-        case "selfBuff":
-          p.buffs.push({ stat: ef.stat, value: ef.value, until: now + ef.durationMs });
-          break;
-        case "cleanseSelf":
-          p.buffs = p.buffs.filter((b) => !(b.stat === "moveSpeedPct" && b.value < 0));
-          p.castSlowUntil = 0;
-          break;
-        case "burnNextNegative": {
-          const burned = p.tl.burnNext((id) => !!SKILLS[id]?.negative);
-          if (burned) this.events.push({ type: "card", t: p.id, k: burned });
-          break;
-        }
-        case "dash": {
-          let dx = p.dx, dz = p.dz;
-          if (!dx && !dz) {
-            dx = Math.sin(p.rot);
-            dz = Math.cos(p.rot);
-          }
-          const len = Math.hypot(dx, dz) || 1;
-          const np = this.zone.move(p.x, p.z, dx / len, dz / len, ef.distance);
-          p.x = np.x;
-          p.z = np.z;
-          p.forceSeq++;
-          break;
-        }
-        case "puddle":
-          this.puddles.push({ x: p.x, z: p.z, r: ef.radius, until: now + ef.durationMs, nextTick: now, stacks: ef.stacks, sourceId: p.id });
-          break;
-        case "resetNextDelay":
-          p.resetNext = true;
-          break;
+    // ---- моды из буфера: подходящие по тегам применяются, остальные сгорают
+    const baseTags = skillTags(sk);
+    const tags = [...baseTags];
+    let projectiles = 1, repeat = 0, area = 0, dmgPct = 0, dip = false;
+    const extraStatuses: HitCtx["statuses"] = [];
+    const applied: string[] = [];
+    for (const m of p.modBuf) {
+      if (!modApplies(m.spec.appliesTo, baseTags)) {
+        this.events.push({ type: "fizzle", t: p.id, k: m.id });
+        continue;
+      }
+      applied.push(m.id);
+      for (const op of m.spec.mods) {
+        if (op.type === "projectiles") projectiles = Math.max(projectiles, op.count);
+        else if (op.type === "repeat") repeat += op.pct;
+        else if (op.type === "area") area = Math.max(area, op.radius);
+        else if (op.type === "dmgPct") dmgPct += op.pct;
+        else if (op.type === "addStatus") extraStatuses.push({ status: op.status, durationMs: op.durationMs, stacks: op.stacks });
+        else if (op.type === "addTag" && !tags.includes(op.tag)) tags.push(op.tag);
+        else if (op.type === "dipSurface") dip = true;
       }
     }
+    p.modBuf = [];
+    if (dip) {
+      const under = this.surfaceAt(target.x, target.z);
+      if (under && !tags.includes(under.el)) tags.push(under.el);
+    }
+    this.events.push({ type: "cast", s: p.id, k: sk.id, t: sk.target === "enemy" ? target.id : undefined, ...(applied.length ? { m: applied } : {}), ...(tags.length !== baseTags.length ? { el: tags.find(isElement) } : {}) });
+
+    // таланты усиливают урон конкретного скилла
+    const dmgMult = (1 + (p.skillMods[sk.id]?.dmgPct || 0)) * (1 + dmgPct);
+    const ad = p.derived.ad * dmgMult, ap = p.derived.ap * dmgMult;
+    const mobsAround = (cx: number, cz: number, r: number) => [...this.mobs.values()].filter((m) => !m.dead && dist2(cx, cz, m.x, m.z) <= (r + 0.45 * m.def.scale) ** 2);
+    const ctx: HitCtx = { tags, statuses: extraStatuses };
+
+    // «Снаряды»: основная цель + ближайшие враги рядом; лишние снаряды — по основной цели слабее, поверхности — веером
+    const fan: { mob: MobEnt; k: number; x: number; z: number }[] = [{ mob: target, k: 1, x: target.x, z: target.z }];
+    if (projectiles > 1 && sk.target === "enemy") {
+      const others = mobsAround(target.x, target.z, 4)
+        .filter((m) => m !== target)
+        .sort((a, b) => dist2(a.x, a.z, target.x, target.z) - dist2(b.x, b.z, target.x, target.z));
+      const baseAng = Math.atan2(target.x - p.x, target.z - p.z);
+      for (let i = 1; i < projectiles; i++) {
+        const o = others[i - 1];
+        if (o) fan.push({ mob: o, k: 1, x: o.x, z: o.z });
+        else {
+          const ang = baseAng + (i % 2 ? 1 : -1) * Math.PI * 0.5 * Math.ceil(i / 2) * 0.6;
+          fan.push({ mob: target, k: 0.4, x: target.x + Math.sin(ang) * 1.6, z: target.z + Math.cos(ang) * 1.6 });
+        }
+      }
+    }
+
+    const runEffects = (scale: number) => {
+      for (const ef of sk.effects) {
+        switch (ef.type) {
+          case "damage": {
+            let kAd = ef.ad || 0, kAp = ef.ap || 0;
+            const aroundSelf = sk.target === "self" || ef.around === "self";
+            const radius = ef.radius || area;
+            let boosted = false;
+            if (ef.ifStatus && target.statuses.has(ef.ifStatus.status)) {
+              boosted = true;
+              kAd = ef.ifStatus.ad ?? kAd;
+              kAp = ef.ifStatus.ap ?? kAp;
+              if (ef.ifStatus.consume) target.statuses.delete(ef.ifStatus.status);
+            }
+            const raw = (ad * kAd + ap * kAp) * scale;
+            const shots = aroundSelf || radius ? [{ mob: target, k: 1, x: target.x, z: target.z }] : fan;
+            for (const shot of shots) {
+              let victims: MobEnt[];
+              if (boosted && ef.ifStatus?.radius) victims = mobsAround(target.x, target.z, ef.ifStatus.radius);
+              else if (radius) victims = mobsAround(aroundSelf ? p.x : shot.x, aroundSelf ? p.z : shot.z, radius);
+              else victims = [shot.mob];
+              for (let h = 0; h < (ef.hits || 1); h++) for (const v of victims) this.hitWith(p, v, raw * shot.k, sk.id, now, ctx);
+            }
+            break;
+          }
+          case "status": {
+            const victims = ef.radius ? mobsAround(ef.around === "self" ? p.x : target.x, ef.around === "self" ? p.z : target.z, ef.radius) : fan.map((f) => f.mob);
+            for (const v of new Set(victims)) this.applyStatus(v, ef.status, { durationMs: ef.durationMs, stacks: ef.stacks, maxStacks: ef.maxStacks, pct: ef.pct }, p, now);
+            break;
+          }
+          case "detonate": {
+            const s = target.statuses.get(ef.status);
+            if (!s) break;
+            const dist = Math.sqrt(dist2(p.x, p.z, target.x, target.z));
+            const raw = s.stacks * (ad * (ef.perStackAd || 0) + ap * (ef.perStackAp || 0)) * (1 + (ef.perMeterPct || 0) * dist) * scale;
+            target.statuses.delete(ef.status);
+            this.playerHit(p, target, raw, sk.id, now);
+            break;
+          }
+          case "selfHpPct":
+            this.hurtSelf(p, Math.abs(p.hp * ef.pct), ef.pct < 0);
+            break;
+          case "selfHp":
+            if (ef.value < 0) this.hurtSelf(p, -ef.value, true);
+            else this.healPlayer(p, ef.value);
+            break;
+          case "selfBuff":
+            p.buffs.push({ stat: ef.stat, value: ef.value, until: now + ef.durationMs });
+            break;
+          case "cleanseSelf":
+            p.buffs = p.buffs.filter((b) => !(b.stat === "moveSpeedPct" && b.value < 0));
+            p.castSlowUntil = 0;
+            break;
+          case "burnNextNegative": {
+            const burned = p.tl.burnNext((id) => !!SKILLS[id]?.negative);
+            if (burned) this.events.push({ type: "card", t: p.id, k: burned });
+            break;
+          }
+          case "dash": {
+            if (scale < 1) break;
+            let dx = p.dx, dz = p.dz;
+            if (!dx && !dz) {
+              dx = Math.sin(p.rot);
+              dz = Math.cos(p.rot);
+            }
+            const len = Math.hypot(dx, dz) || 1;
+            const np = this.zone.move(p.x, p.z, dx / len, dz / len, ef.distance);
+            p.x = np.x;
+            p.z = np.z;
+            p.forceSeq++;
+            break;
+          }
+          case "puddle":
+            // старая ядовитая лужа = поверхность Poison под собой
+            this.addSurface(p, "Poison", p.x, p.z, ef.radius, ef.durationMs, now, ef.stacks);
+            break;
+          case "surface": {
+            if (ef.at === "self") this.addSurface(p, ef.element, p.x, p.z, ef.radius, ef.durationMs, now);
+            else for (const shot of fan) this.addSurface(p, ef.element, shot.x, shot.z, ef.radius, ef.durationMs, now);
+            break;
+          }
+          case "resetNextDelay":
+            p.resetNext = true;
+            break;
+        }
+      }
+    };
+    runEffects(1);
+    if (repeat > 0) runEffects(repeat);
+
+    // Primer: после каста оставляет мод на следующий скилл
+    if (skillKind(sk) === "primer" && sk.primes) this.pushMod(p, sk.id, sk.primes);
+  }
+
+  /** Модификатор в буфер; сверх MOD_BUFFER_MAX старший сгорает */
+  private pushMod(p: PlayerEnt, id: string, spec: ModSpec) {
+    p.modBuf.push({ id, spec });
+    while (p.modBuf.length > MOD_BUFFER_MAX) {
+      const old = p.modBuf.shift()!;
+      this.events.push({ type: "fizzle", t: p.id, k: old.id });
+    }
+  }
+
+  private fizzleMods(p: PlayerEnt) {
+    for (const m of p.modBuf) this.events.push({ type: "fizzle", t: p.id, k: m.id });
+    p.modBuf = [];
+  }
+
+  /** слотов Сиквенса сверх мягкого лимита */
+  private seqOverflow(p: PlayerEnt) {
+    return p.tl.mode === "SEQUENCE" ? Math.max(0, p.tl.hand.length - SEQ_SOFT_CAP) : 0;
+  }
+
+  /** Статусы героя для HUD: баффы и замедления */
+  private playerStatuses(p: PlayerEnt, now: number): string[] | undefined {
+    const out: string[] = [];
+    if (this.buffSum(p, "haste", now) > 0) out.push("HASTE");
+    const spd = this.buffSum(p, "moveSpeedPct", now);
+    if (spd > 0) out.push("SPEED");
+    else if (spd < 0) out.push("SLOW");
+    if (p.castSlowUntil > now) out.push("CAST_SLOW");
+    return out.length ? out : undefined;
+  }
+
+  /** Удар action по врагу: Shatter, стихии тегов, статусы модов, поджог жижи под целью */
+  private hitWith(p: PlayerEnt, m: MobEnt, raw: number, key: string, now: number, ctx: HitCtx) {
+    if (m.dead) return;
+    // Freeze + Strike → Shatter
+    if (ctx.tags.includes("Strike") && m.statuses.has("FREEZE")) {
+      raw *= SHATTER_MULT;
+      m.statuses.delete("FREEZE");
+      m.stunUntil = now;
+      this.events.push({ type: "react", x: r2(m.x), z: r2(m.z), r: 1.2, k: "shatter" });
+    }
+    this.playerHit(p, m, raw, key, now);
+    if (m.dead) return;
+    for (const tag of ctx.tags) {
+      if (!isElement(tag)) continue;
+      const st = ELEMENT_STATUS[tag];
+      this.applyStatus(m, st, { durationMs: st === "BURN" ? BURN_MS : st === "CHILL" ? CHILL_MS : st === "ACID" ? ACID_MS : st === "OILED" ? OILED_MS : 6000, stacks: 1 }, p, now);
+      if (m.dead) return;
+      // огонь по цели, стоящей в жиже, поджигает лужу
+      if (tag === "Fire") {
+        const under = this.surfaceAt(m.x, m.z);
+        if (under && under.el === "Seep") this.igniteSurface(p, under, now);
+      }
+    }
+    for (const s of ctx.statuses) this.applyStatus(m, s.status, { durationMs: s.durationMs, stacks: s.stacks }, p, now);
   }
 
   /** Удар героя по мобу: крит, бонус по замедленным/отравленным, вампиризм, шанс яда */
   private playerHit(p: PlayerEnt, m: MobEnt, raw: number, key: string, now: number) {
     if (m.dead || raw <= 0) return;
     const st = p.derived;
-    const weakened = m.statuses.has("SLOW") || m.statuses.has("POISON");
+    const weakened = m.statuses.has("SLOW") || m.statuses.has("POISON") || m.statuses.has("CHILL");
     const crit = Math.random() < st.crit;
     const amount = raw * (weakened ? 1 + st.dmgVsSlowedPct : 1) * (crit ? st.critDmg : 1);
     const dealt = this.damageMob(p.id, m, amount, key, crit, now);
@@ -1234,29 +1426,90 @@ export class ZoneRoom extends Room {
     if (!m.dead && st.poisonChance > 0 && Math.random() < st.poisonChance) this.applyStatus(m, "POISON", { durationMs: 6000, stacks: 1 }, p, now);
   }
 
+  /**
+   * Статус на мобе + реакции стихий (docs/COMBAT.md §4).
+   * Реакция поглощает оба статуса — бесконечных цепочек нет.
+   */
   private applyStatus(m: MobEnt, status: StatusId, o: { durationMs: number; stacks?: number; maxStacks?: number; pct?: number }, p: PlayerEnt, now: number) {
     if (m.dead) return;
+    const aggro = () => {
+      m.threat.set(p.id, (m.threat.get(p.id) || 0) + 1);
+      if (m.state === "idle") {
+        m.state = "chase";
+        m.targetId = p.id;
+      }
+    };
     if (status === "STUN") {
-      if (!m.def.boss) m.stunUntil = Math.max(m.stunUntil, now + o.durationMs);
-      return;
+      if (!m.def.boss && now >= m.ccImmuneUntil) {
+        m.stunUntil = Math.max(m.stunUntil, now + o.durationMs);
+        m.ccImmuneUntil = m.stunUntil + CC_IMMUNE_MS;
+      }
+      return aggro();
     }
+    // ---- реакции
+    if (status === "BURN" && (m.statuses.has("CHILL") || m.statuses.has("FREEZE"))) {
+      if (m.statuses.delete("FREEZE")) m.stunUntil = now;
+      m.statuses.delete("CHILL");
+      this.events.push({ type: "react", x: r2(m.x), z: r2(m.z), r: 1, k: "quench" });
+      return aggro();
+    }
+    if (status === "CHILL" && m.statuses.has("BURN")) {
+      m.statuses.delete("BURN");
+      this.events.push({ type: "react", x: r2(m.x), z: r2(m.z), r: 1, k: "quench" });
+      return aggro();
+    }
+    if ((status === "BURN" && m.statuses.has("OILED")) || (status === "OILED" && m.statuses.has("BURN"))) {
+      m.statuses.delete("OILED");
+      m.statuses.delete("BURN");
+      this.flashfire(p, m.x, m.z, now, m);
+      return aggro();
+    }
+
     const cur = m.statuses.get(status);
     const s: StatusEnt = cur ?? { until: 0, stacks: 0, pct: 0, perTick: 0, nextTick: now + STATUS_TICK_MS, sourceId: p.id };
     s.until = Math.max(s.until, now + o.durationMs);
     s.sourceId = p.id;
     if (status === "SLOW") s.pct = Math.max(s.pct, o.pct ?? 0.25);
     if (status === "BLEED") s.perTick = Math.max(s.perTick, p.derived.ad * BLEED_TICK_AD);
+    if (status === "BURN") s.perTick = Math.max(s.perTick, (p.derived.ad + p.derived.ap) * BURN_TICK_PER);
     if (status === "POISON") {
       s.stacks = Math.min(o.maxStacks ?? POISON_MAX_STACKS, s.stacks + (o.stacks ?? 1));
       s.perTick = (p.derived.ad + p.derived.ap) * POISON_TICK_PER_STACK;
     }
-    m.statuses.set(status, s);
-    // статус — тоже атака: моб агрится
-    m.threat.set(p.id, (m.threat.get(p.id) || 0) + 1);
-    if (m.state === "idle") {
-      m.state = "chase";
-      m.targetId = p.id;
+    if (status === "CHILL") {
+      s.stacks = Math.min(CHILL_MAX_STACKS, s.stacks + (o.stacks ?? 1));
+      // 3 стака холода → Freeze (если цель не под иммунитетом к контролю)
+      if (s.stacks >= CHILL_MAX_STACKS && !m.def.boss && now >= m.ccImmuneUntil) {
+        m.statuses.delete("CHILL");
+        m.statuses.set("FREEZE", { until: now + FREEZE_MS, stacks: 0, pct: 0, perTick: 0, nextTick: now + STATUS_TICK_MS, sourceId: p.id });
+        m.stunUntil = Math.max(m.stunUntil, now + FREEZE_MS);
+        m.ccImmuneUntil = now + FREEZE_MS + CC_IMMUNE_MS;
+        this.events.push({ type: "react", x: r2(m.x), z: r2(m.z), r: 1, k: "freeze" });
+        return aggro();
+      }
     }
+    m.statuses.set(status, s);
+    aggro();
+  }
+
+  /** Fire + Seep: вспышка по площади, огненная земля; соседи в жиже поджигаются цепочкой */
+  private flashfire(p: PlayerEnt, x: number, z: number, now: number, origin?: MobEnt) {
+    this.events.push({ type: "react", x: r2(x), z: r2(z), r: FLASHFIRE_RADIUS, k: "flashfire" });
+    const raw = (p.derived.ad + p.derived.ap) * FLASHFIRE_DMG;
+    for (const v of [...this.mobs.values()]) {
+      if (v.dead || dist2(x, z, v.x, v.z) > (FLASHFIRE_RADIUS + 0.45 * v.def.scale) ** 2) continue;
+      if (!this.flashReady(v, now)) continue;
+      this.playerHit(p, v, raw, "flashfire", now);
+      if (!v.dead && v !== origin) this.applyStatus(v, "BURN", { durationMs: BURN_MS }, p, now);
+    }
+    this.addSurface(p, "Fire", x, z, 2, 4000, now);
+  }
+
+  /** не чаще одной вспышки по мобу за FLASH_ICD_MS */
+  private flashReady(m: MobEnt, now: number) {
+    if (m.flashAt != null && now - m.flashAt < FLASH_ICD_MS) return false;
+    m.flashAt = now;
+    return true;
   }
 
   /** Урон по себе от негативных карт: фиолетовые цифры, не убивает */
@@ -1268,10 +1521,12 @@ export class ZoneRoom extends Room {
     this.events.push({ type: "self_hurt", t: p.id, v: amount });
   }
 
-  /** Урон мобу (после крита): броня, угроза, событие; возвращает нанесённый урон */
+  /** Урон мобу (после крита): броня (Acid её режет; яд по Acid её игнорирует), угроза, событие */
   private damageMob(srcId: string, m: MobEnt, raw: number, key: string, crit: boolean, now: number): number {
     if (m.dead) return 0;
-    const dmg = Math.max(1, Math.round(mitigate(raw * rand(0.92, 1.08), m.defense)));
+    const acid = m.statuses.has("ACID");
+    const armor = acid ? (key === "poison" ? 0 : m.defense * ACID_ARMOR_MULT) : m.defense;
+    const dmg = Math.max(1, Math.round(mitigate(raw * rand(0.92, 1.08), armor)));
     m.hp -= dmg;
     if (srcId) {
       m.threat.set(srcId, (m.threat.get(srcId) || 0) + dmg);
@@ -1285,29 +1540,96 @@ export class ZoneRoom extends Room {
     return dmg;
   }
 
-  /** Статусы мобов (кровотечение, яд) и ядовитые лужи */
+  /** Статусы мобов: тики кровотечения, яда, горения; истечение */
   private updateStatuses(m: MobEnt, now: number) {
     for (const [id, s] of m.statuses) {
-      if ((id === "BLEED" || id === "POISON") && now >= s.nextTick) {
+      if ((id === "BLEED" || id === "POISON" || id === "BURN") && now >= s.nextTick) {
         s.nextTick += STATUS_TICK_MS;
         const dmg = s.perTick * (id === "POISON" ? s.stacks : 1);
-        this.damageMob(s.sourceId, m, dmg, id === "POISON" ? "poison" : "bleed", false, now);
+        this.damageMob(s.sourceId, m, dmg, id === "POISON" ? "poison" : id === "BURN" ? "burn" : "bleed", false, now);
         if (m.dead) return;
       }
       if (now >= s.until) m.statuses.delete(id);
     }
   }
 
-  private updatePuddles(now: number) {
-    if (!this.puddles.length) return;
-    this.puddles = this.puddles.filter((pd) => pd.until > now);
-    for (const pd of this.puddles) {
-      if (now < pd.nextTick) continue;
-      pd.nextTick = now + STATUS_TICK_MS;
-      const src = this.players.get(pd.sourceId);
+  // ---------------- Поверхности стихий ----------------
+
+  private surfaceAt(x: number, z: number): SurfaceEnt | undefined {
+    // самая свежая поверхность под точкой
+    for (let i = this.surfaces.length - 1; i >= 0; i--) {
+      const sf = this.surfaces[i];
+      if (dist2(x, z, sf.x, sf.z) <= sf.r * sf.r) return sf;
+    }
+    return undefined;
+  }
+
+  /** Новая поверхность + реакции с теми, что уже лежат рядом */
+  private addSurface(p: PlayerEnt, el: Element, x: number, z: number, r: number, durationMs: number, now: number, stacks = 1) {
+    const overlap = this.surfaces.filter((sf) => dist2(x, z, sf.x, sf.z) < (r + sf.r) * (r + sf.r) * 0.6);
+    for (const sf of overlap) {
+      if (el === "Fire" && sf.el === "Seep") this.igniteSurface(p, sf, now);
+      else if (el === "Seep" && sf.el === "Fire") el = "Fire";
+      else if (el === "Fire" && sf.el === "Poison") {
+        // огонь взрывает ядовитое облако
+        this.surfaces = this.surfaces.filter((o) => o !== sf);
+        this.events.push({ type: "react", x: r2(sf.x), z: r2(sf.z), r: sf.r + 0.5, k: "blast" });
+        const raw = (p.derived.ad + p.derived.ap) * BLAST_DMG;
+        for (const v of [...this.mobs.values()]) if (!v.dead && dist2(sf.x, sf.z, v.x, v.z) <= (sf.r + 0.5) ** 2) this.playerHit(p, v, raw, "blast", now);
+      } else if ((el === "Fire" && sf.el === "Ice") || (el === "Ice" && sf.el === "Fire")) {
+        // огонь и лёд гасят друг друга
+        this.surfaces = this.surfaces.filter((o) => o !== sf);
+        this.events.push({ type: "react", x: r2(sf.x), z: r2(sf.z), r: sf.r, k: "quench" });
+        return;
+      }
+    }
+    this.surfaces.push({ id: this.nextId("sf"), el, x, z, r, until: now + durationMs, nextTick: now, stacks, sourceId: p.id });
+    if (this.surfaces.length > MAX_SURFACES) this.surfaces.shift();
+  }
+
+  /** Лужа жижи загорается: вспышка, лужа становится огнём */
+  private igniteSurface(p: PlayerEnt, sf: SurfaceEnt, now: number) {
+    if (sf.el !== "Seep") return;
+    sf.el = "Fire";
+    sf.until = Math.max(sf.until, now + 4000);
+    this.events.push({ type: "react", x: r2(sf.x), z: r2(sf.z), r: sf.r + 0.5, k: "flashfire" });
+    const raw = (p.derived.ad + p.derived.ap) * FLASHFIRE_DMG;
+    for (const v of [...this.mobs.values()]) {
+      if (v.dead || dist2(sf.x, sf.z, v.x, v.z) > (sf.r + 0.5) ** 2) continue;
+      v.statuses.delete("OILED");
+      if (this.flashReady(v, now)) this.playerHit(p, v, raw, "flashfire", now);
+    }
+  }
+
+  /** Раз в тик статусов: кто стоит в поверхности — получает её статус */
+  private updateSurfaces(now: number) {
+    if (!this.surfaces.length) return;
+    this.surfaces = this.surfaces.filter((sf) => sf.until > now);
+    for (const sf of this.surfaces) {
+      if (now < sf.nextTick) continue;
+      sf.nextTick = now + STATUS_TICK_MS;
+      const src = this.players.get(sf.sourceId);
       if (!src) continue;
-      for (const m of this.mobs.values()) {
-        if (!m.dead && dist2(pd.x, pd.z, m.x, m.z) <= pd.r * pd.r) this.applyStatus(m, "POISON", { durationMs: 4000, stacks: pd.stacks }, src, now);
+      for (const m of [...this.mobs.values()]) {
+        if (m.dead || dist2(sf.x, sf.z, m.x, m.z) > sf.r * sf.r) continue;
+        switch (sf.el) {
+          case "Poison":
+            this.applyStatus(m, "POISON", { durationMs: 4000, stacks: sf.stacks }, src, now);
+            break;
+          case "Fire":
+            this.applyStatus(m, "BURN", { durationMs: 2000 }, src, now);
+            break;
+          case "Ice":
+            this.applyStatus(m, "CHILL", { durationMs: CHILL_MS }, src, now);
+            break;
+          case "Acid":
+            this.applyStatus(m, "ACID", { durationMs: 2000 }, src, now);
+            break;
+          case "Seep":
+            this.applyStatus(m, "OILED", { durationMs: OILED_MS }, src, now);
+            this.applyStatus(m, "SLOW", { durationMs: 1500, pct: 0.2 }, src, now);
+            break;
+        }
       }
     }
   }
@@ -1484,7 +1806,7 @@ export class ZoneRoom extends Room {
     const d = Math.sqrt(dist2(m.x, m.z, target.x, target.z));
     const reach = m.def.attackRange + UNIT_RADIUS;
     if (d > reach) {
-      const slow = m.statuses.get("SLOW")?.pct ?? 0;
+      const slow = Math.min(0.8, Math.max(m.statuses.get("SLOW")?.pct ?? 0, (m.statuses.get("CHILL")?.stacks ?? 0) * CHILL_SLOW_PER_STACK));
       this.stepMob(m, target.x, target.z, d, Math.min(m.def.moveSpeed * (1 - slow) * dt, d - reach + 0.05));
       return;
     }
@@ -1549,6 +1871,7 @@ export class ZoneRoom extends Room {
     p.mp = Math.round(p.derived.maxMp * RESPAWN_HP_PCT);
     p.targetId = null;
     p.buffs = [];
+    p.modBuf = [];
     p.castSlowUntil = 0;
     this.setTimelineActive(p, false, Date.now());
     p.lastCombatAt = 0;

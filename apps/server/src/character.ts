@@ -408,7 +408,7 @@ export function viewOf(ch: Character): CharacterView {
       exp: fs.exp,
       expNext: expToNext(fs.level),
       stats: statsOf(ch, grid),
-      talentPoints: freePoints(fs.level, fs.talents),
+      talentPoints: freePoints(getForm(fs.type), fs.level, fs.talents),
       talents: fs.talents,
       sequence: fs.sequence,
       skillPool: skillPool(ch, grid),

@@ -1,5 +1,7 @@
 import { Client, type Room } from "colyseus.js";
 import {
+  ELEMENT_COLOR,
+  skillElement,
   cardOf,
   INPUT_RATE_HZ,
   ITEMS,
@@ -21,7 +23,7 @@ import {
 } from "@twilka/shared";
 import { platform } from "../platform/PlatformService";
 import { pushToast, useUi } from "../state/ui";
-import { addBolt, addFloat, addVfx, applySnapshot, entityPos, resetWorld, world } from "../state/world";
+import { addBolt, addFloat, addReact, addVfx, applySnapshot, entityPos, resetWorld, world } from "../state/world";
 import { worldClient } from "../world/worldClient";
 
 /** Комната открытого мира (деревня, лес, подход к склепу — без загрузок между ними) */
@@ -128,10 +130,32 @@ function skillVfx(e: Extract<GameEvent, { type: "cast" }>) {
   const src = entityPos(e.s);
   if (!sk || !src) return;
   const dst = e.t ? entityPos(e.t) : null;
-  const color = sk.color || "#ffffff";
+  // снаряд со стихией светится её цветом (свой тег или добавленный модификатором)
+  const el = e.el ?? skillElement(sk);
+  const color = el ? ELEMENT_COLOR[el] : sk.color || "#ffffff";
   const kind = sk.vfx || (sk.target === "self" ? "buff" : "swing");
-  addVfx({ kind, src: e.s, dst: e.t, x: src.x, z: src.z, tx: dst?.x ?? src.x, tz: dst?.z ?? src.z, color, dur: kind === "smoke" || kind === "nova" ? 700 : kind === "bolt" || kind === "needles" ? 280 : 320 });
+  const dur = kind === "smoke" || kind === "nova" ? 700 : kind === "bolt" || kind === "needles" ? 280 : 320;
+  addVfx({ kind, src: e.s, dst: e.t, x: src.x, z: src.z, tx: dst?.x ?? src.x, tz: dst?.z ?? src.z, color, dur });
+  // модификатор «снаряды»: веер дополнительных снарядов
+  let count = 1;
+  for (const id of e.m ?? []) for (const op of SKILLS[id]?.modifier?.mods ?? []) if (op.type === "projectiles") count = Math.max(count, op.count);
+  if (count > 1 && dst && (kind === "bolt" || kind === "needles" || kind === "swing")) {
+    const base = Math.atan2(dst.x - src.x, dst.z - src.z);
+    const d = Math.hypot(dst.x - src.x, dst.z - src.z);
+    for (let i = 1; i < count; i++) {
+      const ang = base + (i % 2 ? 1 : -1) * 0.3 * Math.ceil(i / 2);
+      addVfx({ kind: kind === "swing" ? "bolt" : kind, src: e.s, x: src.x, z: src.z, tx: src.x + Math.sin(ang) * d, tz: src.z + Math.cos(ang) * d, color, dur });
+    }
+  }
 }
+
+const REACT_LABEL: Record<Extract<GameEvent, { type: "react" }>["k"], [string, string]> = {
+  flashfire: ["FLASHFIRE", "#ff8a2a"],
+  blast: ["BLAST", "#9dff5a"],
+  shatter: ["SHATTER", "#bdefff"],
+  quench: ["QUENCH", "#cfd8e0"],
+  freeze: ["FROZEN", "#7fd8ff"],
+};
 
 function handleEvent(e: GameEvent) {
   const me = world.selfId;
@@ -147,8 +171,22 @@ function handleEvent(e: GameEvent) {
       const toMe = e.t === me;
       // белые — обычный урон, жёлтые — крит, зелёные — яд/кровотечение, красные — по вам
       if (e.k === "dodge") addFloat(pos.x, pos.z, "уклон", "#9cf");
-      else addFloat(pos.x, pos.z, String(e.d), toMe ? "#ff5050" : e.c ? "#ffd23f" : e.k === "poison" ? "#7dff6a" : e.k === "bleed" ? "#ff8a7a" : "#ffffff", e.c);
+      else addFloat(pos.x, pos.z, String(e.d), toMe ? "#ff5050" : e.c ? "#ffd23f" : e.k === "poison" ? "#7dff6a" : e.k === "bleed" ? "#ff8a7a" : e.k === "burn" || e.k === "flashfire" ? "#ffa04a" : e.k === "blast" ? "#b6ff6a" : "#ffffff", e.c);
       if (toMe && e.k === "aoe") platform.haptic("heavy");
+      break;
+    }
+    case "react": {
+      addReact({ x: e.x, z: e.z, r: e.r, k: e.k });
+      const [label, color] = REACT_LABEL[e.k];
+      addFloat(e.x, e.z, label, color, true);
+      if (e.k === "flashfire" || e.k === "blast") platform.haptic("medium");
+      break;
+    }
+    case "fizzle": {
+      // модификатор сгорел: следующий скилл не подошёл по тегам
+      if (e.t !== me) break;
+      const pos = entityPos(me);
+      if (pos) addFloat(pos.x, pos.z, `${SKILLS[e.k]?.name ?? e.k} fizzled`, "#8a8f99");
       break;
     }
     case "self_hurt": {

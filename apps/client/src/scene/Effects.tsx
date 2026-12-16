@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { cloneProp, urls } from "./assets";
 import * as THREE from "three";
-import { cardOf, ITEMS, SKILLS } from "@twilka/shared";
+import { cardOf, ELEMENT_COLOR, ITEMS, SKILLS } from "@twilka/shared";
 import { useUi } from "../state/ui";
 import { world } from "../state/world";
 import { groundY } from "./ground";
@@ -79,6 +79,74 @@ function TelegraphView({ id }: { id: string }) {
         <meshBasicMaterial color="#ff4a2a" transparent opacity={0.35} depthWrite={false} />
       </mesh>
     </group>
+  );
+}
+
+/**
+ * Поверхность стихии на земле: заливка + кромка цвета стихии.
+ * Огонь мерцает, лёд блестит, жижа — тёмная глянцевая с медленной рябью; в конце жизни тает.
+ */
+function SurfaceView({ id }: { id: string }) {
+  const root = useRef<THREE.Group>(null);
+  const fill = useMemo(() => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.4, depthWrite: false }), []);
+  const edge = useMemo(() => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), []);
+  const r0 = world.surfaces.get(id)?.r ?? 1.5;
+  useFrame(({ clock }) => {
+    const sf = world.surfaces.get(id);
+    if (!sf || !root.current) return;
+    const t = clock.elapsedTime;
+    const left = Math.max(0, sf.endsAt - performance.now());
+    const fade = Math.min(1, left / 800);
+    root.current.position.set(sf.x, groundY(sf.x, sf.z) + 0.04, sf.z);
+    root.current.scale.setScalar(sf.r / r0);
+    const c = ELEMENT_COLOR[sf.e];
+    fill.color.set(c);
+    edge.color.set(sf.e === "Seep" ? "#6a5cff" : c);
+    fill.blending = sf.e === "Seep" ? THREE.NormalBlending : THREE.AdditiveBlending;
+    const flicker = sf.e === "Fire" ? 0.15 * Math.sin(t * 17 + sf.x) + 0.1 * Math.sin(t * 29) : sf.e === "Ice" ? 0.05 * Math.sin(t * 2) : 0.04 * Math.sin(t * 1.3 + sf.z);
+    fill.opacity = ((sf.e === "Seep" ? 0.75 : 0.32) + flicker) * fade;
+    edge.opacity = (0.55 + flicker) * fade;
+  });
+  return (
+    <group ref={root} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh material={fill}>
+        <circleGeometry args={[r0, 28]} />
+      </mesh>
+      <mesh material={edge} position={[0, 0, 0.002]}>
+        <ringGeometry args={[r0 * 0.9, r0, 28]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Вспышки реакций стихий: расходящееся кольцо + столб света */
+const REACT_COLOR: Record<string, string> = { flashfire: "#ff8a2a", blast: "#9dff5a", shatter: "#d8f6ff", quench: "#e8eef5", freeze: "#7fd8ff" };
+function Reactions() {
+  const pool = 12;
+  const rings = useRef<(THREE.Mesh | null)[]>([]);
+  const mats = useMemo(() => Array.from({ length: pool }, () => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })), []);
+  const geo = useMemo(() => new THREE.RingGeometry(0.7, 1, 36), []);
+  useFrame(() => {
+    const now = performance.now();
+    world.reacts = world.reacts.filter((r) => now - r.born < 600);
+    rings.current.forEach((m, i) => {
+      if (!m) return;
+      const r = world.reacts[i];
+      m.visible = !!r;
+      if (!r) return;
+      const t = (now - r.born) / 600;
+      m.position.set(r.x, groundY(r.x, r.z) + 0.2, r.z);
+      m.scale.setScalar(Math.max(0.01, r.r * (0.3 + t * 0.9)));
+      mats[i].color.set(REACT_COLOR[r.k] ?? "#fff");
+      mats[i].opacity = (1 - t) * 0.9;
+    });
+  });
+  return (
+    <>
+      {mats.map((mat, i) => (
+        <mesh key={i} ref={(m) => (rings.current[i] = m)} geometry={geo} material={mat} rotation={[-Math.PI / 2, 0, 0]} visible={false} frustumCulled={false} />
+      ))}
+    </>
   );
 }
 
@@ -272,6 +340,7 @@ function SkillVfx() {
 export function Effects() {
   const lootIds = useUi((s) => s.lootIds);
   const teleIds = useUi((s) => s.teleIds);
+  const surfIds = useUi((s) => s.surfIds);
   return (
     <>
       {lootIds.map((id) => (
@@ -280,6 +349,10 @@ export function Effects() {
       {teleIds.map((id) => (
         <TelegraphView key={id} id={id} />
       ))}
+      {surfIds.map((id) => (
+        <SurfaceView key={id} id={id} />
+      ))}
+      <Reactions />
       <Bolts />
       <SkillVfx />
       <OverlayText />

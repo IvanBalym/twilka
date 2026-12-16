@@ -9,3 +9,4 @@ export * from "./worldData";
 export * from "./timeline";
 export * from "./quests";
 export * from "./talents";
+export * from "./elements";

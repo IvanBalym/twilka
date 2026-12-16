@@ -1,11 +1,29 @@
 import { CurrencyPill, WcBadge, WcButton, WcIcon, WcLevel, WcProgressBar } from "@twilka/ui";
-import { getZone, OVERWEIGHT_THRESHOLD } from "@twilka/shared";
+import { getZone, OVERWEIGHT_THRESHOLD, statusInfo } from "@twilka/shared";
 import { net } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
 import { PartyFrames, PartyInvitePrompt } from "./Party";
 import { SequenceRibbon } from "./Ribbon";
 import { QuestTracker } from "./Quests";
+
+/** Иконки статусов: цвет стихии, рамка дебаффа; подпись — во всплывающей подсказке */
+function StatusIcons({ ids, align = "right" }: { ids: string[]; align?: "right" | "center" }) {
+  if (!ids.length) return null;
+  return (
+    <div className={`hud-status hud-status--${align}`}>
+      {ids.map((id) => {
+        const info = statusInfo(id);
+        if (!info) return null;
+        return (
+          <span key={id} className={`hud-status__ico${info.debuff ? " debuff" : ""}`} style={{ borderColor: info.color, boxShadow: `0 0 6px ${info.color}` }} title={info.name}>
+            {info.icon}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Hud() {
   const hud = useUi((s) => s.hud);
@@ -17,6 +35,7 @@ export function Hud() {
   const channel = useUi((s) => s.channel);
   const partySize = useUi((s) => s.party.length);
   const toasts = useUi((s) => s.toasts);
+  const selfSt = useUi((s) => s.selfSt);
   const panel = useUi((s) => s.panel);
   if (!ch) return null;
   const zone = getZone(zoneId);
@@ -41,6 +60,7 @@ export function Hud() {
             {ch.name} <span>· {ch.form.name}</span>
           </div>
           <WcProgressBar value={hud.hp} max={hud.mhp} label height={15} />
+          <StatusIcons ids={selfSt} />
           <WcProgressBar value={hud.mp} max={hud.mmp} kind="mana" label height={13} />
           <WcProgressBar value={ch.form.exp} max={ch.form.expNext} kind="exp" height={5} />
         </div>
@@ -69,6 +89,7 @@ export function Hud() {
             {target.name} <span>· {target.lv}</span>
           </div>
           <WcProgressBar value={target.hp} max={target.mhp} kind="danger" height={12} />
+          <StatusIcons ids={target.st} align="center" />
         </div>
       )}
 
