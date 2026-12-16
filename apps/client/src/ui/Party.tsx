@@ -7,7 +7,7 @@ import { useUi } from "../state/ui";
 import { world } from "../state/world";
 
 const formName = (f: string) => FORMS[f as FormType]?.name ?? f;
-const zoneName = (z: string | null) => (z == null ? "не в сети" : z === "world" ? "в мире" : "в подземелье");
+const zoneName = (z: string | null) => (z == null ? "offline" : z === "world" ? "in the world" : "in a dungeon");
 
 /** Рамки союзников слева под портретом (себя не показываем — он и так сверху) */
 export function PartyFrames() {
@@ -56,7 +56,7 @@ export function PartyPanel() {
     <div className="party-panel">
       {inParty && (
         <section>
-          <div className="wc-label">Группа · {party.length}/{PARTY_MAX}</div>
+          <div className="wc-label">Party · {party.length}/{PARTY_MAX}</div>
           {party.map((m) => (
             <div key={m.userId} className="party-row">
               <WcLevel level={m.level} />
@@ -68,7 +68,7 @@ export function PartyPanel() {
               </span>
               {isLeader && m.userId !== ch.userId && (
                 <WcButton size="sm" variant="stone" onClick={() => net.partyKick(m.userId)}>
-                  Исключить
+                  Kick
                 </WcButton>
               )}
             </div>
@@ -76,8 +76,8 @@ export function PartyPanel() {
         </section>
       )}
       <section>
-        <div className="wc-label">Рядом</div>
-        {nearby.length === 0 && <p className="party-empty">Поблизости никого. Игроки канала собираются в деревне у костра.</p>}
+        <div className="wc-label">Nearby</div>
+        {nearby.length === 0 && <p className="party-empty">Nobody nearby. Players of this channel gather by the village campfire.</p>}
         {nearby.map((e) => (
           <div key={e.id} className="party-row">
             <WcLevel level={e.lv} />
@@ -94,16 +94,16 @@ export function PartyPanel() {
                   net.partyInvite(e.id);
                 }}
               >
-                Пригласить
+                Invite
               </WcButton>
             )}
           </div>
         ))}
       </section>
-      <p className="party-hint">В подземелье группа заходит в один инстанс (до {PARTY_MAX}). Чем больше игроков, тем крепче боссы и больше миньонов. Опыт за убийство делится между союзниками поблизости.</p>
+      <p className="party-hint">A party enters a dungeon as one instance (up to {PARTY_MAX}). More players means tougher bosses and more minions. Kill exp is shared with allies nearby.</p>
       {inParty && (
         <WcButton variant="danger" onClick={() => net.partyLeave()}>
-          Покинуть группу
+          Leave party
         </WcButton>
       )}
     </div>
@@ -127,14 +127,14 @@ export function PartyInvitePrompt() {
   return (
     <div className="party-invite">
       <div className="party-invite__text">
-        <b>{inv.fromName}</b> зовёт вас в группу <small>{left} с</small>
+        <b>{inv.fromName}</b> invites you to a party <small>{left} s</small>
       </div>
       <div className="party-invite__btns">
         <WcButton size="sm" variant="gold" onClick={() => net.partyRespond(inv.inviteId, true)}>
-          Принять
+          Accept
         </WcButton>
         <WcButton size="sm" variant="stone" onClick={() => net.partyRespond(inv.inviteId, false)}>
-          Отказать
+          Decline
         </WcButton>
       </div>
     </div>

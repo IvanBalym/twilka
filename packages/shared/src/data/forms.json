@@ -36,7 +36,7 @@
         "id": "rn_heavy_hands",
         "icon": "⛏️",
         "name": "Heavy Hands",
-        "description": "+30% Pick Swing damage.",
+        "description": "+30% Pick Swing damage; Brace stuns 75% longer.",
         "type": "passive",
         "col": 0,
         "row": 0,
@@ -46,7 +46,10 @@
           "human_strike": {
             "dmgPct": 0.3
           }
-        }
+        },
+        "flags": [
+          "stun_long"
+        ]
       },
       {
         "id": "rn_wide_spill",
@@ -94,9 +97,9 @@
       },
       {
         "id": "rn_volatile",
-        "icon": "🏮",
+        "icon": "💥",
         "name": "Volatile Mix",
-        "description": "+40% Lantern Toss damage.",
+        "description": "Burning puddles explode: ignition and Flashfire deal +50% in a wider area. Lantern Toss +20%.",
         "type": "passive",
         "col": 1,
         "row": 1,
@@ -104,9 +107,12 @@
         "maxRank": 1,
         "skillMods": {
           "rough_lantern_toss": {
-            "dmgPct": 0.4
+            "dmgPct": 0.2
           }
-        }
+        },
+        "flags": [
+          "flash_big"
+        ]
       },
       {
         "id": "rn_stubborn",
@@ -157,18 +163,20 @@
       },
       {
         "id": "rn_last_breath",
-        "icon": "🛡️",
+        "icon": "🫀",
         "name": "Last Breath",
-        "description": "+40 HP and +6 armor.",
+        "description": "Once per fight, a killing blow leaves you at 1 HP.",
         "type": "passive",
         "col": 2,
         "row": 2,
         "level": 9,
         "maxRank": 1,
         "stats": {
-          "hp": 40,
-          "armor": 6
-        }
+          "hp": 20
+        },
+        "flags": [
+          "cheat_death"
+        ]
       }
     ],
     "defaultWeapon": "dagger",
@@ -252,7 +260,7 @@
         "id": "br_deep_cuts",
         "icon": "🩸",
         "name": "Deep Cuts",
-        "description": "+40% Rend damage.",
+        "description": "Bleed stacks up to 3. Rend +20%.",
         "type": "passive",
         "col": 0,
         "row": 0,
@@ -260,9 +268,12 @@
         "maxRank": 1,
         "skillMods": {
           "war_rend_lunge": {
-            "dmgPct": 0.4
+            "dmgPct": 0.2
           }
-        }
+        },
+        "flags": [
+          "bleed_stacks"
+        ]
       },
       {
         "id": "br_plating",
@@ -282,7 +293,7 @@
         "id": "br_heavy_bash",
         "icon": "💥",
         "name": "Heavy Bash",
-        "description": "+40% Shield Bash damage, −20% delay.",
+        "description": "Stuns last 75% longer; Shield Bash +40% damage.",
         "type": "passive",
         "col": 2,
         "row": 0,
@@ -290,16 +301,18 @@
         "maxRank": 1,
         "skillMods": {
           "war_shield_bash": {
-            "dmgPct": 0.4,
-            "delayPct": -0.2
+            "dmgPct": 0.4
           }
-        }
+        },
+        "flags": [
+          "stun_long"
+        ]
       },
       {
         "id": "br_open_veins",
         "icon": "🔨",
         "name": "Open Veins",
-        "description": "+30% Crush damage, −15% delay.",
+        "description": "Crush on a bleeding target adds another Bleed stack. Crush +20%.",
         "type": "passive",
         "col": 0,
         "row": 1,
@@ -307,88 +320,88 @@
         "maxRank": 1,
         "skillMods": {
           "war_crush": {
-            "dmgPct": 0.3,
-            "delayPct": -0.15
+            "dmgPct": 0.2
           }
-        }
+        },
+        "flags": [
+          "crush_bleed"
+        ]
       },
       {
         "id": "br_hold_fast",
         "icon": "🏰",
         "name": "Hold Fast",
-        "description": "+15% max HP.",
+        "description": "Hold the Line also heals 15% max HP.",
         "type": "passive",
         "col": 1,
         "row": 1,
         "level": 10,
         "maxRank": 1,
-        "stats": {
-          "hpPct": 0.15
-        }
+        "flags": [
+          "hold_heals"
+        ]
       },
       {
         "id": "br_sure_arm",
         "icon": "🪓",
-        "name": "Sure Arm",
-        "description": "+40% Throwing Axe damage.",
+        "name": "Ricochet",
+        "description": "Throwing Axe bounces to one more enemy.",
         "type": "passive",
         "col": 2,
         "row": 1,
         "level": 10,
         "maxRank": 1,
-        "skillMods": {
-          "war_throwing_axe": {
-            "dmgPct": 0.4
-          }
-        }
+        "flags": [
+          "axe_ricochet"
+        ]
       },
       {
         "id": "br_bloodletting",
         "icon": "🧛",
         "name": "Bloodletting",
-        "description": "5% lifesteal.",
+        "description": "Your Bleeds heal you for 30% of their damage.",
         "type": "passive",
         "col": 0,
         "row": 2,
         "level": 15,
         "maxRank": 1,
-        "stats": {
-          "lifesteal": 0.05
-        }
+        "flags": [
+          "bleed_heals"
+        ]
       },
       {
         "id": "br_iron_will",
         "icon": "⚙️",
-        "name": "Iron Will",
-        "description": "+60 HP and +6% dodge.",
+        "name": "Spiked Plate",
+        "description": "Reflect 20% of melee damage taken back to the attacker.",
         "type": "passive",
         "col": 1,
         "row": 2,
         "level": 15,
         "maxRank": 1,
         "stats": {
-          "hp": 60,
-          "dodge": 0.06
-        }
+          "hp": 40
+        },
+        "flags": [
+          "reflect"
+        ]
       },
       {
         "id": "br_momentum",
         "icon": "🌪️",
         "name": "Momentum",
-        "description": "+12% Haste; Whirlwind reaches 30% further.",
+        "description": "Cleave knocks enemies back 1.5 m. +8% Haste.",
         "type": "passive",
         "col": 2,
         "row": 2,
         "level": 15,
         "maxRank": 1,
         "stats": {
-          "haste": 0.12
+          "haste": 0.08
         },
-        "skillMods": {
-          "war_whirl": {
-            "radiusPct": 0.3
-          }
-        }
+        "flags": [
+          "cleave_knock"
+        ]
       },
       {
         "id": "br_bloodletter",
@@ -533,56 +546,49 @@
         "id": "ds_kindling",
         "icon": "🔥",
         "name": "Kindling",
-        "description": "+30% Arcane Bolt and Ember damage.",
+        "description": "Burn stacks up to 2.",
         "type": "passive",
         "col": 0,
         "row": 0,
         "level": 5,
         "maxRank": 1,
-        "skillMods": {
-          "mage_arcane_bolt": {
-            "dmgPct": 0.3
-          },
-          "mage_ember": {
-            "dmgPct": 0.3
-          }
-        }
+        "flags": [
+          "burn_stacks"
+        ]
       },
       {
         "id": "ds_wide_frost",
         "icon": "❄️",
-        "name": "Wide Frost",
-        "description": "Frost Wave reaches 30% further.",
+        "name": "Quick Freeze",
+        "description": "Freeze at 2 Chill stacks instead of 3.",
         "type": "passive",
         "col": 1,
         "row": 0,
         "level": 5,
         "maxRank": 1,
-        "skillMods": {
-          "mage_frost_wave": {
-            "radiusPct": 0.3
-          }
-        }
+        "flags": [
+          "freeze_at2"
+        ]
       },
       {
         "id": "ds_bitter",
         "icon": "🧪",
-        "name": "Bitter Tongue",
-        "description": "10% chance to Poison on hit.",
+        "name": "Lingering Acid",
+        "description": "Acid lasts twice as long.",
         "type": "passive",
         "col": 2,
         "row": 0,
         "level": 5,
         "maxRank": 1,
-        "stats": {
-          "poisonChance": 0.1
-        }
+        "flags": [
+          "acid_long"
+        ]
       },
       {
         "id": "ds_hot_still",
         "icon": "♨️",
         "name": "Hot Still",
-        "description": "+10% AP.",
+        "description": "Ignition and Flashfire deal +50% in a wider area. +10% AP.",
         "type": "passive",
         "col": 0,
         "row": 1,
@@ -590,87 +596,86 @@
         "maxRank": 1,
         "stats": {
           "apPct": 0.1
-        }
+        },
+        "flags": [
+          "flash_big"
+        ]
       },
       {
         "id": "ds_deep_cold",
         "icon": "🧊",
         "name": "Deep Cold",
-        "description": "+40% Frost Wave damage.",
+        "description": "Frost Wave leaves ice on the ground.",
         "type": "passive",
         "col": 1,
         "row": 1,
         "level": 10,
         "maxRank": 1,
-        "skillMods": {
-          "mage_frost_wave": {
-            "dmgPct": 0.4
-          }
-        }
+        "flags": [
+          "frost_ice"
+        ]
       },
       {
         "id": "ds_corrosive",
-        "icon": "🫗",
-        "name": "Corrosive",
-        "description": "Caustic Flask pools 30% wider.",
+        "icon": "☠️",
+        "name": "Contagion",
+        "description": "Poisoned enemies spread their Poison on death.",
         "type": "passive",
         "col": 2,
         "row": 1,
         "level": 10,
         "maxRank": 1,
-        "skillMods": {
-          "mage_caustic_flask": {
-            "radiusPct": 0.3
-          }
-        }
+        "flags": [
+          "poison_spread"
+        ]
       },
       {
         "id": "ds_flare",
         "icon": "🎇",
         "name": "Flare",
-        "description": "+8% crit.",
+        "description": "Spells deal +25% to burning targets.",
         "type": "passive",
         "col": 0,
         "row": 2,
         "level": 15,
         "maxRank": 1,
-        "stats": {
-          "crit": 0.08
-        }
+        "flags": [
+          "spell_vs_burn"
+        ]
       },
       {
         "id": "ds_brittle",
         "icon": "💎",
         "name": "Brittle",
-        "description": "+40% crit damage.",
+        "description": "Spells shatter frozen targets too.",
         "type": "passive",
         "col": 1,
         "row": 2,
         "level": 15,
         "maxRank": 1,
-        "stats": {
-          "critDmg": 0.4
-        }
+        "flags": [
+          "spell_shatter"
+        ]
       },
       {
         "id": "ds_thrift",
-        "icon": "💧",
-        "name": "Thrift",
-        "description": "−20% mana cost.",
+        "icon": "🐌",
+        "name": "Caustic Bite",
+        "description": "Targets with both Acid and Poison are slowed by 30%.",
         "type": "passive",
         "col": 2,
         "row": 2,
         "level": 15,
         "maxRank": 1,
-        "stats": {
-          "manaCostPct": -0.2
-        }
+        "flags": [
+          "acid_poison_slow"
+        ]
       },
       {
         "id": "ds_wellfire",
         "icon": "🌋",
         "name": "Wellfire",
-        "description": "Ember +30% damage and −25% delay.",
+        "description": "Your fire on the ground burns twice as long. Ember +30%.",
         "type": "passive",
         "col": 0,
         "row": 3,
@@ -678,40 +683,40 @@
         "maxRank": 1,
         "skillMods": {
           "mage_ember": {
-            "dmgPct": 0.3,
-            "delayPct": -0.25
+            "dmgPct": 0.3
           }
-        }
+        },
+        "flags": [
+          "wellfire"
+        ]
       },
       {
         "id": "ds_hoarfrost",
         "icon": "🌨️",
         "name": "Hoarfrost",
-        "description": "+25% max mana and +6 Intelligence.",
+        "description": "Freeze lasts twice as long.",
         "type": "passive",
         "col": 1,
         "row": 3,
         "level": 20,
         "maxRank": 1,
-        "stats": {
-          "mpPct": 0.25,
-          "int": 6
-        }
+        "flags": [
+          "hoarfrost"
+        ]
       },
       {
         "id": "ds_blight",
         "icon": "☣️",
         "name": "Blight",
-        "description": "+15% Poison chance and +10% AP.",
+        "description": "Poison stacks up to 8.",
         "type": "passive",
         "col": 2,
         "row": 3,
         "level": 20,
         "maxRank": 1,
-        "stats": {
-          "poisonChance": 0.15,
-          "apPct": 0.1
-        }
+        "flags": [
+          "poison_cap8"
+        ]
       }
     ],
     "defaultWeapon": "staff",
@@ -814,7 +819,7 @@
         "id": "sl_hunger",
         "icon": "🦴",
         "name": "Hunger",
-        "description": "+15% AD, but negative cards resolve 20% slower.",
+        "description": "+15% AD, but negative cards resolve 20% slower. −1 Human Memory slot.",
         "type": "passive",
         "col": 0,
         "row": 0,
@@ -827,23 +832,26 @@
       },
       {
         "id": "sl_tide",
-        "icon": "🪱",
-        "name": "Shuffle Tide",
-        "description": "On shuffle: heal 8% HP.",
+        "icon": "👁️",
+        "name": "Foresight",
+        "description": "See your next hand before it is drawn. On shuffle: heal 5% HP.",
         "type": "passive",
         "col": 1,
         "row": 0,
         "level": 8,
         "maxRank": 1,
         "stats": {
-          "shuffleHealPct": 0.08
-        }
+          "shuffleHealPct": 0.05
+        },
+        "flags": [
+          "foresight"
+        ]
       },
       {
         "id": "sl_steady",
         "icon": "🧍",
         "name": "Steady Self",
-        "description": "Negative cards resolve 30% faster.",
+        "description": "Negative cards resolve 30% faster. +1 Human Memory slot.",
         "type": "passive",
         "col": 2,
         "row": 0,
@@ -857,7 +865,7 @@
         "id": "sl_rend",
         "icon": "🩸",
         "name": "Rending Maw",
-        "description": "+40% crit damage.",
+        "description": "+40% crit damage. −1 Human Memory slot.",
         "type": "passive",
         "col": 0,
         "row": 1,
@@ -885,7 +893,7 @@
         "id": "sl_flesh",
         "icon": "❤️",
         "name": "Human Flesh",
-        "description": "+15% max HP.",
+        "description": "+15% max HP. +1 Human Memory slot.",
         "type": "passive",
         "col": 2,
         "row": 1,
@@ -899,7 +907,7 @@
         "id": "sl_drink",
         "icon": "🧛",
         "name": "Drink Deep",
-        "description": "5% lifesteal.",
+        "description": "5% lifesteal. −1 Human Memory slot.",
         "type": "passive",
         "col": 0,
         "row": 2,
@@ -927,7 +935,7 @@
         "id": "sl_guard",
         "icon": "🛡️",
         "name": "Guarded",
-        "description": "+8 armor and +5% dodge.",
+        "description": "+8 armor and +5% dodge. +1 Human Memory slot.",
         "type": "passive",
         "col": 2,
         "row": 2,
@@ -942,7 +950,7 @@
         "id": "sl_bite",
         "icon": "😬",
         "name": "Wide Jaws",
-        "description": "+50% Reckless Bite damage.",
+        "description": "+50% Reckless Bite damage. −1 Human Memory slot.",
         "type": "passive",
         "col": 0,
         "row": 3,
@@ -974,7 +982,7 @@
         "id": "sl_mend",
         "icon": "🩹",
         "name": "Mending",
-        "description": "+4 HP regen/s.",
+        "description": "+4 HP regen/s. +1 Human Memory slot.",
         "type": "passive",
         "col": 2,
         "row": 3,
@@ -988,7 +996,7 @@
         "id": "sl_abomination",
         "icon": "👹",
         "name": "Abomination",
-        "description": "+25% AD, but −10% max HP.",
+        "description": "Full form. Negative cards also strike for 80% AD. +25% AD, −10% max HP. No Human Memory.",
         "type": "passive",
         "col": 0,
         "row": 4,
@@ -997,13 +1005,16 @@
         "stats": {
           "adPct": 0.25,
           "hpPct": -0.1
-        }
+        },
+        "flags": [
+          "negatives_attack"
+        ]
       },
       {
         "id": "sl_hive",
         "icon": "🐝",
         "name": "Hive",
-        "description": "On shuffle: +30% Haste and heal 10% HP.",
+        "description": "The deck may be as small as 6 cards. On shuffle: +30% Haste and heal 10% HP.",
         "type": "passive",
         "col": 1,
         "row": 4,
@@ -1012,13 +1023,16 @@
         "stats": {
           "shuffleHaste": 0.3,
           "shuffleHealPct": 0.1
-        }
+        },
+        "flags": [
+          "hive"
+        ]
       },
       {
         "id": "sl_warden",
         "icon": "🧍",
         "name": "Warden of Self",
-        "description": "+20% max HP and +10 armor.",
+        "description": "Human Memory cards poison their target. +20% max HP and +10 armor.",
         "type": "passive",
         "col": 2,
         "row": 4,
@@ -1027,7 +1041,10 @@
         "stats": {
           "hpPct": 0.2,
           "armor": 10
-        }
+        },
+        "flags": [
+          "memory_entity"
+        ]
       }
     ],
     "canCastWhileMoving": true,

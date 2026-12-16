@@ -26,7 +26,7 @@ export interface SequenceDeckBuilderProps {
 
 function SkillSlot({ skill, index, active, onClick }: { skill?: SkillCardDef; index: number; active?: boolean; onClick?: () => void }) {
   const btn = (
-    <button type="button" className={cx("wc-skill", !skill && "wc-skill--empty", active && "wc-skill--active")} onClick={onClick} aria-label={skill?.name ?? "Пустой слот"}>
+    <button type="button" className={cx("wc-skill", !skill && "wc-skill--empty", active && "wc-skill--active")} onClick={onClick} aria-label={skill?.name ?? "Empty slot"}>
       {skill ? skill.icon ?? skill.name.slice(0, 2) : "+"}
       {skill?.manaCost ? <span className="wc-skill__cost">{skill.manaCost}</span> : null}
       <span className="wc-skill__idx">{index + 1}</span>
@@ -40,11 +40,11 @@ function SkillSlot({ skill, index, active, onClick }: { skill?: SkillCardDef; in
           name={skill.name}
           rarity="rare"
           icon={<span style={{ fontSize: 20 }}>{skill.icon}</span>}
-          kind="Умение"
+          kind="Skill"
           description={skill.description}
           stats={[
-            { label: "Мана", value: skill.manaCost ?? 0 },
-            { label: "Перезарядка", value: `${(skill.cooldownMs ?? 0) / 1000} с` },
+            { label: "Mana", value: skill.manaCost ?? 0 },
+            { label: "Cooldown", value: `${(skill.cooldownMs ?? 0) / 1000} s` },
           ]}
         />
       }
@@ -69,7 +69,7 @@ export function SequenceDeckBuilder({ mode, pool, value, onChange, max, activeIn
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div>
         <div className="wc-title" style={{ fontSize: 12, marginBottom: 6 }}>
-          {mode === "sequence" ? "Цепочка" : "Колода"} · {value.length}/{limit}
+          {mode === "sequence" ? "Sequence" : "Deck"} · {value.length}/{limit}
         </div>
         <div className="wc-seq">
           {mode === "sequence"
@@ -85,7 +85,7 @@ export function SequenceDeckBuilder({ mode, pool, value, onChange, max, activeIn
 
       <div>
         <div className="wc-title" style={{ fontSize: 12, marginBottom: 6 }}>
-          Умения формы
+          Form skills
         </div>
         <div className="wc-card-pool">
           {pool.map((s) => (
@@ -97,8 +97,8 @@ export function SequenceDeckBuilder({ mode, pool, value, onChange, max, activeIn
               </span>
               {s.description && <span className="wc-card__desc">{s.description}</span>}
               <span className="wc-card__meta">
-                <span>Мана {s.manaCost ?? 0}</span>
-                {mode === "sequence" && <span>КД {(s.cooldownMs ?? 0) / 1000} с</span>}
+                <span>Mana {s.manaCost ?? 0}</span>
+                {mode === "sequence" && <span>CD {(s.cooldownMs ?? 0) / 1000} s</span>}
               </span>
             </button>
           ))}
@@ -108,7 +108,7 @@ export function SequenceDeckBuilder({ mode, pool, value, onChange, max, activeIn
       {mode === "sequence" && onWaitChange && (
         <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
           <input type="checkbox" checked={!!waitOnCooldown} onChange={(e) => onWaitChange(e.target.checked)} />
-          Ждать перезарядки (иначе — пропускать к следующему)
+          Wait for cooldown (otherwise skip to the next)
         </label>
       )}
     </div>

@@ -10,7 +10,7 @@ export function App() {
   const hasChar = useUi((s) => !!s.character);
 
   if (phase === "start" || !hasChar) {
-    return phase === "connecting" && hasChar ? <div className="loading">Загрузка…</div> : <StartScreen />;
+    return phase === "connecting" && hasChar ? <div className="loading">Loading…</div> : <StartScreen />;
   }
   return (
     <div className="game">
@@ -18,7 +18,7 @@ export function App() {
       <Joystick />
       <Hud />
       <Panels />
-      {phase === "connecting" && <div className="loading overlay">Переход…</div>}
+      {phase === "connecting" && <div className="loading overlay">Travelling…</div>}
     </div>
   );
 }

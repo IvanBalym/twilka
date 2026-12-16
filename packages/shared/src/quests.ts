@@ -78,12 +78,12 @@ export function questState(q: QuestDef, log: QuestLog, ctx: QuestContext): { sta
     const taken = Object.values(QUESTS).find(
       (o) => o.id !== q.id && o.exclusiveGroup === q.exclusiveGroup && (log.done.includes(o.id) || log.active[o.id]),
     );
-    if (taken) return { state: "locked", reason: `Выбран другой путь: «${taken.name}»` };
+    if (taken) return { state: "locked", reason: `Another path was chosen: “${taken.name}”` };
   }
   const r = q.requires;
-  if (r?.forms && !r.forms.includes(ctx.form)) return { state: "locked", reason: "Не для вашего пути" };
-  if (r?.minLevel && ctx.level < r.minLevel) return { state: "locked", reason: `Нужен ${r.minLevel} уровень` };
-  if (r?.questsDone?.some((id) => !log.done.includes(id))) return { state: "locked", reason: "Сначала выполните предыдущее задание" };
+  if (r?.forms && !r.forms.includes(ctx.form)) return { state: "locked", reason: "Not for your path" };
+  if (r?.minLevel && ctx.level < r.minLevel) return { state: "locked", reason: `Requires level ${r.minLevel}` };
+  if (r?.questsDone?.some((id) => !log.done.includes(id))) return { state: "locked", reason: "Complete the previous quest first" };
   return { state: "available" };
 }
 
@@ -100,10 +100,10 @@ export function giverMark(giver: string, log: QuestLog, ctx: QuestContext): "!" 
 
 export function acceptQuest(log: QuestLog, id: string, ctx: QuestContext): { ok: true } | { ok: false; reason: string } {
   const q = QUESTS[id];
-  if (!q) return { ok: false, reason: "Нет такого задания" };
+  if (!q) return { ok: false, reason: "No such quest" };
   const st = questState(q, log, ctx);
-  if (st.state !== "available") return { ok: false, reason: st.reason ?? "Задание недоступно" };
-  if (Object.keys(log.active).length >= MAX_ACTIVE_QUESTS) return { ok: false, reason: `Не больше ${MAX_ACTIVE_QUESTS} заданий сразу` };
+  if (st.state !== "available") return { ok: false, reason: st.reason ?? "Quest unavailable" };
+  if (Object.keys(log.active).length >= MAX_ACTIVE_QUESTS) return { ok: false, reason: `No more than ${MAX_ACTIVE_QUESTS} quests at once` };
   log.active[id] = q.objectives.map(() => 0);
   return { ok: true };
 }
@@ -131,8 +131,8 @@ export function onKill(log: QuestLog, mobId: string): { id: string; objective: n
 /** Сдать квест: проверка готовности, перенос в done; награду выдаёт вызывающий */
 export function turnInQuest(log: QuestLog, id: string): { ok: true; quest: QuestDef } | { ok: false; reason: string } {
   const q = QUESTS[id];
-  if (!q || !log.active[id]) return { ok: false, reason: "Задание не взято" };
-  if (!isReady(q, log.active[id])) return { ok: false, reason: "Задание ещё не выполнено" };
+  if (!q || !log.active[id]) return { ok: false, reason: "Quest not taken" };
+  if (!isReady(q, log.active[id])) return { ok: false, reason: "Quest not complete yet" };
   delete log.active[id];
   if (!log.done.includes(id)) log.done.push(id);
   return { ok: true, quest: q };

@@ -33,7 +33,7 @@ class WorldClient {
   async init() {
     if (this.index) return;
     const res = await fetch(`${BASE}/index.json`, { cache: "no-cache" });
-    if (!res.ok) throw new Error(`Нет данных мира (${res.status}). Выполните npm run world -- build`);
+    if (!res.ok) throw new Error(`No world data (${res.status}). Run npm run world -- build`);
     this.index = (await res.json()) as WorldIndex;
     this.field = new ChunkField(this.index);
     this.nav = new NavGrid((x, z) => this.field!.navAt(x, z), this.index.res);

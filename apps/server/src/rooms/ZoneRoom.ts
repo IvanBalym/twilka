@@ -82,7 +82,7 @@ import {
   type InvMoveMsg,
   type InvMergeMsg,
   type SkillMod,
-  talentSkillMods,
+  type TalentFlag,
   type InvUseMsg,
   type JoinOptions,
   type MobDef,
@@ -113,6 +113,9 @@ import {
   grantExp,
   gridOf,
   heldModels,
+  allSkillMods,
+  allTalentFlags,
+  memoryCards,
   learnTalent,
   mergeItems,
   moveItem,
@@ -158,6 +161,10 @@ interface PlayerEnt {
   available: Set<string>;
   /** модификаторы скиллов от талантов */
   skillMods: Record<string, Required<SkillMod>>;
+  /** особые механики талантов (docs/COMBAT.md §16) */
+  flags: Set<TalentFlag>;
+  /** Last Breath уже сработал в этом бою */
+  cheatUsed: boolean;
   weight: number;
   held: { w: string; o: string; auras: string[] };
   targetId: string | null;
@@ -257,6 +264,8 @@ interface SurfaceEnt {
 interface HitCtx {
   tags: SkillTag[];
   statuses: { status: StatusId; durationMs: number; stacks?: number }[];
+  /** Momentum: отбросить задетых от героя */
+  knock?: boolean;
 }
 
 const MAX_SURFACES = 40;
@@ -348,7 +357,7 @@ export class ZoneRoom extends Room {
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Ритуал сохранён", "good");
+      this.toast(c, "Ritual saved", "good");
     });
     this.onMessage(MSG.SET_DECK, (c, m: SetDeckMsg) => {
       const p = this.players.get(c.sessionId);
@@ -357,7 +366,7 @@ export class ZoneRoom extends Room {
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Колода сохранена", "good");
+      this.toast(c, "Deck saved", "good");
     });
     this.onMessage(MSG.INV_MOVE, (c, m: InvMoveMsg) => {
       const p = this.players.get(c.sessionId);
@@ -401,26 +410,26 @@ export class ZoneRoom extends Room {
       this.refreshDerived(p);
       this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Таланты сброшены", "info");
+      this.toast(c, "Talents reset", "info");
     });
     this.onMessage(MSG.ALTAR_RITUAL, (c, m: FormSwitchMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
-      if (!this.nearAltar(p)) return this.toast(c, "Ритуал проводится у Алтаря Отражений", "warn");
-      if (!ritualForms(p.ch).includes(m.form)) return this.toast(c, "Нужен трофей для ритуала", "warn");
+      if (!this.nearAltar(p)) return this.toast(c, "The ritual is performed at the Altar of Reflections", "warn");
+      if (!ritualForms(p.ch).includes(m.form)) return this.toast(c, "You need a trophy for the ritual", "warn");
       unlockForm(p.ch, m.form);
       this.onFormChanged(p);
-      this.toast(c, `Ритуал свершён: вы — ${getForm(m.form).name}. Вернуть облик можно здесь же`, "good");
+      this.toast(c, `Ritual complete: you are ${getForm(m.form).name}. You can change back here`, "good");
     });
 
     this.onMessage(MSG.FORM_SWITCH, (c, m: FormSwitchMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
-      if (!this.nearAltar(p)) return this.toast(c, "Сменить облик можно только у Алтаря Отражений", "warn");
+      if (!this.nearAltar(p)) return this.toast(c, "You can change form only at the Altar of Reflections", "warn");
       const res = switchForm(p.ch, m.form);
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.onFormChanged(p);
-      this.toast(c, `Облик: ${viewOf(p.ch).form.name}`, "good");
+      this.toast(c, `Form: ${viewOf(p.ch).form.name}`, "good");
     });
 
     // ---- группа ----
@@ -429,7 +438,7 @@ export class ZoneRoom extends Room {
       const t = m && this.players.get(m.targetId);
       if (!p || !t) return;
       const res = parties.invite(p.ch.userId, t.ch.userId);
-      this.toast(c, res.ok ? `Приглашение отправлено: ${t.ch.name}` : res.reason, res.ok ? "info" : "warn");
+      this.toast(c, res.ok ? `Invite sent: ${t.ch.name}` : res.reason, res.ok ? "info" : "warn");
     });
     this.onMessage(MSG.PARTY_RESPOND, (c, m: PartyRespondMsg) => {
       const p = this.players.get(c.sessionId);
@@ -513,7 +522,9 @@ export class ZoneRoom extends Room {
       derived,
       grid,
       available: new Set(skillPool(ch, grid).filter((e) => e.available).map((e) => e.id)),
-      skillMods: talentSkillMods(getForm(activeForm(ch).type), activeForm(ch).talents),
+      skillMods: allSkillMods(ch),
+      flags: allTalentFlags(ch),
+      cheatUsed: false,
       weight: weightOf(ch),
       held: heldModels(ch, grid),
       targetId: null,
@@ -636,16 +647,16 @@ export class ZoneRoom extends Room {
     if (!p || !m) return;
     const it = this.zone.interactables.find((i) => i.id === m.id);
     if (!it) return;
-    if (dist2(p.x, p.z, it.x, it.z) > (it.radius + 1) ** 2) return this.toast(c, "Слишком далеко", "warn");
+    if (dist2(p.x, p.z, it.x, it.z) > (it.radius + 1) ** 2) return this.toast(c, "Too far", "warn");
     const now = Date.now();
     switch (it.type) {
       case "campfire":
-        if (now - p.lastCombatAt < OUT_OF_COMBAT_MS) return this.toast(c, "Нельзя отдыхать в бою", "warn");
+        if (now - p.lastCombatAt < OUT_OF_COMBAT_MS) return this.toast(c, "Can't rest in combat", "warn");
         p.hp = p.derived.maxHp;
         p.mp = p.derived.maxMp;
         // точка возрождения — рядом с этим костром
         p.ch.checkpoint = { zoneId: this.zone.id, x: it.x + 1.5, z: it.z + 1.5 };
-        this.toast(c, "Силы восстановлены. Точка возрождения сохранена", "good");
+        this.toast(c, "Rested. Respawn point saved", "good");
         break;
       case "portal":
       case "dungeon_entrance": {
@@ -695,17 +706,17 @@ export class ZoneRoom extends Room {
   private onQuestAccept(c: Client, m: QuestMsg) {
     const p = this.players.get(c.sessionId);
     if (!p || !m) return;
-    if (!this.nearGiver(p, m.id)) return this.toast(c, "Подойдите к тому, кто даёт задание", "warn");
+    if (!this.nearGiver(p, m.id)) return this.toast(c, "Walk up to the quest giver", "warn");
     const res = acceptQuest(p.ch.quests, m.id, this.questCtx(p));
     if (!res.ok) return this.toast(c, res.reason, "warn");
-    this.toast(c, `Новое задание: «${QUESTS[m.id].name}»`, "good");
+    this.toast(c, `New quest: “${QUESTS[m.id].name}”`, "good");
     p.dirty = true;
   }
 
   private onQuestTurnIn(c: Client, m: QuestMsg) {
     const p = this.players.get(c.sessionId);
     if (!p || !m) return;
-    if (!this.nearGiver(p, m.id)) return this.toast(c, "Сдать задание можно тому, кто его дал", "warn");
+    if (!this.nearGiver(p, m.id)) return this.toast(c, "Turn in to the one who gave the quest", "warn");
     const res = turnInQuest(p.ch.quests, m.id);
     if (!res.ok) return this.toast(c, res.reason, "warn");
     const r = res.quest.rewards;
@@ -729,8 +740,8 @@ export class ZoneRoom extends Room {
       for (const lv of ups) this.events.push({ type: "levelup", t: p.id, lv });
     }
     this.refreshDerived(p);
-    this.toast(c, res.quest.completeText ?? `Задание «${res.quest.name}» выполнено`, "good");
-    if (r.profession) this.toast(c, `Новая профессия: ${getForm(r.profession).name}!`, "good");
+    this.toast(c, res.quest.completeText ?? `Quest “${res.quest.name}” complete`, "good");
+    if (r.profession) this.toast(c, `New profession: ${getForm(r.profession).name}!`, "good");
     p.dirty = true;
   }
 
@@ -740,7 +751,7 @@ export class ZoneRoom extends Room {
     const inst = formItems(p.ch).find((i) => i.id === m.itemId);
     if (!inst) return;
     const def = ITEMS[inst.itemId];
-    if (!def?.use) return this.toast(c, "Этот предмет нельзя использовать", "warn");
+    if (!def?.use) return this.toast(c, "This item can't be used", "warn");
     const now = Date.now();
     if (now - p.lastPotionAt < 1000) return;
     p.lastPotionAt = now;
@@ -761,17 +772,17 @@ export class ZoneRoom extends Room {
     const merchant = this.zone.interactables.find(
       (i) => i.type === "merchant" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2,
     );
-    if (!merchant || !merchant.shop?.includes(m.itemId)) return this.toast(c, "Торговец далеко", "warn");
+    if (!merchant || !merchant.shop?.includes(m.itemId)) return this.toast(c, "The trader is too far", "warn");
     const def = ITEMS[m.itemId];
     const price = def?.price ?? 0;
     if (!def || price <= 0) return;
-    if (p.ch.gold < price) return this.toast(c, "Не хватает золота", "warn");
+    if (p.ch.gold < price) return this.toast(c, "Not enough gold", "warn");
     const res = addItem(p.ch, m.itemId, 1);
     if (!res.ok) return this.toast(c, res.reason, "warn");
     p.ch.gold -= price;
     this.refreshDerived(p);
     p.dirty = true;
-    this.toast(c, `Куплено: ${def.name}`, "good");
+    this.toast(c, `Bought: ${def.name}`, "good");
   }
 
   // ---------------- Вспомогательное ----------------
@@ -802,7 +813,8 @@ export class ZoneRoom extends Room {
     p.grid = gridOf(p.ch);
     p.derived = statsOf(p.ch, p.grid);
     p.available = new Set(skillPool(p.ch, p.grid).filter((e) => e.available).map((e) => e.id));
-    p.skillMods = talentSkillMods(getForm(activeForm(p.ch).type), activeForm(p.ch).talents);
+    p.skillMods = allSkillMods(p.ch);
+    p.flags = allTalentFlags(p.ch);
     p.weight = weightOf(p.ch);
     p.held = heldModels(p.ch, p.grid);
     p.hp = Math.min(p.hp, p.derived.maxHp);
@@ -1140,6 +1152,7 @@ export class ZoneRoom extends Room {
       if (now - p.lastCombatAt > OUT_OF_COMBAT_MS) {
         p.tl.reset();
         p.modBuf = [];
+        p.cheatUsed = false;
         p.readyAt = now + 250;
       }
       p.lastCombatAt = now;
@@ -1183,6 +1196,7 @@ export class ZoneRoom extends Room {
       delay: p.lastDelay,
       waiting: p.waiting,
       mods: p.modBuf.length ? p.modBuf.map((m) => m.id) : undefined,
+      next: p.tl.mode === "DECK" && p.flags.has("foresight") ? p.tl.drawPile.slice(-4).reverse() : undefined,
       overflow: this.seqOverflow(p) || undefined,
       ...(p.tl.mode === "DECK" ? { draw: p.tl.drawPile.length, discard: p.tl.discard.length, deckSize: activeForm(p.ch).deck.length, shuffles: p.tl.shuffles } : {}),
     };
@@ -1244,11 +1258,19 @@ export class ZoneRoom extends Room {
     }
     this.events.push({ type: "cast", s: p.id, k: sk.id, t: sk.target === "enemy" ? target.id : undefined, ...(applied.length ? { m: applied } : {}), ...(tags.length !== baseTags.length ? { el: tags.find(isElement) } : {}) });
 
+    const flags = p.flags;
+    // Abomination: негативные карты тоже бьют
+    if (sk.negative && flags.has("negatives_attack") && !target.dead) this.playerHit(p, target, p.derived.ad * 0.8, "abomination", now);
+    // Warden of Self: карты Human Memory отравляют
+    if (flags.has("memory_entity") && getForm(p.ch.activeForm).branch === "ENTITY" && memoryCards(p.ch).includes(sk.id)) extraStatuses.push({ status: "POISON", durationMs: 6000, stacks: 1 });
+    // Ricochet: топор отскакивает в ещё одного врага
+    if (sk.id === "war_throwing_axe" && flags.has("axe_ricochet")) projectiles += 1;
+
     // таланты усиливают урон конкретного скилла
     const dmgMult = (1 + (p.skillMods[sk.id]?.dmgPct || 0)) * (1 + dmgPct);
     const ad = p.derived.ad * dmgMult, ap = p.derived.ap * dmgMult;
     const mobsAround = (cx: number, cz: number, r: number) => [...this.mobs.values()].filter((m) => !m.dead && dist2(cx, cz, m.x, m.z) <= (r + 0.45 * m.def.scale) ** 2);
-    const ctx: HitCtx = { tags, statuses: extraStatuses };
+    const ctx: HitCtx = { tags, statuses: extraStatuses, knock: applied.includes("war_cleave") && flags.has("cleave_knock") };
     const rMul = 1 + (p.skillMods[sk.id]?.radiusPct || 0);
 
     // «Снаряды»: основная цель + ближайшие враги рядом; лишние снаряды — по основной цели слабее, поверхности — веером
@@ -1391,6 +1413,11 @@ export class ZoneRoom extends Room {
     const leaveEl = leave ? tags.find(isElement) : undefined;
     if (leave && leaveEl) for (const shot of fan) this.addSurface(p, leaveEl, shot.x, shot.z, leave.radius * rMul, leave.durationMs, now);
 
+    // особые механики талантов после каста
+    if (sk.id === "war_crush" && flags.has("crush_bleed") && !target.dead && target.statuses.has("BLEED")) this.applyStatus(target, "BLEED", { durationMs: 5000 }, p, now);
+    if (sk.id === "war_hold_line" && flags.has("hold_heals")) this.healPlayer(p, p.derived.maxHp * 0.15);
+    if (sk.id === "mage_frost_wave" && flags.has("frost_ice")) this.addSurface(p, "Ice", target.x, target.z, 2.5 * rMul, 4000, now);
+
     // Primer: после каста оставляет мод на следующий скилл
     if (skillKind(sk) === "primer" && sk.primes) this.pushMod(p, sk.id, sk.primes);
   }
@@ -1430,8 +1457,10 @@ export class ZoneRoom extends Room {
   /** Удар action по врагу: Shatter, стихии тегов, статусы модов, поджог жижи под целью */
   private hitWith(p: PlayerEnt, m: MobEnt, raw: number, key: string, now: number, ctx: HitCtx) {
     if (m.dead) return;
-    // Freeze + Strike → Shatter
-    if (ctx.tags.includes("Strike") && m.statuses.has("FREEZE")) {
+    // Brittle/Flare: заклинания по горящим и замороженным
+    if (ctx.tags.includes("Spell") && m.statuses.has("BURN") && p.flags.has("spell_vs_burn")) raw *= 1.25;
+    // Freeze + Strike (или Spell с Brittle) → Shatter
+    if ((ctx.tags.includes("Strike") || (ctx.tags.includes("Spell") && p.flags.has("spell_shatter"))) && m.statuses.has("FREEZE")) {
       raw *= SHATTER_MULT;
       m.statuses.delete("FREEZE");
       m.stunUntil = now;
@@ -1439,6 +1468,12 @@ export class ZoneRoom extends Room {
     }
     this.playerHit(p, m, raw, key, now);
     if (m.dead) return;
+    if (ctx.knock) {
+      const d = Math.hypot(m.x - p.x, m.z - p.z) || 1;
+      const np = this.zone.move(m.x, m.z, (m.x - p.x) / d, (m.z - p.z) / d, 1.5);
+      m.x = np.x;
+      m.z = np.z;
+    }
     for (const tag of ctx.tags) {
       if (!isElement(tag)) continue;
       const st = ELEMENT_STATUS[tag];
@@ -1480,7 +1515,7 @@ export class ZoneRoom extends Room {
     };
     if (status === "STUN") {
       if (!m.def.boss && now >= m.ccImmuneUntil) {
-        m.stunUntil = Math.max(m.stunUntil, now + o.durationMs);
+        m.stunUntil = Math.max(m.stunUntil, now + o.durationMs * (p.flags.has("stun_long") ? 1.75 : 1));
         m.ccImmuneUntil = m.stunUntil + CC_IMMUNE_MS;
       }
       return aggro();
@@ -1506,37 +1541,55 @@ export class ZoneRoom extends Room {
 
     const cur = m.statuses.get(status);
     const s: StatusEnt = cur ?? { until: 0, stacks: 0, pct: 0, perTick: 0, nextTick: now + STATUS_TICK_MS, sourceId: p.id };
-    s.until = Math.max(s.until, now + o.durationMs);
+    s.until = Math.max(s.until, now + o.durationMs * (status === "ACID" && p.flags.has("acid_long") ? 2 : 1));
     s.sourceId = p.id;
     if (status === "SLOW") s.pct = Math.max(s.pct, o.pct ?? 0.25);
-    if (status === "BLEED") s.perTick = Math.max(s.perTick, p.derived.ad * BLEED_TICK_AD);
-    if (status === "BURN") s.perTick = Math.max(s.perTick, (p.derived.ad + p.derived.ap) * BURN_TICK_PER);
+    if (status === "BLEED") {
+      s.perTick = Math.max(s.perTick, p.derived.ad * BLEED_TICK_AD);
+      s.stacks = Math.min(p.flags.has("bleed_stacks") ? 3 : 1, s.stacks + 1);
+    }
+    if (status === "BURN") {
+      s.perTick = Math.max(s.perTick, (p.derived.ad + p.derived.ap) * BURN_TICK_PER);
+      s.stacks = Math.min(p.flags.has("burn_stacks") ? 2 : 1, s.stacks + 1);
+    }
     if (status === "POISON") {
-      s.stacks = Math.min(o.maxStacks ?? POISON_MAX_STACKS, s.stacks + (o.stacks ?? 1));
+      const cap = Math.max(o.maxStacks ?? POISON_MAX_STACKS, p.flags.has("poison_cap8") ? 8 : 0);
+      s.stacks = Math.min(cap, s.stacks + (o.stacks ?? 1));
       s.perTick = (p.derived.ad + p.derived.ap) * POISON_TICK_PER_STACK;
     }
     if (status === "CHILL") {
       s.stacks = Math.min(CHILL_MAX_STACKS, s.stacks + (o.stacks ?? 1));
-      // 3 стака холода → Freeze (если цель не под иммунитетом к контролю)
-      if (s.stacks >= CHILL_MAX_STACKS && !m.def.boss && now >= m.ccImmuneUntil) {
+      // 3 стака холода (2 с Quick Freeze) → Freeze (если цель не под иммунитетом к контролю)
+      const need = p.flags.has("freeze_at2") ? 2 : CHILL_MAX_STACKS;
+      if (s.stacks >= need && !m.def.boss && now >= m.ccImmuneUntil) {
+        const fr = FREEZE_MS * (p.flags.has("hoarfrost") ? 2 : 1);
         m.statuses.delete("CHILL");
-        m.statuses.set("FREEZE", { until: now + FREEZE_MS, stacks: 0, pct: 0, perTick: 0, nextTick: now + STATUS_TICK_MS, sourceId: p.id });
-        m.stunUntil = Math.max(m.stunUntil, now + FREEZE_MS);
-        m.ccImmuneUntil = now + FREEZE_MS + CC_IMMUNE_MS;
+        m.statuses.set("FREEZE", { until: now + fr, stacks: 0, pct: 0, perTick: 0, nextTick: now + STATUS_TICK_MS, sourceId: p.id });
+        m.stunUntil = Math.max(m.stunUntil, now + fr);
+        m.ccImmuneUntil = now + fr + CC_IMMUNE_MS;
         this.events.push({ type: "react", x: r2(m.x), z: r2(m.z), r: 1, k: "freeze" });
         return aggro();
       }
     }
     m.statuses.set(status, s);
+    // Caustic Bite: Acid + Poison замедляют
+    if ((status === "ACID" || status === "POISON") && p.flags.has("acid_poison_slow") && m.statuses.has("ACID") && m.statuses.has("POISON")) {
+      const sl = m.statuses.get("SLOW") ?? { until: 0, stacks: 0, pct: 0, perTick: 0, nextTick: now, sourceId: p.id };
+      sl.until = Math.max(sl.until, now + 2000);
+      sl.pct = Math.max(sl.pct, 0.3);
+      m.statuses.set("SLOW", sl);
+    }
     aggro();
   }
 
   /** Fire + Seep: вспышка по площади, огненная земля; соседи в жиже поджигаются цепочкой */
   private flashfire(p: PlayerEnt, x: number, z: number, now: number, origin?: MobEnt) {
-    this.events.push({ type: "react", x: r2(x), z: r2(z), r: FLASHFIRE_RADIUS, k: "flashfire" });
-    const raw = (p.derived.ad + p.derived.ap) * FLASHFIRE_DMG;
+    const big = p.flags.has("flash_big");
+    const R = FLASHFIRE_RADIUS + (big ? 1 : 0);
+    this.events.push({ type: "react", x: r2(x), z: r2(z), r: R, k: "flashfire" });
+    const raw = (p.derived.ad + p.derived.ap) * FLASHFIRE_DMG * (big ? 1.5 : 1);
     for (const v of [...this.mobs.values()]) {
-      if (v.dead || dist2(x, z, v.x, v.z) > (FLASHFIRE_RADIUS + 0.45 * v.def.scale) ** 2) continue;
+      if (v.dead || dist2(x, z, v.x, v.z) > (R + 0.45 * v.def.scale) ** 2) continue;
       if (!this.flashReady(v, now)) continue;
       this.playerHit(p, v, raw, "flashfire", now);
       if (!v.dead && v !== origin) this.applyStatus(v, "BURN", { durationMs: BURN_MS }, p, now);
@@ -1584,8 +1637,12 @@ export class ZoneRoom extends Room {
     for (const [id, s] of m.statuses) {
       if ((id === "BLEED" || id === "POISON" || id === "BURN") && now >= s.nextTick) {
         s.nextTick += STATUS_TICK_MS;
-        const dmg = s.perTick * (id === "POISON" ? s.stacks : 1);
-        this.damageMob(s.sourceId, m, dmg, id === "POISON" ? "poison" : id === "BURN" ? "burn" : "bleed", false, now);
+        const dmg = s.perTick * Math.max(1, s.stacks);
+        const dealt = this.damageMob(s.sourceId, m, dmg, id === "POISON" ? "poison" : id === "BURN" ? "burn" : "bleed", false, now);
+        if (id === "BLEED") {
+          const src = this.players.get(s.sourceId);
+          if (src && src.flags.has("bleed_heals")) this.healPlayer(src, dealt * 0.3);
+        }
         if (m.dead) return;
       }
       if (now >= s.until) m.statuses.delete(id);
@@ -1622,6 +1679,7 @@ export class ZoneRoom extends Room {
         return;
       }
     }
+    if (el === "Fire" && p.flags.has("wellfire")) durationMs *= 2;
     this.surfaces.push({ id: this.nextId("sf"), el, x, z, r, until: now + durationMs, nextTick: now, stacks, sourceId: p.id });
     if (this.surfaces.length > MAX_SURFACES) this.surfaces.shift();
   }
@@ -1631,10 +1689,13 @@ export class ZoneRoom extends Room {
     if (sf.el !== "Seep") return;
     sf.el = "Fire";
     sf.until = Math.max(sf.until, now + 4000);
-    this.events.push({ type: "react", x: r2(sf.x), z: r2(sf.z), r: sf.r + 0.5, k: "flashfire" });
-    const raw = (p.derived.ad + p.derived.ap) * FLASHFIRE_DMG;
+    const big = p.flags.has("flash_big");
+    const R = sf.r + (big ? 1.2 : 0.5);
+    this.events.push({ type: "react", x: r2(sf.x), z: r2(sf.z), r: R, k: "flashfire" });
+    const raw = (p.derived.ad + p.derived.ap) * FLASHFIRE_DMG * (big ? 1.5 : 1);
+    if (p.flags.has("wellfire")) sf.until += 4000;
     for (const v of [...this.mobs.values()]) {
-      if (v.dead || dist2(sf.x, sf.z, v.x, v.z) > (sf.r + 0.5) ** 2) continue;
+      if (v.dead || dist2(sf.x, sf.z, v.x, v.z) > R ** 2) continue;
       v.statuses.delete("OILED");
       if (this.flashReady(v, now)) this.playerHit(p, v, raw, "flashfire", now);
     }
@@ -1677,6 +1738,12 @@ export class ZoneRoom extends Room {
     m.dead = true;
     m.hp = 0;
     m.anim = "dead";
+    // Contagion: яд перескакивает на соседей
+    const pois = m.statuses.get("POISON");
+    const psrc = pois ? this.players.get(pois.sourceId) : undefined;
+    if (pois && psrc && psrc.flags.has("poison_spread")) {
+      for (const v of [...this.mobs.values()]) if (!v.dead && v !== m && dist2(m.x, m.z, v.x, v.z) <= 9) this.applyStatus(v, "POISON", { durationMs: 6000, stacks: pois.stacks }, psrc, now);
+    }
     m.statuses.clear();
     m.castingUntil = 0;
     for (const [id, t] of this.telegraphs) if (t.sourceId === m.id) this.telegraphs.delete(id);
@@ -1710,7 +1777,7 @@ export class ZoneRoom extends Room {
         for (const ch of questOnKill(p.ch.quests, m.def.id)) {
           const q = QUESTS[ch.id];
           const o = q.objectives[ch.objective];
-          this.toast(p.client, ch.value >= ch.count ? `«${q.name}»: ${o.text} ${ch.value}/${ch.count} — можно сдать!` : `${o.text}: ${ch.value}/${ch.count}`, ch.value >= ch.count ? "good" : "info");
+          this.toast(p.client, ch.value >= ch.count ? `“${q.name}”: ${o.text} ${ch.value}/${ch.count} — ready to turn in!` : `${o.text}: ${ch.value}/${ch.count}`, ch.value >= ch.count ? "good" : "info");
           p.dirty = true;
         }
       }
@@ -1893,6 +1960,19 @@ export class ZoneRoom extends Room {
     p.hp -= dmg;
     p.lastCombatAt = now;
     this.events.push({ type: "hit", s: sourceId, t: p.id, k: key, d: dmg, c: false });
+    // Spiked Plate: отражение ближнего урона
+    if (p.flags.has("reflect") && key === "basic") {
+      const src = this.mobs.get(sourceId);
+      if (src && !src.dead) this.damageMob(p.id, src, dmg * 0.2, "reflect", false, now);
+    }
+    // Last Breath: раз за бой смертельный удар оставляет 1 HP
+    if (p.hp <= 0 && p.flags.has("cheat_death") && !p.cheatUsed) {
+      p.cheatUsed = true;
+      p.hp = 1;
+      this.events.push({ type: "react", x: r2(p.x), z: r2(p.z), r: 1.5, k: "quench" });
+      this.toast(p.client, "Last Breath!", "good");
+      return;
+    }
     if (p.hp <= 0) this.playerDeath(p);
   }
 
@@ -1943,7 +2023,7 @@ export class ZoneRoom extends Room {
           p.ch.gold += l.qty;
         } else if (card) {
           p.ch.cards[card] = (p.ch.cards[card] || 0) + l.qty;
-          this.toast(p.client, `Новая карта в коллекции: ${SKILLS[card]?.name ?? card}`, "good");
+          this.toast(p.client, `New card in your collection: ${SKILLS[card]?.name ?? card}`, "good");
         } else {
           const res = addItem(p.ch, l.itemId, l.qty);
           if (!res.ok) {

@@ -68,11 +68,11 @@ export function Hud() {
           <CurrencyPill amount={ch.gold} />
           <span className="wc-label hud-zone">
             {regionName ?? zone?.name}
-            {channel != null && <small> · канал {channel}</small>}
+            {channel != null && <small> · channel {channel}</small>}
           </span>
           {overweight && (
             <WcBadge icon="scales" tone="warn">
-              Перегруз
+              Overloaded
             </WcBadge>
           )}
         </div>
@@ -117,13 +117,13 @@ export function Hud() {
       )}
 
       <div className="hud-bottom-left">
-        <WcButton icon round iconSize={54} variant="stone" onClick={() => open("inventory")} aria-label="Инвентарь">
+        <WcButton icon round iconSize={54} variant="stone" onClick={() => open("inventory")} aria-label="Inventory">
           <WcIcon name="backpack" size={26} />
         </WcButton>
-        <WcButton icon round iconSize={54} variant="stone" badge={ch.form.talentPoints > 0 ? ch.form.talentPoints : undefined} onClick={() => open("ritual")} aria-label="Боевой Ритуал">
+        <WcButton icon round iconSize={54} variant="stone" badge={ch.form.talentPoints > 0 ? ch.form.talentPoints : undefined} onClick={() => open("ritual")} aria-label="Battle Ritual">
           <WcIcon name="scroll" size={26} />
         </WcButton>
-        <WcButton icon round iconSize={54} variant="stone" badge={partySize > 1 ? partySize : undefined} onClick={() => open("party")} aria-label="Группа">
+        <WcButton icon round iconSize={54} variant="stone" badge={partySize > 1 ? partySize : undefined} onClick={() => open("party")} aria-label="Party">
           <WcIcon name="crown" size={26} />
         </WcButton>
       </div>
@@ -137,7 +137,7 @@ export function Hud() {
           disabled={!potion}
           badge={potionCount || undefined}
           onClick={() => potion && net.use(potion.id)}
-          aria-label="Зелье здоровья"
+          aria-label="Health potion"
         >
           <span style={{ fontSize: 24 }}>🧪</span>
         </WcButton>
@@ -153,11 +153,11 @@ export function Hud() {
               net.setAutoAttack(!ch.autoAttack);
               useUi.setState({ character: { ...ch, autoAttack: !ch.autoAttack } });
             }}
-            aria-label="Автобой"
+            aria-label="Auto-combat"
           >
             <WcIcon name="sword" size={32} />
           </WcButton>
-          <span className="wc-label">{ch.autoAttack ? "Бой" : "Пауза"}</span>
+          <span className="wc-label">{ch.autoAttack ? "Fight" : "Pause"}</span>
         </div>
       </div>
     </div>

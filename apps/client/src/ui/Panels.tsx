@@ -21,7 +21,6 @@ import {
   isGear,
   ITEMS,
   SEQUENCE_SLOTS,
-  DECK_MIN,
   SEQ_SOFT_CAP,
   SEQ_OVERFLOW_DELAY,
   ELEMENT_COLOR,
@@ -86,17 +85,17 @@ function toShapes(items: ItemInstance[], storage: "ACTIVE" | "BACKPACK", activeS
 
 const KEY_STATS: { k: keyof import("@twilka/shared").FinalStats; label: string; pct?: boolean }[] = [
   { k: "maxHp", label: "HP" },
-  { k: "maxMp", label: "Мана" },
-  { k: "ad", label: "Атака (AD)" },
-  { k: "ap", label: "Магия (AP)" },
+  { k: "maxMp", label: "Mana" },
+  { k: "ad", label: "Attack (AD)" },
+  { k: "ap", label: "Magic (AP)" },
   { k: "haste", label: "Haste", pct: true },
-  { k: "moveSpeed", label: "Скорость" },
-  { k: "str", label: "Сила" },
-  { k: "agi", label: "Ловкость" },
-  { k: "int", label: "Интеллект" },
-  { k: "armor", label: "Броня" },
-  { k: "crit", label: "Крит", pct: true },
-  { k: "dodge", label: "Уклонение", pct: true },
+  { k: "moveSpeed", label: "Speed" },
+  { k: "str", label: "Strength" },
+  { k: "agi", label: "Agility" },
+  { k: "int", label: "Intellect" },
+  { k: "armor", label: "Armor" },
+  { k: "crit", label: "Crit", pct: true },
+  { k: "dodge", label: "Dodge", pct: true },
 ];
 
 /** Состояние перетаскивания: какой предмет, за какую его клетку взяли, поворот, где палец */
@@ -197,7 +196,7 @@ function InventoryBody() {
       const t = dropTarget(d);
       if (t?.merge) net.mergeItems(d.id, t.merge);
       else if (t?.ok) net.moveItem(d.id, t.grid, t.x, t.y, d.rot);
-      else if (t) pushToast(t.grid === "ACTIVE" && !isGear(ITEMS[d.itemId]) ? "На активное поле кладут только снаряжение" : "Сюда не помещается", "warn");
+      else if (t) pushToast(t.grid === "ACTIVE" && !isGear(ITEMS[d.itemId]) ? "Only gear goes on the active grid" : "Doesn't fit here", "warn");
     };
     window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerdown", down, { passive: false });
@@ -265,8 +264,8 @@ function InventoryBody() {
   return (
     <div className="inv2">
       <div className="inv2-head">
-        <span className="wc-label">Активное поле · {n}×{n}</span>
-        <small>тяни · второе касание — поворот · на такой же — слияние</small>
+        <span className="wc-label">Active grid · {n}×{n}</span>
+        <small>drag · tap again to rotate · drop on an identical item to merge</small>
       </div>
       <div className="inv2-grid">
         <ShapeGrid
@@ -288,7 +287,7 @@ function InventoryBody() {
           {selDef.use && (
             <div className="inv2-sel__btns">
               <WcButton size="sm" variant="primary" onClick={() => net.use(selected.id)}>
-                Использовать
+                Use
               </WcButton>
             </div>
           )}
@@ -296,8 +295,8 @@ function InventoryBody() {
       )}
 
       <div className="inv2-head">
-        <span className="wc-label">Рюкзак</span>
-        <small>статов не даёт, но весит</small>
+        <span className="wc-label">Backpack</span>
+        <small>gives no stats, but has weight</small>
       </div>
       <div className="inv2-grid">
         <ShapeGrid
@@ -363,9 +362,9 @@ function SkillChip({ id, onClick, count, disabled, dim }: { id: string; onClick?
           </span>
         ) : null}
         <small>
-          {(sk.delayMs / 1000).toFixed(1)} с{sk.manaCost ? ` · ${sk.manaCost} маны` : ""}
-          {sk.range ? ` · ${sk.range} м` : ""}
-          {sk.cooldownMs ? ` · КД ${sk.cooldownMs / 1000} с` : ""}
+          {(sk.delayMs / 1000).toFixed(1)} s{sk.manaCost ? ` · ${sk.manaCost} mana` : ""}
+          {sk.range ? ` · ${sk.range} m` : ""}
+          {sk.cooldownMs ? ` · CD ${sk.cooldownMs / 1000} s` : ""}
         </small>
         <small className="skill-chip__desc">{sk.description}</small>
       </span>
@@ -389,12 +388,12 @@ function SequenceEditor() {
         {Array.from({ length: Math.min(SEQUENCE_SLOTS, Math.max(4, slots.length + 1)) }, (_, i) => (
           <div key={i} className={`seq-slot${i >= SEQ_SOFT_CAP ? " seq-slot--over" : ""}`} onClick={() => slots[i] && setSlots(slots.filter((_, k) => k !== i))}>
             <span className="seq-slot__n">{i + 1}</span>
-            {slots[i] ? <SkillChip id={slots[i]} disabled={!avail.has(slots[i])} /> : <span className="seq-slot__empty">пусто</span>}
+            {slots[i] ? <SkillChip id={slots[i]} disabled={!avail.has(slots[i])} /> : <span className="seq-slot__empty">empty</span>}
           </div>
         ))}
       </div>
       <div className="wc-label" style={{ margin: "12px 0 6px" }}>
-        Доступные скиллы
+        Available skills
       </div>
       <div className="skill-pool">
         {pool.map((p) => (
@@ -402,14 +401,14 @@ function SequenceEditor() {
             key={p.id}
             id={p.id}
             disabled={!p.available}
-            count={p.source === "item" ? "предмет" : p.source === "talent" ? "талант" : p.source === "legacy" ? "legacy" : undefined}
+            count={p.source === "item" ? "item" : p.source === "talent" ? "talent" : p.source === "legacy" ? "legacy" : undefined}
             onClick={() => p.available && slots.length < SEQUENCE_SLOTS && setSlots([...slots, p.id])}
           />
         ))}
       </div>
       <div className="ritual-save">
         <WcButton block disabled={!slots.length} onClick={() => net.setSequence(slots)}>
-          Сохранить Ритуал
+          Save Ritual
         </WcButton>
       </div>
     </>
@@ -421,31 +420,45 @@ function DeckEditor() {
   const [deck, setDeck] = useState<string[]>(ch.form.deck);
   useEffect(() => setDeck(ch.form.deck), [ch.form.deck]);
   const count = (id: string) => deck.filter((d) => d === id).length;
+  const owned = (id: string) => ch.cards[id] || 0;
+  // Human Memory: копии сверх коллекции берутся из памяти человека
+  const memorySet = new Set(ch.form.memory);
+  const memoryUsed = [...new Set<string>(deck)].reduce<number>((a, id) => a + Math.max(0, count(id) - owned(id)), 0);
+  const canAdd = (id: string) => deck.length < ch.form.deckLimit && (count(id) < owned(id) || (memorySet.has(id) && memoryUsed < ch.form.memoryLimit));
   const ids = Object.keys(ch.cards).filter((id) => SKILLS[id]).sort((a, b) => Number(!!SKILLS[a].negative) - Number(!!SKILLS[b].negative));
+  const memoryIds = ch.form.memory.filter((id) => !ch.cards[id] && SKILLS[id]);
+  const row = (id: string, label: string) => (
+    <div key={id} className="deck-row">
+      <SkillChip id={id} count={label} dim={!count(id)} />
+      <div className="deck-row__btns">
+        <WcButton size="sm" variant="stone" disabled={!count(id)} onClick={() => setDeck(deck.filter((d, i) => !(d === id && i === deck.lastIndexOf(id))))}>
+          −
+        </WcButton>
+        <WcButton size="sm" variant="gold" disabled={!canAdd(id)} onClick={() => setDeck([...deck, id])}>
+          +
+        </WcButton>
+      </div>
+    </div>
+  );
   return (
     <>
-      <p className="ritual-hint">Колода тасуется, в руку берутся 4 карты и играются слева направо. Рука отыграна — добор следующих 4; кончилась колода — перетасовка. Чем меньше колода, тем чаще перетасовка.</p>
+      <p className="ritual-hint">The deck is shuffled; you draw a hand of 4 and play it left to right. When the hand is spent you draw 4 more; when the deck runs out it reshuffles. A smaller deck reshuffles more often.</p>
       <div className="deck-count">
-        В колоде: <b>{deck.length}</b> / {ch.form.deckLimit} <small>(минимум {DECK_MIN})</small>
+        Deck: <b>{deck.length}</b> / {ch.form.deckLimit} <small>(min {ch.form.deckMin})</small>
       </div>
-      <div className="skill-pool">
-        {ids.map((id) => (
-          <div key={id} className="deck-row">
-            <SkillChip id={id} count={`${count(id)}/${ch.cards[id]}`} dim={!count(id)} />
-            <div className="deck-row__btns">
-              <WcButton size="sm" variant="stone" disabled={!count(id)} onClick={() => setDeck(deck.filter((d, i) => !(d === id && i === deck.lastIndexOf(id))))}>
-                −
-              </WcButton>
-              <WcButton size="sm" variant="gold" disabled={count(id) >= ch.cards[id] || deck.length >= ch.form.deckLimit} onClick={() => setDeck([...deck, id])}>
-                +
-              </WcButton>
-            </div>
+      <div className="skill-pool">{ids.map((id) => row(id, `${count(id)}/${owned(id)}`))}</div>
+      {ch.form.memory.length > 0 && (
+        <>
+          <div className="wc-label" style={{ margin: "12px 0 6px" }}>
+            Human Memory · {memoryUsed}/{ch.form.memoryLimit}
           </div>
-        ))}
-      </div>
+          {ch.form.memoryLimit === 0 && <p className="ritual-hint">The parasite has eaten your memories. Resist picks give slots back; Embrace picks take them.</p>}
+          <div className="skill-pool">{memoryIds.map((id) => row(id, `${count(id)} · memory`))}</div>
+        </>
+      )}
       <div className="ritual-save">
-        <WcButton block disabled={deck.length < 4} onClick={() => net.setDeck(deck)}>
-          Сохранить колоду
+        <WcButton block disabled={deck.length < ch.form.deckMin} onClick={() => net.setDeck(deck)}>
+          Save deck
         </WcButton>
       </div>
     </>
@@ -541,8 +554,8 @@ function RitualBody() {
   return (
     <MetalTabs
       tabs={[
-        { id: "ritual", label: ch.form.mode === "SEQUENCE" ? "Сиквенс" : "Колода", content: ch.form.mode === "SEQUENCE" ? <SequenceEditor /> : <DeckEditor /> },
-        { id: "talents", label: ch.form.talentPoints > 0 ? `Таланты (+${ch.form.talentPoints})` : "Таланты", content: <TalentsBody /> },
+        { id: "ritual", label: ch.form.mode === "SEQUENCE" ? "Sequence" : "Deck", content: ch.form.mode === "SEQUENCE" ? <SequenceEditor /> : <DeckEditor /> },
+        { id: "talents", label: ch.form.talentPoints > 0 ? `Talents (+${ch.form.talentPoints})` : "Talents", content: <TalentsBody /> },
       ]}
     />
   );
@@ -588,11 +601,11 @@ function AltarBody() {
         <div key={f} className="altar-ritual wc-slot">
           <span className="altar-face">🐐</span>
           <div className="altar-info">
-            <b>Ритуал: {FORMS[f].name}</b>
+            <b>Ritual: {FORMS[f].name}</b>
             <span className="wc-muted">{FORMS[f].description}</span>
           </div>
           <WcButton size="sm" variant="gold" onClick={() => net.ritual(f)}>
-            Провести
+            Perform
           </WcButton>
         </div>
       ))}
@@ -603,14 +616,14 @@ function AltarBody() {
             <div className="altar-info">
               <b>{f.name}</b>
               <span className="wc-muted">
-                <WcLevel level={f.level} /> уровень
+                <WcLevel level={f.level} /> level
               </span>
             </div>
             {f.type === ch.form.type ? (
-              <span className="wc-label">Текущая</span>
+              <span className="wc-label">Current</span>
             ) : (
               <WcButton size="sm" variant="gold" onClick={() => net.switchForm(f.type)}>
-                Принять
+                Accept
               </WcButton>
             )}
           </div>
@@ -627,26 +640,26 @@ export function Panels() {
   if (!ch) return null;
   return (
     <>
-      <ChainedModal open={panel === "inventory"} onClose={close} title={`Снаряжение · ${ch.form.name}`} width={520}>
+      <ChainedModal open={panel === "inventory"} onClose={close} title={`Gear · ${ch.form.name}`} width={520}>
         <InventoryBody />
       </ChainedModal>
-      <StoneDrawer open={panel === "ritual"} onClose={close} title="Боевой Ритуал">
+      <StoneDrawer open={panel === "ritual"} onClose={close} title="Battle Ritual">
         <RitualBody />
       </StoneDrawer>
-      <ChainedModal open={panel === "shop"} onClose={close} title="Торговец" width={460}>
+      <ChainedModal open={panel === "shop"} onClose={close} title="Trader" width={460}>
         <ShopBody />
       </ChainedModal>
-      <ChainedModal open={panel === "altar"} onClose={close} title="Алтарь Отражений" gold width={460}>
+      <ChainedModal open={panel === "altar"} onClose={close} title="Altar of Reflections" gold width={460}>
         <AltarBody />
       </ChainedModal>
-      <ChainedModal open={panel === "quests"} onClose={close} title={questNpcName || "Задания"} width={460}>
+      <ChainedModal open={panel === "quests"} onClose={close} title={questNpcName || "Quests"} width={460}>
         <QuestPanel />
       </ChainedModal>
-      <ChainedModal open={panel === "party"} onClose={close} title="Группа" width={420}>
+      <ChainedModal open={panel === "party"} onClose={close} title="Party" width={420}>
         <PartyPanel />
       </ChainedModal>
-      <ChainedModal open={panel === "stash"} onClose={close} title="Общий сундук" width={420} footer={<WcButton onClick={close}>Закрыть</WcButton>}>
-        <p style={{ margin: 0 }}>Скоро: общий склад аккаунта.</p>
+      <ChainedModal open={panel === "stash"} onClose={close} title="Shared Chest" width={420} footer={<WcButton onClick={close}>Close</WcButton>}>
+        <p style={{ margin: 0 }}>Coming soon: account-wide storage.</p>
       </ChainedModal>
     </>
   );

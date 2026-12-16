@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SKILLS } from "@twilka/shared";
 import { useUi } from "../state/ui";
 
-const WAIT_LABEL = { range: "далеко", mana: "мана", cooldown: "КД" } as const;
+const WAIT_LABEL = { range: "too far", mana: "mana", cooldown: "CD" } as const;
 
 /**
  * Лента «Боевого Ритуала» внизу экрана: текущий скилл (крупнее, с полосой до срабатывания)
@@ -31,12 +31,12 @@ export function SequenceRibbon() {
   const [head, ...rest] = tl.queue;
   const hs = SKILLS[head.id];
   const progressFrom = tl.delay > 0 ? 1 - tl.readyIn / tl.delay : 1;
-  const status = !tl.active ? "ожидание цели" : tl.waiting ? WAIT_LABEL[tl.waiting] : null;
+  const status = !tl.active ? "no target" : tl.waiting ? WAIT_LABEL[tl.waiting] : null;
 
   return (
     <div className={`ribbon${tl.active ? "" : " ribbon--idle"}`}>
       {tl.mode === "DECK" && (
-        <div key={shuffleAt} className={`ribbon__pile${shuffleAt ? " ribbon__pile--shuffle" : ""}`} title="Карт до перетасовки">
+        <div key={shuffleAt} className={`ribbon__pile${shuffleAt ? " ribbon__pile--shuffle" : ""}`} title="Cards until reshuffle">
           <span>🂠</span>
           <b>
             {tl.draw ?? 0}/{tl.deckSize ?? 0}
@@ -71,6 +71,12 @@ export function SequenceRibbon() {
             </div>
           );
         })}
+        {/* Foresight: следующая рука колоды — приглушённо */}
+        {tl.next?.map((id, i) => (
+          <div key={`n${tl.at}-${i}`} className={`ribbon__slot ribbon__slot--next${SKILLS[id]?.negative ? " neg" : ""}`} title={`Next hand: ${SKILLS[id]?.name ?? id}`}>
+            <span>{SKILLS[id]?.icon ?? "✦"}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

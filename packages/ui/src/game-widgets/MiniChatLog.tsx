@@ -13,10 +13,10 @@ export interface ChatMessage {
 }
 
 const CHANNELS: { id: ChatChannel | "all"; label: string }[] = [
-  { id: "all", label: "Все" },
-  { id: "zone", label: "Канал" },
-  { id: "party", label: "Группа" },
-  { id: "combat", label: "Бой" },
+  { id: "all", label: "All" },
+  { id: "zone", label: "Channel" },
+  { id: "party", label: "Party" },
+  { id: "combat", label: "Combat" },
 ];
 
 /** Чат и боевой лог: дымчатое стекло с металлическим кантом, сворачивается одной кнопкой */
@@ -57,8 +57,8 @@ export function MiniChatLog({
               {c.label}
             </button>
           ))}
-        {collapsed && <span className="wc-muted" style={{ fontSize: 11 }}>{shown[shown.length - 1]?.text ?? "Чат"}</span>}
-        <WcButton className="wc-chat__toggle" icon iconSize={24} variant="stone" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Развернуть чат" : "Свернуть чат"}>
+        {collapsed && <span className="wc-muted" style={{ fontSize: 11 }}>{shown[shown.length - 1]?.text ?? "Chat"}</span>}
+        <WcButton className="wc-chat__toggle" icon iconSize={24} variant="stone" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand chat" : "Collapse chat"}>
           <span style={{ fontSize: 11 }}>{collapsed ? "▴" : "▾"}</span>
         </WcButton>
       </div>
@@ -70,7 +70,7 @@ export function MiniChatLog({
                 {m.time && <span className="wc-chat__time">{m.time}</span>}
                 {m.author && (
                   <span className="wc-chat__author" onClick={() => onAuthorClick?.(m.author!)} role={onAuthorClick ? "button" : undefined}>
-                    {m.channel === "party" ? "[Группа] " : ""}
+                    {m.channel === "party" ? "[Party] " : ""}
                     {m.author}:
                   </span>
                 )}
@@ -89,7 +89,7 @@ export function MiniChatLog({
                 setText("");
               }}
             >
-              <input className="wc-input" value={text} maxLength={200} placeholder={filter === "party" ? "Сообщение группе…" : "Сообщение в канал…"} onChange={(e) => setText(e.target.value)} />
+              <input className="wc-input" value={text} maxLength={200} placeholder={filter === "party" ? "Message your party…" : "Message the channel…"} onChange={(e) => setText(e.target.value)} />
               <WcButton size="sm" type="submit">
                 ➤
               </WcButton>

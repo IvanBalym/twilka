@@ -82,15 +82,15 @@ class PartyManager {
   }
 
   invite(from: string, to: string): { ok: true } | { ok: false; reason: string } {
-    if (from === to) return { ok: false, reason: "Нельзя пригласить себя" };
+    if (from === to) return { ok: false, reason: "You can't invite yourself" };
     const target = this.presence.get(to);
     const src = this.presence.get(from);
-    if (!target || !src) return { ok: false, reason: "Игрок не в сети" };
-    if (this.partyOf(to)) return { ok: false, reason: `${target.name} уже в группе` };
+    if (!target || !src) return { ok: false, reason: "Player is offline" };
+    if (this.partyOf(to)) return { ok: false, reason: `${target.name} is already in a party` };
     const party = this.partyOf(from);
-    if (party && party.leader !== from) return { ok: false, reason: "Приглашать может только лидер" };
-    if (party && party.members.length >= PARTY_MAX) return { ok: false, reason: `В группе уже ${PARTY_MAX} игрока` };
-    for (const inv of this.invites.values()) if (inv.target === to && inv.partyLeader === from) return { ok: false, reason: "Приглашение уже отправлено" };
+    if (party && party.leader !== from) return { ok: false, reason: "Only the leader can invite" };
+    if (party && party.members.length >= PARTY_MAX) return { ok: false, reason: `The party already has ${PARTY_MAX} players` };
+    for (const inv of this.invites.values()) if (inv.target === to && inv.partyLeader === from) return { ok: false, reason: "Invite already sent" };
     const inv: Invite = { id: nid("i"), partyLeader: from, target: to, expiresAt: Date.now() + PARTY_INVITE_TTL_MS };
     this.invites.set(inv.id, inv);
     target.send(MSG.PARTY_INVITED, { inviteId: inv.id, fromName: src.name, expiresInMs: PARTY_INVITE_TTL_MS } satisfies PartyInvitedMsg);
@@ -99,26 +99,26 @@ class PartyManager {
 
   respond(userId: string, inviteId: string, accept: boolean): { ok: true; text?: string } | { ok: false; reason: string } {
     const inv = this.invites.get(inviteId);
-    if (!inv || inv.target !== userId) return { ok: false, reason: "Приглашение устарело" };
+    if (!inv || inv.target !== userId) return { ok: false, reason: "The invite has expired" };
     this.invites.delete(inviteId);
     const leader = this.presence.get(inv.partyLeader);
     const me = this.presence.get(userId);
     if (!accept) {
-      leader?.send(MSG.TOAST, { text: `${me?.name ?? "Игрок"} отказался`, kind: "info" });
+      leader?.send(MSG.TOAST, { text: `${me?.name ?? "A player"} declined`, kind: "info" });
       return { ok: true };
     }
-    if (this.partyOf(userId)) return { ok: false, reason: "Вы уже в группе" };
+    if (this.partyOf(userId)) return { ok: false, reason: "You are already in a party" };
     let party = this.partyOf(inv.partyLeader);
-    if (party && party.leader !== inv.partyLeader) return { ok: false, reason: "Группа сменила лидера" };
+    if (party && party.leader !== inv.partyLeader) return { ok: false, reason: "The party changed leader" };
     if (!party) {
       party = { id: nid("p"), leader: inv.partyLeader, members: [inv.partyLeader] };
       this.parties.set(party.id, party);
       this.byUser.set(inv.partyLeader, party.id);
     }
-    if (party.members.length >= PARTY_MAX) return { ok: false, reason: "Группа заполнена" };
+    if (party.members.length >= PARTY_MAX) return { ok: false, reason: "The party is full" };
     party.members.push(userId);
     this.byUser.set(userId, party.id);
-    this.notify(party, `${me?.name ?? "Игрок"} вступил в группу`);
+    this.notify(party, `${me?.name ?? "A player"} joined the party`);
     this.pushState(party);
     return { ok: true };
   }
@@ -126,7 +126,7 @@ class PartyManager {
   leave(userId: string) {
     const party = this.partyOf(userId);
     if (!party) return;
-    const name = this.presence.get(userId)?.name ?? "Игрок";
+    const name = this.presence.get(userId)?.name ?? "A player";
     party.members = party.members.filter((u) => u !== userId);
     this.byUser.delete(userId);
     this.presence.get(userId)?.send(MSG.PARTY_STATE, { partyId: null, members: [] } satisfies PartyStateMsg);
@@ -135,15 +135,15 @@ class PartyManager {
       return;
     }
     if (party.leader === userId) party.leader = party.members[0];
-    this.notify(party, `${name} покинул группу`);
+    this.notify(party, `${name} left the party`);
     this.pushState(party);
   }
 
   kick(leader: string, userId: string): { ok: true } | { ok: false; reason: string } {
     const party = this.partyOf(leader);
-    if (!party || party.leader !== leader) return { ok: false, reason: "Исключать может только лидер" };
-    if (!party.members.includes(userId) || userId === leader) return { ok: false, reason: "Нет такого участника" };
-    this.presence.get(userId)?.send(MSG.TOAST, { text: "Вас исключили из группы", kind: "warn" });
+    if (!party || party.leader !== leader) return { ok: false, reason: "Only the leader can kick" };
+    if (!party.members.includes(userId) || userId === leader) return { ok: false, reason: "No such member" };
+    this.presence.get(userId)?.send(MSG.TOAST, { text: "You were kicked from the party", kind: "warn" });
     this.leave(userId);
     return { ok: true };
   }
@@ -153,7 +153,7 @@ class PartyManager {
       this.byUser.delete(u);
       const pr = this.presence.get(u);
       pr?.send(MSG.PARTY_STATE, { partyId: null, members: [] } satisfies PartyStateMsg);
-      pr?.send(MSG.TOAST, { text: "Группа распущена", kind: "info" });
+      pr?.send(MSG.TOAST, { text: "The party was disbanded", kind: "info" });
     }
     this.parties.delete(party.id);
   }

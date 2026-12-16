@@ -155,11 +155,11 @@ export function getGeometry(zoneId: string): ZoneGeometry | undefined {
   let g: ZoneGeometry | undefined;
   if (zoneId === "world") {
     if (!fs.existsSync(path.join(WORLD_DIR, "index.json"))) {
-      console.error(`[world] нет данных мира в ${WORLD_DIR} — выполните: npm run world -- build`);
+      console.error(`[world] no world data in ${WORLD_DIR} — run: npm run world -- build`);
       return undefined;
     }
     g = OpenWorld.load(WORLD_DIR);
-    console.log(`[world] загружен «${g.name}»: ${(g as OpenWorld).field.chunks.size} чанков, ${g.mobSpawns.length} спавнов`);
+    console.log(`[world] loaded “${g.name}”: ${(g as OpenWorld).field.chunks.size} chunks, ${g.mobSpawns.length} spawns`);
   } else {
     const z = getZone(zoneId);
     if (z) g = new LegacyZone(z);
