@@ -1,4 +1,4 @@
-import { BACKPACK_H, BACKPACK_W, MAX_TIER, TIER_MULT } from "./constants";
+import { BACKPACK_H, BACKPACK_W, MAX_TIER, RARITY_VALUE, SELL_RATIO, TIER_MULT } from "./constants";
 import { ITEMS, TAG_SETS } from "./data";
 import { addStats, scaleStats } from "./formulas";
 import type { ItemDef, ItemInstance, ItemTag, StatBlock, StorageType } from "./types";
@@ -113,6 +113,19 @@ export const tierMult = (it: { tier?: number }) => TIER_MULT[tierOf(it) - 1];
 /** Можно ли слить два экземпляра: один предмет, один ранг, снаряжение, ранг ниже максимума */
 export function canMerge(a: ItemInstance, b: ItemInstance): boolean {
   return a.id !== b.id && a.itemId === b.itemId && tierOf(a) === tierOf(b) && tierOf(a) < MAX_TIER && isGear(ITEMS[a.itemId]);
+}
+
+// ---------------------------------------------------------------- продажа и выбрасывание
+
+/** Ключевые предметы (трофей для ритуала формы) нельзя продать или выбросить */
+export const isKeyItem = (d: ItemDef | undefined) => !!d?.unlocksForm;
+
+/** Цена скупки одной штуки: доля цены (или стоимости по редкости); ранг удваивает — это два слитых предмета */
+export function sellPriceEach(it: { itemId: string; tier?: number }): number {
+  const def = ITEMS[it.itemId];
+  if (!def || isKeyItem(def)) return 0;
+  const base = def.price ?? (def.category === "GEAR" ? RARITY_VALUE[def.rarity ?? "common"] : 2);
+  return Math.max(1, Math.floor(base * SELL_RATIO * 2 ** (tierOf(it) - 1)));
 }
 
 // ---------------------------------------------------------------- синергии

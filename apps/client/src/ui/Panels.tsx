@@ -37,6 +37,8 @@ import {
   forkPick,
   forkRows,
   tierOf,
+  isKeyItem,
+  sellPriceEach,
   type GridSpec,
   type ItemInstance,
 } from "@twilka/shared";
@@ -125,6 +127,8 @@ const DRAG_THRESHOLD = 8;
 function InventoryBody() {
   const ch = useUi((s) => s.character)!;
   const [sel, setSel] = useState<string | null>(null);
+  /** «Drop» — в два касания: первое взводит, второе выбрасывает */
+  const [dropArm, setDropArm] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const gridEls = useRef<Record<"ACTIVE" | "BACKPACK", HTMLDivElement | null>>({ ACTIVE: null, BACKPACK: null });
@@ -284,13 +288,28 @@ function InventoryBody() {
       {selected && selDef && !drag?.started && (
         <div className="inv2-sel">
           {itemCard(selected)}
-          {selDef.use && (
-            <div className="inv2-sel__btns">
+          <div className="inv2-sel__btns">
+            {selDef.use && (
               <WcButton size="sm" variant="primary" onClick={() => net.use(selected.id)}>
                 Use
               </WcButton>
-            </div>
-          )}
+            )}
+            {!isKeyItem(selDef) && (
+              <WcButton
+                size="sm"
+                variant={dropArm === selected.id ? "danger" : "stone"}
+                onClick={() => {
+                  if (dropArm !== selected.id) return setDropArm(selected.id);
+                  net.drop(selected.id);
+                  setDropArm(null);
+                  setSel(null);
+                }}
+              >
+                {dropArm === selected.id ? "Tap again to drop" : "Drop"}
+              </WcButton>
+            )}
+            <small className="inv2-sel__value">{isKeyItem(selDef) ? "Key item — can't be sold or dropped" : `Sells for 🪙 ${sellPriceEach(selected) * selected.qty}`}</small>
+          </div>
         </div>
       )}
 
@@ -565,12 +584,26 @@ function RitualBody() {
 
 function ShopBody() {
   const ch = useUi((s) => s.character)!;
-  const shop = useUi((s) => s.shop);
   return (
     <div className="shop">
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
         <CurrencyPill amount={ch.gold} />
       </div>
+      <MetalTabs
+        tabs={[
+          { id: "buy", label: "Buy", content: <ShopBuyList /> },
+          { id: "sell", label: "Sell", content: <ShopSellList /> },
+        ]}
+      />
+    </div>
+  );
+}
+
+function ShopBuyList() {
+  const ch = useUi((s) => s.character)!;
+  const shop = useUi((s) => s.shop);
+  return (
+    <div className="shop">
       {shop.map((id) => {
         const def = ITEMS[id];
         if (!def) return null;
@@ -585,6 +618,48 @@ function ShopBody() {
             <WcButton size="sm" variant={ch.gold >= (def.price || 0) ? "primary" : "stone"} disabled={ch.gold < (def.price || 0)} onClick={() => net.buy(id)}>
               🪙 {def.price}
             </WcButton>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Всё, что можно продать: активное поле текущей формы и рюкзак (без ключевых предметов) */
+function ShopSellList() {
+  const ch = useUi((s) => s.character)!;
+  const items = ch.items.filter((i) => (i.storage === "BACKPACK" || i.storage === "ACTIVE") && ITEMS[i.itemId] && !isKeyItem(ITEMS[i.itemId]));
+  if (!items.length) return <p className="shop-empty">Nothing to sell.</p>;
+  // рюкзак первым — оттуда продают чаще; внутри — по имени
+  const sorted = [...items].sort((a, b) => (a.storage === b.storage ? ITEMS[a.itemId].name.localeCompare(ITEMS[b.itemId].name) : a.storage === "BACKPACK" ? -1 : 1));
+  return (
+    <div className="shop">
+      {sorted.map((it) => {
+        const def = ITEMS[it.itemId];
+        const each = sellPriceEach(it);
+        return (
+          <div key={it.id} className="shop-row wc-slot">
+            <ItemTooltip content={itemCard(it)}>
+              <span className="shop-item">
+                <ItemIcon def={def} size={24} />
+                <span>
+                  {def.name}
+                  {tierOf(it) > 1 && ` ${"I".repeat(tierOf(it))}`}
+                  {it.qty > 1 && ` ×${it.qty}`}
+                  {it.storage === "ACTIVE" && <small className="shop-tag"> equipped</small>}
+                </span>
+              </span>
+            </ItemTooltip>
+            <span className="shop-btns">
+              {it.qty > 1 && (
+                <WcButton size="sm" variant="stone" onClick={() => net.sell(it.id, 1)}>
+                  1 · 🪙 {each}
+                </WcButton>
+              )}
+              <WcButton size="sm" variant="primary" onClick={() => net.sell(it.id)}>
+                {it.qty > 1 ? "All · " : ""}🪙 {each * it.qty}
+              </WcButton>
+            </span>
           </div>
         );
       })}

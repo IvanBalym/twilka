@@ -308,7 +308,7 @@ export function weightOf(ch: Character): number {
 // ---------------------------------------------------------------- инвентарь
 
 /** Добавить предмет в рюкзак: сначала в стаки, потом в свободное место */
-export function addItem(ch: Character, itemId: string, qty: number, ignoreWeight = false): InvResult {
+export function addItem(ch: Character, itemId: string, qty: number, ignoreWeight = false, tier = 1): InvResult {
   const def = ITEMS[itemId];
   if (!def) return { ok: false, reason: "Unknown item" };
   if (!ignoreWeight && weightOf(ch) + def.weight * qty > statsOf(ch).maxWeight) return { ok: false, reason: "Overloaded — can't pick up" };
@@ -330,7 +330,7 @@ export function addItem(ch: Character, itemId: string, qty: number, ignoreWeight
     const n = Math.min(stack, left);
     const spot = findFreeSpot([...bag, ...placed], itemId, BACKPACK_GRID);
     if (!spot) return { ok: false, reason: "Backpack is full" };
-    placed.push({ id: randomUUID(), itemId, formId: null, storage: "BACKPACK", x: spot.x, y: spot.y, rot: spot.rot, qty: n });
+    placed.push({ id: randomUUID(), itemId, formId: null, storage: "BACKPACK", x: spot.x, y: spot.y, rot: spot.rot, qty: n, ...(tier > 1 ? { tier } : {}) });
     left -= n;
   }
   ch.items.push(...placed);

@@ -60,6 +60,12 @@ export const TARGET_RADIUS = 9;
 /** Радиус подбора лута «наступанием» */
 export const PICKUP_RADIUS = 1.1;
 export const LOOT_LIFETIME_MS = 90_000;
+/** выброшенный предмет лежит дольше обычного лута */
+export const DROPPED_LIFETIME_MS = 180_000;
+/** торговец скупает за долю цены */
+export const SELL_RATIO = 0.3;
+/** базовая цена предметов без price — по редкости (для продажи) */
+export const RARITY_VALUE = { common: 10, uncommon: 30, rare: 80, legendary: 200 } as const;
 export const UNIT_RADIUS = 0.45;
 
 export const BASE_MOVE_SPEED = 4.5;

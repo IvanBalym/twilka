@@ -12,6 +12,8 @@ export const MSG = {
   INV_MOVE: "inv_move",
   INV_USE: "inv_use",
   SHOP_BUY: "shop_buy",
+  SHOP_SELL: "shop_sell",
+  INV_DROP: "inv_drop",
   TALENT_LEARN: "talent_learn",
   INV_MERGE: "inv_merge",
   TALENT_RESET: "talent_reset",
@@ -92,6 +94,15 @@ export interface InvUseMsg {
 }
 export interface ShopBuyMsg {
   itemId: string;
+}
+/** Продать экземпляр торговцу; qty — для стаков (по умолчанию весь стак) */
+export interface ShopSellMsg {
+  instId: string;
+  qty?: number;
+}
+/** Выбросить экземпляр на землю под ноги */
+export interface InvDropMsg {
+  instId: string;
 }
 export interface FormSwitchMsg {
   form: FormType;

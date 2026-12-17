@@ -16,6 +16,10 @@ import {
   ITEMS,
   LOOT,
   LOOT_LIFETIME_MS,
+  DROPPED_LIFETIME_MS,
+  isKeyItem,
+  sellPriceEach,
+  tierOf,
   AOI_RADIUS,
   INSTANCE_CAP,
   INSTANCE_HP_SCALE,
@@ -93,6 +97,8 @@ import {
   type SetDeckMsg,
   type SetSequenceMsg,
   type ShopBuyMsg,
+  type ShopSellMsg,
+  type InvDropMsg,
   type SkillDef,
   type Snapshot,
   type StatId,
@@ -278,6 +284,10 @@ interface LootEnt {
   x: number;
   z: number;
   expiresAt: number;
+  /** ранг выброшенного снаряжения — сохраняется при подборе */
+  tier?: number;
+  /** кто выбросил: ему не подбирать, пока не отойдёт (иначе предмет сразу вернётся в рюкзак) */
+  blockedFor?: string;
 }
 
 interface TelegraphEnt {
@@ -386,6 +396,8 @@ export class ZoneRoom extends Room {
     });
     this.onMessage(MSG.INV_USE, (c, m: InvUseMsg) => this.onUseItem(c, m));
     this.onMessage(MSG.SHOP_BUY, (c, m: ShopBuyMsg) => this.onShopBuy(c, m));
+    this.onMessage(MSG.SHOP_SELL, (c, m: ShopSellMsg) => this.onShopSell(c, m));
+    this.onMessage(MSG.INV_DROP, (c, m: InvDropMsg) => this.onDropItem(c, m));
     this.onMessage(MSG.TALENT_LEARN, (c, m: TalentLearnMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
@@ -766,12 +778,14 @@ export class ZoneRoom extends Room {
     p.dirty = true;
   }
 
+  private nearMerchant(p: PlayerEnt) {
+    return this.zone.interactables.find((i) => i.type === "merchant" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2);
+  }
+
   private onShopBuy(c: Client, m: ShopBuyMsg) {
     const p = this.players.get(c.sessionId);
     if (!p || !m) return;
-    const merchant = this.zone.interactables.find(
-      (i) => i.type === "merchant" && dist2(p.x, p.z, i.x, i.z) <= (i.radius + 1.5) ** 2,
-    );
+    const merchant = this.nearMerchant(p);
     if (!merchant || !merchant.shop?.includes(m.itemId)) return this.toast(c, "The trader is too far", "warn");
     const def = ITEMS[m.itemId];
     const price = def?.price ?? 0;
@@ -783,6 +797,42 @@ export class ZoneRoom extends Room {
     this.refreshDerived(p);
     p.dirty = true;
     this.toast(c, `Bought: ${def.name}`, "good");
+  }
+
+  /** Продажа: любой предмет из рюкзака или активного поля текущей формы, любому торговцу рядом */
+  private onShopSell(c: Client, m: ShopSellMsg) {
+    const p = this.players.get(c.sessionId);
+    if (!p || !m || p.hp <= 0) return;
+    if (!this.nearMerchant(p)) return this.toast(c, "The trader is too far", "warn");
+    const inst = formItems(p.ch).find((i) => i.id === m.instId);
+    const def = inst && ITEMS[inst.itemId];
+    if (!inst || !def) return;
+    if (isKeyItem(def)) return this.toast(c, "The trader won't touch this", "warn");
+    const qty = Math.max(1, Math.min(inst.qty, Math.floor(m.qty ?? inst.qty)));
+    const gold = sellPriceEach(inst) * qty;
+    inst.qty -= qty;
+    if (inst.qty <= 0) removeItem(p.ch, inst.id);
+    p.ch.gold += gold;
+    this.refreshDerived(p);
+    p.dirty = true;
+    this.toast(c, `Sold: ${def.name}${qty > 1 ? ` ×${qty}` : ""} · +${gold} gold`, "good");
+  }
+
+  /** Выбросить предмет под ноги: лежит как обычный лут, подобрать может любой (выбросивший — отойдя) */
+  private onDropItem(c: Client, m: InvDropMsg) {
+    const p = this.players.get(c.sessionId);
+    if (!p || !m || p.hp <= 0) return;
+    const inst = formItems(p.ch).find((i) => i.id === m.instId);
+    const def = inst && ITEMS[inst.itemId];
+    if (!inst || !def) return;
+    if (isKeyItem(def)) return this.toast(c, "You can't part with this", "warn");
+    removeItem(p.ch, inst.id);
+    const id = this.nextId("l");
+    const tier = tierOf(inst);
+    this.loot.set(id, { id, itemId: inst.itemId, qty: inst.qty, x: p.x, z: p.z, expiresAt: Date.now() + DROPPED_LIFETIME_MS, blockedFor: p.id, ...(tier > 1 ? { tier } : {}) });
+    this.refreshDerived(p);
+    p.dirty = true;
+    this.toast(c, `Dropped: ${def.name}`, "info");
   }
 
   // ---------------- Вспомогательное ----------------
@@ -2017,6 +2067,11 @@ export class ZoneRoom extends Room {
         continue;
       }
       for (const p of this.players.values()) {
+        if (l.blockedFor === p.id) {
+          // выбросивший снова может подобрать, только когда отошёл
+          if (dist2(p.x, p.z, l.x, l.z) > (PICKUP_RADIUS + 0.6) ** 2) l.blockedFor = undefined;
+          continue;
+        }
         if (p.hp <= 0 || dist2(p.x, p.z, l.x, l.z) > PICKUP_RADIUS ** 2) continue;
         const card = cardOf(l.itemId);
         if (l.itemId === "gold") {
@@ -2025,7 +2080,7 @@ export class ZoneRoom extends Room {
           p.ch.cards[card] = (p.ch.cards[card] || 0) + l.qty;
           this.toast(p.client, `New card in your collection: ${SKILLS[card]?.name ?? card}`, "good");
         } else {
-          const res = addItem(p.ch, l.itemId, l.qty);
+          const res = addItem(p.ch, l.itemId, l.qty, false, l.tier ?? 1);
           if (!res.ok) {
             const last = p.lootToastAt.get(id) || 0;
             if (now - last > 4000) {

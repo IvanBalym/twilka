@@ -91,6 +91,9 @@ input { user-select: text; -webkit-user-select: text; }
 .shop { display: flex; flex-direction: column; gap: 10px; }
 .shop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; }
 .shop-item { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+.shop-btns { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.shop-tag { opacity: 0.6; }
+.shop-empty { opacity: 0.7; text-align: center; margin: 12px 0; }
 .altar-forms { display: flex; flex-direction: column; gap: 10px; }
 .altar-form { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
 .altar-face { font-size: 28px; }
@@ -152,7 +155,8 @@ input { user-select: text; -webkit-user-select: text; }
 .inv2-grid { display: flex; justify-content: center; padding: 4px 0; }
 .inv2-sel { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.25); }
 .inv2-sel .wc-item-card { max-width: none; white-space: pre-line; }
-.inv2-sel__btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv2-sel__btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.inv2-sel__value { margin-left: auto; opacity: 0.75; }
 .inv2-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; font-size: 13px; color: #cfc8b8; }
 .inv2-stat { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
 .inv2-stat b { color: #efdcb0; }

@@ -300,6 +300,12 @@ export const net = {
   buy(itemId: string) {
     room?.send(MSG.SHOP_BUY, { itemId });
   },
+  sell(instId: string, qty?: number) {
+    room?.send(MSG.SHOP_SELL, { instId, qty });
+  },
+  drop(instId: string) {
+    room?.send(MSG.INV_DROP, { instId });
+  },
   learnTalent(id: string) {
     room?.send(MSG.TALENT_LEARN, { id });
   },
