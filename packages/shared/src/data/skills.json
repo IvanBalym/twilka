@@ -872,7 +872,7 @@
       "Throw"
     ],
     "name": "Throwing Axe",
-    "description": "Hurl an axe: 110% AD at range. Works with Handful.",
+    "description": "Hurl an axe: 110% AD at range.",
     "icon": "🪓",
     "target": "enemy",
     "range": 7.0,
