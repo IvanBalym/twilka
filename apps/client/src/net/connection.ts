@@ -313,6 +313,9 @@ export const net = {
   resetTalents() {
     room?.send(MSG.TALENT_RESET, {});
   },
+  applyTalents(form: FormType, learned: Record<string, number>) {
+    room?.send(MSG.TALENT_APPLY, { form, learned });
+  },
   switchForm(form: FormType) {
     room?.send(MSG.FORM_SWITCH, { form });
   },

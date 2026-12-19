@@ -261,44 +261,6 @@ input { user-select: text; -webkit-user-select: text; }
 .hud-status__ico.debuff { border-radius: 50%; }
 
 /* ---------- таланты-развилки ---------- */
-.forks { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
-.forks__top { display: flex; justify-content: space-between; align-items: center; color: #cfc8b8; font-size: 13px; }
-.forks__top b { color: #ffd84a; }
-.forks__grid { display: grid; grid-template-columns: 38px repeat(3, 1fr); gap: 6px 6px; align-items: start; }
-.forks__branch { text-align: center; font: 700 11px/1.2 var(--wc-font-title); color: #c9a04e; text-transform: uppercase; letter-spacing: 0.04em; padding-bottom: 4px; border-bottom: 1px solid rgba(201, 160, 78, 0.3); }
-.forks__lv { align-self: center; font: 700 11px/1 var(--wc-font-title); color: #c9a04e; text-align: center; }
-.forks__lv.locked { color: #6b6457; }
-.forks__cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.fork-node { all: unset; box-sizing: border-box; position: relative; width: 52px; height: 52px; border-radius: 8px; display: grid; place-items: center; font-size: 24px; cursor: pointer;
-  background: radial-gradient(circle at 50% 35%, #3a3d44, #16181c); box-shadow: 0 0 0 1px #000, 0 0 0 2px #4a4f58, 0 3px 6px rgba(0, 0, 0, 0.6); }
-.fork-node.avail { box-shadow: 0 0 0 1px #000, 0 0 0 2px #c9a04e; }
-.fork-node.locked { filter: grayscale(1) brightness(0.5); }
-.fork-node.passed { filter: grayscale(0.8) brightness(0.55); }
-.fork-node.sel { transform: scale(1.06); }
-/* выбранный талант: тонкая переливающаяся фиолетовая обводка */
-.fork-node.chosen { box-shadow: 0 0 0 1px #000, 0 0 10px rgba(160, 90, 255, 0.55); }
-.fork-node.chosen::before { content: ""; position: absolute; inset: -2px; border-radius: 10px; padding: 2px; pointer-events: none;
-  background: linear-gradient(120deg, #4b1d9e, #b77bff, #e7c8ff, #7a3cf0, #4b1d9e); background-size: 300% 300%; animation: fork-shimmer 2.4s linear infinite;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
-@keyframes fork-shimmer { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
-.fork-node__name { max-width: 100%; text-align: center; font-size: 10px; line-height: 1.15; color: #b8ae9a; }
-.fork-node.chosen + .fork-node__name { color: #d6b4ff; }
-
-/* ---------- Дерево талантов (§18) ---------- */
-.ttree { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
-.ttree__cols { display: grid; gap: 4px; align-items: start; }
-.ttree__col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
-.ttree__col .forks__branch { width: 100%; margin-bottom: 4px; }
-.ttree__link { width: 2px; height: 10px; background: #4a4f58; }
-.ttree__link.on { background: #b77bff; }
-.ttree__link--gap { background: transparent; border-left: 2px dotted #3a3d44; width: 0; }
-.ttree .fork-node { width: 44px; height: 44px; font-size: 20px; }
-.fork-node--skill { border-radius: 50%; }
-.fork-node--skill.chosen::before { border-radius: 50%; }
-.fork-node__lv { position: absolute; right: -4px; bottom: -4px; font: 700 9px/1 var(--wc-font-body); font-style: normal; color: #c9a04e; background: #111; border-radius: 6px; padding: 2px 3px; }
-.fork-node__tag { position: absolute; left: -4px; top: -4px; font: 800 9px/1 var(--wc-font-body); font-style: normal; color: #111; background: #ffd23f; border-radius: 6px; padding: 2px 3px; }
-.skill-chip__kind--combo { background: #ffd23f; }
-
 /* ---------- Ритуал: типы скиллов и теги ---------- */
 .skill-chip__kind { margin-left: 6px; padding: 0 4px; border-radius: 3px; font: 700 9px/1.4 var(--wc-font-body); font-style: normal; color: #111; background: #c9a04e; vertical-align: middle; }
 .skill-chip--primer .skill-chip__kind { background: #7fd8ff; }

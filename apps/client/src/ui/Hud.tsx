@@ -1,5 +1,5 @@
 import { CurrencyPill, WcBadge, WcButton, WcIcon, WcLevel, WcProgressBar } from "@twilka/ui";
-import { getZone, OVERWEIGHT_THRESHOLD, statusInfo } from "@twilka/shared";
+import { FORMS, freePoints, getZone, OVERWEIGHT_THRESHOLD, statusInfo, type CharacterView } from "@twilka/shared";
 import { net } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
@@ -120,7 +120,7 @@ export function Hud() {
         <WcButton icon round iconSize={54} variant="stone" onClick={() => open("inventory")} aria-label="Inventory">
           <WcIcon name="backpack" size={26} />
         </WcButton>
-        <WcButton icon round iconSize={54} variant="stone" badge={ch.form.talentPoints > 0 ? ch.form.talentPoints : undefined} onClick={() => open("ritual")} aria-label="Battle Ritual">
+        <WcButton icon round iconSize={54} variant="stone" badge={ritualPoints(ch) || undefined} onClick={() => open("ritual")} aria-label="Battle Ritual">
           <WcIcon name="scroll" size={26} />
         </WcButton>
         <WcButton icon round iconSize={54} variant="stone" badge={partySize > 1 ? partySize : undefined} onClick={() => open("party")} aria-label="Party">
@@ -162,4 +162,10 @@ export function Hud() {
       </div>
     </div>
   );
+}
+
+/** свободные очки талантов: текущая форма + прошлые профессии (их можно докачать во вкладке Legacy) */
+function ritualPoints(ch: CharacterView): number {
+  const legacy = (ch.ancestors ?? []).reduce((a, f) => a + (FORMS[f.type] ? freePoints(FORMS[f.type], f.level, f.talents) : 0), 0);
+  return ch.form.talentPoints + legacy;
 }

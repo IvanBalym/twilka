@@ -80,6 +80,8 @@ export interface Character {
   legacy: string[];
   /** наследие: выбранные таланты прошлых профессий (форма → узлы); действуют во всех формах ветки HUMAN */
   legacyTalents: Partial<Record<FormType, Record<string, number>>>;
+  /** уровень прошлой профессии на момент смены (для очков её дерева) */
+  legacyLevels?: Partial<Record<FormType, number>>;
   hp: number | null;
   mp: number | null;
   autoAttack: boolean;
@@ -124,6 +126,7 @@ export function createCharacter(userId: string, name: string, gender: Gender, _c
     cards: {},
     legacy: [],
     legacyTalents: {},
+    legacyLevels: {},
     hp: null,
     mp: null,
     autoAttack: true,
@@ -163,7 +166,8 @@ export function changeProfession(ch: Character, to: FormType): InvResult {
   const old = ch.forms[from]!;
   const oldDef = getForm(from);
   for (const id of learnedSkills(oldDef, old.talents)) if (!ch.legacy.includes(id)) ch.legacy.push(id);
-  if (Object.keys(old.talents).length) ch.legacyTalents[from] = { ...old.talents };
+  ch.legacyTalents[from] = { ...old.talents };
+  (ch.legacyLevels ??= {})[from] = old.level;
   delete ch.forms[from];
   ch.forms[to] = newFormState(to);
   const n = activeGridSize(1);
@@ -458,6 +462,77 @@ export function resetTalents(ch: Character): InvResult {
   return { ok: true };
 }
 
+/** Скиллы наследия = скиллы, изученные в деревьях прошлых профессий */
+function recomputeLegacy(ch: Character) {
+  const ids = new Set<string>();
+  for (const [f, learned] of Object.entries(ch.legacyTalents ?? {})) if (learned) for (const id of learnedSkills(getForm(f as FormType), learned)) ids.add(id);
+  ch.legacy = [...ids];
+}
+
+/** Прошлые профессии с уровнем и деревом */
+export function ancestorsOf(ch: Character): { type: FormType; level: number; talents: Record<string, number> }[] {
+  return (Object.keys(ch.legacyTalents ?? {}) as FormType[]).map((type) => ({ type, level: ch.legacyLevels?.[type] ?? getForm(type).maxLevel, talents: ch.legacyTalents[type] ?? {} }));
+}
+
+/**
+ * Заменить набор талантов формы целиком: черновик из окна талантов (текущая форма)
+ * или перераспределение прошлой профессии. Скиллы, которых больше нет, уходят из Сиквенса и Колоды.
+ */
+export function applyTalents(ch: Character, form: FormType, learned: Record<string, number>): InvResult {
+  if (!learned || typeof learned !== "object") return { ok: false, reason: "Bad talents" };
+  const def = getForm(form);
+  if (!def) return { ok: false, reason: "Unknown form" };
+  const clean: Record<string, number> = {};
+  for (const [id, r] of Object.entries(learned)) {
+    const n = def.talents.find((t) => t.id === id);
+    if (n && !n.granted && r > 0) clean[id] = Math.min(n.maxRank, Math.floor(r));
+  }
+  const fs = ch.forms[form];
+  const isAncestor = !fs && ch.legacyTalents?.[form] != null;
+  if (!fs && !isAncestor) return { ok: false, reason: "Form not unlocked" };
+  const level = fs ? fs.level : (ch.legacyLevels?.[form] ?? def.maxLevel);
+  if (!talentsValid(def, level, clean)) return { ok: false, reason: "These talents don't fit the tree" };
+
+  if (isAncestor) {
+    ch.legacyTalents[form] = clean;
+    recomputeLegacy(ch);
+    // скиллы наследия, которых больше нет, — из Сиквенса активной профессии
+    const cur = activeForm(ch);
+    const known = new Set([...ch.legacy, ...learnedSkills(getForm(cur.type), cur.talents)]);
+    if (getForm(cur.type).rotation === "SEQUENCE") cur.sequence = cur.sequence.filter((s) => known.has(s) || !isTalentSkill(s));
+    return { ok: true };
+  }
+
+  // текущая или другая открытая форма: сначала снять всё, потом выдать заново (карты и слоты)
+  const was = ch.activeForm;
+  ch.activeForm = form;
+  const before = new Set(learnedSkills(def, fs!.talents));
+  const seqBefore = [...fs!.sequence];
+  resetTalents(ch);
+  for (const t of def.talents) {
+    if (!clean[t.id]) continue;
+    fs!.talents[t.id] = clean[t.id];
+    if (t.skillId) {
+      if (def.rotation === "SEQUENCE") continue;
+      grantTalentSkill(ch, fs!, def, t.skillId, t.copies ?? 1);
+    }
+  }
+  if (def.rotation === "SEQUENCE") {
+    // порядок игрока сохраняется; новые скиллы — в конец, пока не превышен мягкий лимит
+    const after = new Set(learnedSkills(def, fs!.talents));
+    const keep = seqBefore.filter((s) => after.has(s) || !before.has(s));
+    for (const id of after) if (!before.has(id) && !keep.includes(id) && keep.length < SEQ_SOFT_CAP) keep.push(id);
+    fs!.sequence = keep.length ? keep : [...def.starterSkills];
+  }
+  ch.activeForm = was;
+  return { ok: true };
+}
+
+/** скилл выдаётся каким-нибудь деревом талантов (а не предметом) */
+function isTalentSkill(id: string): boolean {
+  return Object.values(FORMS).some((f) => f.talents.some((t) => t.skillId === id));
+}
+
 /** Старые сохранения после смены деревьев: неверный набор талантов сбрасывается */
 export function sanitizeTalents(ch: Character) {
   for (const fs of Object.values(ch.forms) as FormState[]) {
@@ -468,6 +543,13 @@ export function sanitizeTalents(ch: Character) {
     resetTalents(ch);
     ch.activeForm = was;
   }
+  let legacyChanged = false;
+  for (const a of ancestorsOf(ch)) {
+    if (talentsValid(getForm(a.type), a.level, a.talents)) continue;
+    ch.legacyTalents[a.type] = {};
+    legacyChanged = true;
+  }
+  if (legacyChanged) recomputeLegacy(ch);
 }
 
 /** Слить предмет from в такой же into: ранг +1, from исчезает */
@@ -517,7 +599,8 @@ export function viewOf(ch: Character): CharacterView {
     name: ch.name,
     gender: ch.gender,
     gold: ch.gold,
-    forms: (Object.values(ch.forms) as FormState[]).map((f) => ({ type: f.type, name: getForm(f.type).name, level: f.level })),
+    forms: (Object.values(ch.forms) as FormState[]).map((f) => ({ type: f.type, name: getForm(f.type).name, level: f.level, talents: f.talents })),
+    ancestors: ancestorsOf(ch).map((a) => ({ ...a, name: getForm(a.type).name })),
     form: {
       type: fs.type,
       name: def.name,

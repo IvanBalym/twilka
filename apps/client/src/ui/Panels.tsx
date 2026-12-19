@@ -6,7 +6,6 @@ import {
   MetalTabs,
   ShapeGrid,
   SHAPE_GRID_PAD,
-  StoneDrawer,
   WcButton,
   WcDivider,
   WcLevel,
@@ -20,9 +19,6 @@ import {
   FORMS,
   isGear,
   ITEMS,
-  SEQUENCE_SLOTS,
-  SEQ_SOFT_CAP,
-  SEQ_OVERFLOW_DELAY,
   ELEMENT_COLOR,
   isElement,
   skillKind,
@@ -31,10 +27,6 @@ import {
   starCells,
   OVERWEIGHT_THRESHOLD,
   canMerge,
-  spentPoints,
-  talentState,
-  totalPoints,
-  isLearned,
   tierOf,
   isKeyItem,
   sellPriceEach,
@@ -47,6 +39,7 @@ import { pushToast, useUi } from "../state/ui";
 import { ItemIcon, itemCard, itemRarity, statLines } from "./itemVisual";
 import { PartyPanel } from "./Party";
 import { QuestPanel } from "./Quests";
+import { RitualWindow } from "./ritual/RitualWindow";
 
 function close() {
   useUi.setState({ panel: null });
@@ -392,48 +385,6 @@ function SkillChip({ id, onClick, count, disabled, dim }: { id: string; onClick?
   );
 }
 
-function SequenceEditor() {
-  const ch = useUi((s) => s.character)!;
-  const [slots, setSlots] = useState<string[]>(ch.form.sequence);
-  useEffect(() => setSlots(ch.form.sequence), [ch.form.sequence]);
-  const pool = ch.form.skillPool;
-  const avail = new Set<string>(pool.filter((p) => p.available).map((p) => p.id));
-  return (
-    <>
-      <p className="ritual-hint">
-        Skills fire in a loop, left to right. A MOD empowers the next matching skill (by tags); if the next skill doesn&apos;t match, the mod fizzles. Past {SEQ_SOFT_CAP} slots the whole Ritual slows by {Math.round(SEQ_OVERFLOW_DELAY * 100)}% per extra slot.
-      </p>
-      <div className="seq-slots">
-        {Array.from({ length: Math.min(SEQUENCE_SLOTS, Math.max(4, slots.length + 1)) }, (_, i) => (
-          <div key={i} className={`seq-slot${i >= SEQ_SOFT_CAP ? " seq-slot--over" : ""}`} onClick={() => slots[i] && setSlots(slots.filter((_, k) => k !== i))}>
-            <span className="seq-slot__n">{i + 1}</span>
-            {slots[i] ? <SkillChip id={slots[i]} disabled={!avail.has(slots[i])} /> : <span className="seq-slot__empty">empty</span>}
-          </div>
-        ))}
-      </div>
-      <div className="wc-label" style={{ margin: "12px 0 6px" }}>
-        Available skills
-      </div>
-      <div className="skill-pool">
-        {pool.map((p) => (
-          <SkillChip
-            key={p.id}
-            id={p.id}
-            disabled={!p.available}
-            count={p.source === "item" ? "item" : p.source === "talent" ? "talent" : p.source === "legacy" ? "legacy" : undefined}
-            onClick={() => p.available && slots.length < SEQUENCE_SLOTS && setSlots([...slots, p.id])}
-          />
-        ))}
-      </div>
-      <div className="ritual-save">
-        <WcButton block disabled={!slots.length} onClick={() => net.setSequence(slots)}>
-          Save Ritual
-        </WcButton>
-      </div>
-    </>
-  );
-}
-
 function DeckEditor() {
   const ch = useUi((s) => s.character)!;
   const [deck, setDeck] = useState<string[]>(ch.form.deck);
@@ -484,104 +435,6 @@ function DeckEditor() {
   );
 }
 
-/**
- * Дерево талантов (docs/COMBAT.md §18): колонка = ветка, сверху вниз — глубина.
- * Круглые узлы — скиллы (без них скилла у героя нет), квадратные — пассивы и улучшения.
- * Линия от узла к узлу — требование; очков всегда меньше, чем узлов, капстоун — один на выбор.
- */
-function TalentsBody() {
-  const ch = useUi((s) => s.character)!;
-  const def = FORMS[ch.form.type];
-  const learned = ch.form.talents;
-  const level = ch.form.level;
-  const [selId, setSelId] = useState<string | null>(null);
-  const sel = def.talents.find((t) => t.id === selId) ?? null;
-  const selState = sel ? talentState(sel, def, learned, level) : null;
-  const iconOf = (t: (typeof def.talents)[number]) => t.icon ?? (t.skillId ? SKILLS[t.skillId]?.icon : undefined) ?? def.branches[t.col]?.icon ?? "◆";
-  const buyable = def.talents.filter((t) => !t.granted).length;
-  const selSkill = sel?.skillId ? SKILLS[sel.skillId] : undefined;
-  return (
-    <div className="ttree">
-      <div className="forks__top">
-        <span>
-          Points: <b>{ch.form.talentPoints}</b> · spent {spentPoints(learned, def)}/{totalPoints(def, def.maxLevel)} of {buyable} talents
-        </span>
-        {spentPoints(learned, def) > 0 && (
-          <WcButton size="sm" variant="stone" onClick={() => net.resetTalents()}>
-            Reset
-          </WcButton>
-        )}
-      </div>
-      <div className="ttree__cols" style={{ gridTemplateColumns: `repeat(${def.branches.length}, 1fr)` }}>
-        {def.branches.map((b, c) => {
-          const nodes = def.talents.filter((t) => t.col === c).sort((x, y) => x.row - y.row);
-          return (
-            <div key={c} className="ttree__col">
-              <div className="forks__branch">
-                {b.icon} {b.name}
-              </div>
-              {nodes.map((t, i) => {
-                const got = isLearned(t, learned);
-                const st = talentState(t, def, learned, level).state;
-                const linked = i > 0 && t.requires?.includes(nodes[i - 1].id);
-                const skill = t.skillId ? SKILLS[t.skillId] : undefined;
-                return (
-                  <div key={t.id} className="forks__cell">
-                    {i > 0 && <span className={`ttree__link${linked ? "" : " ttree__link--gap"}${got ? " on" : ""}`} />}
-                    <button
-                      className={`fork-node${t.type === "active" ? " fork-node--skill" : ""}${got ? " chosen" : ""}${st === "excluded" ? " passed" : ""}${st === "locked" ? " locked" : ""}${st === "available" ? " avail" : ""}${selId === t.id ? " sel" : ""}`}
-                      onClick={() => setSelId(t.id === selId ? null : t.id)}
-                    >
-                      <span>{iconOf(t)}</span>
-                      {skill?.combo && <em className="fork-node__tag">C</em>}
-                      {!got && <em className="fork-node__lv">{t.level}</em>}
-                    </button>
-                    <small className="fork-node__name">{t.name}</small>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-      {sel && (
-        <div className="ttree__info">
-          <div className="talent__head">
-            <b>
-              {iconOf(sel)} {sel.name}
-            </b>
-            <small>
-              {def.branches[sel.col]?.name} · {sel.type === "active" ? (selSkill?.combo ? "combo skill" : "skill") : sel.group ? "capstone" : "passive"} · Lv {sel.level}
-            </small>
-          </div>
-          {sel.skillId && <SkillChip id={sel.skillId} />}
-          {!sel.skillId && <small>{sel.description}</small>}
-          {(sel.copies ?? 1) > 1 && <small>Adds {sel.copies} cards to your collection.</small>}
-          {sel.requires?.length ? <small>Needs: {sel.requires.map((r) => def.talents.find((t) => t.id === r)?.name ?? r).join(", ")}</small> : null}
-          {selState?.reason && <small className="quest__reason">{selState.reason}</small>}
-          {sel.granted && <small>Known from the start.</small>}
-          {selState?.state !== "maxed" && (
-            <WcButton size="sm" variant="gold" disabled={selState?.state !== "available"} onClick={() => net.learnTalent(sel.id)}>
-              Learn
-            </WcButton>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function RitualBody() {
-  const ch = useUi((s) => s.character)!;
-  return (
-    <MetalTabs
-      tabs={[
-        { id: "ritual", label: ch.form.mode === "SEQUENCE" ? "Sequence" : "Deck", content: ch.form.mode === "SEQUENCE" ? <SequenceEditor /> : <DeckEditor /> },
-        { id: "talents", label: ch.form.talentPoints > 0 ? `Talents (+${ch.form.talentPoints})` : "Talents", content: <TalentsBody /> },
-      ]}
-    />
-  );
-}
 
 // ---------------- Торговец / Алтарь / Сундук ----------------
 
@@ -721,9 +574,7 @@ export function Panels() {
       <ChainedModal open={panel === "inventory"} onClose={close} title={`Gear · ${ch.form.name}`} width={520}>
         <InventoryBody />
       </ChainedModal>
-      <StoneDrawer open={panel === "ritual"} onClose={close} title="Battle Ritual">
-        <RitualBody />
-      </StoneDrawer>
+      <RitualWindow open={panel === "ritual"} onClose={close} deck={<DeckEditor />} />
       <ChainedModal open={panel === "shop"} onClose={close} title="Trader" width={460}>
         <ShopBody />
       </ChainedModal>
