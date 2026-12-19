@@ -1,6 +1,6 @@
-// Деревня выживших: безопасная площадь с костром, торговцем, сундуком и алтарём.
+// Tarwell — посёлок Компании на скважине Old Number One (docs/WORLD_MAP.md): безопасная площадь с костром, торговцем, сундуком и алтарём.
 {
-  "region": { "id": "village", "name": "Деревня выживших", "shape": { "circle": [0, 44, 24] }, "biome": "village", "edge": 10, "levelBand": [0, 0], "music": "village", "safe": true },
+  "region": { "id": "tarwell", "name": "Tarwell", "shape": { "circle": [0, 44, 24] }, "biome": "village", "edge": 10, "levelBand": [0, 0], "music": "village", "safe": true },
   "steps": [
     { "flatten": { "shape": { "circle": [0, 44, 20] }, "height": 0, "edge": 8 } },
     { "clearing": { "at": [0, 44], "radius": 17 } },

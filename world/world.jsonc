@@ -10,7 +10,7 @@
   "defaultBiome": "forest",
   "baseNoise": { "amplitude": 0.4, "scale": 0.035 },
   // порядок важен: последующие регионы перекрашивают предыдущие
-  "regions": ["edge", "cursed_forest", "crypt_approach", "village"],
+  "regions": ["edge", "pitchwood", "lantern_hill", "tarwell"],
   "steps": [
     // Главная дорога: деревня → лес → два пандуса → склеп
     { "path": { "id": "main_road", "width": 6, "material": "dirt_road",

@@ -703,7 +703,7 @@ ID — из `twilka-assets/docs/ASSETS.md`. **(P1)** и **(P2)** — ассет 
 
 **Шаги к рецептам `world/`:**
 
-1. Переименовать регионы (`village` → Tarwell, `cursed_forest` → Pitchwood, `crypt_approach` → Lantern Hill), добавить им `squares` и `taint`.
+1. ~~Переименовать регионы~~ — сделано: `world/regions/tarwell.jsonc`, `pitchwood.jsonc`, `lantern_hill.jsonc` (биомы `village`, `cursed_forest`, `crypt_approach` не менялись). Осталось добавить регионам `squares` и `taint`.
 2. Поставить первую тайну — бадью Старой Первой. Она целиком внутри нынешнего мира и проверяет саму идею скрытых учителей.
 3. Сделать ассеты P0 в twilka-assets: `prop_derrick`, `prop_pipe`, `prop_seep_pocket`, `prop_grave_lantern`.
 4. Первая живая система: фонари Lantern Hill и счётчик загрязнения.
