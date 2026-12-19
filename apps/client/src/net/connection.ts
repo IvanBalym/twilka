@@ -2,7 +2,7 @@ import { Client, type Room } from "colyseus.js";
 import {
   ELEMENT_COLOR,
   FORMS,
-  unlocksAt,
+  totalPoints,
   skillElement,
   cardOf,
   INPUT_RATE_HZ,
@@ -206,6 +206,10 @@ function handleEvent(e: GameEvent) {
       skillVfx(e);
       if (e.s !== me) break;
       const sk = SKILLS[e.k];
+      if (e.c) {
+        const pos = entityPos(e.s);
+        if (pos) addFloat(pos.x, pos.z, "Combo!", "#ffd23f");
+      }
       if (sk?.negative) {
         const pos = entityPos(e.s);
         if (pos) addFloat(pos.x, pos.z, sk.name, "#c070ff");
@@ -230,10 +234,7 @@ function handleEvent(e: GameEvent) {
         const ch = useUi.getState().character;
         const def = ch ? FORMS[ch.form.type] : undefined;
         pushToast(`Level ${e.lv}!`, "good");
-        if (def) {
-          for (const id of unlocksAt(def, e.lv)) pushToast(`New ${def.rotation === "DECK" ? "card" : "skill"}: ${SKILLS[id]?.icon ?? ""} ${SKILLS[id]?.name ?? id}`, "good");
-          if (def.talents.some((t) => t.level === e.lv)) pushToast("A talent fork opened", "good");
-        }
+        if (def && totalPoints(def, e.lv) > totalPoints(def, e.lv - 1)) pushToast("+1 talent point", "good");
         platform.haptic("success");
       }
       break;

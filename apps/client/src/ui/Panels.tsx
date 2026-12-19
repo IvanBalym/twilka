@@ -33,9 +33,8 @@ import {
   canMerge,
   spentPoints,
   talentState,
-  forkLevel,
-  forkPick,
-  forkRows,
+  totalPoints,
+  isLearned,
   tierOf,
   isKeyItem,
   sellPriceEach,
@@ -369,6 +368,7 @@ function SkillChip({ id, onClick, count, disabled, dim }: { id: string; onClick?
         <b>
           {sk.name}
           {skillKind(sk) !== "action" && <em className="skill-chip__kind">{skillKind(sk) === "modifier" ? "MOD" : "PRIMER"}</em>}
+          {sk.combo && <em className="skill-chip__kind skill-chip__kind--combo">COMBO</em>}
         </b>
         {(sk.tags?.length || sk.modifier?.appliesTo?.length) ? (
           <span className="skill-chip__tags">
@@ -485,8 +485,9 @@ function DeckEditor() {
 }
 
 /**
- * Таланты-развилки: ряд = развилка (уровень слева), три узла = три ветки формы. В ряду берётся ровно один.
- * Выбранный узел обведён тонкой переливающейся фиолетовой рамкой; остальные в ряду гаснут.
+ * Дерево талантов (docs/COMBAT.md §18): колонка = ветка, сверху вниз — глубина.
+ * Круглые узлы — скиллы (без них скилла у героя нет), квадратные — пассивы и улучшения.
+ * Линия от узла к узлу — требование; очков всегда меньше, чем узлов, капстоун — один на выбор.
  */
 function TalentsBody() {
   const ch = useUi((s) => s.character)!;
@@ -496,53 +497,51 @@ function TalentsBody() {
   const [selId, setSelId] = useState<string | null>(null);
   const sel = def.talents.find((t) => t.id === selId) ?? null;
   const selState = sel ? talentState(sel, def, learned, level) : null;
-  const rows = forkRows(def);
   const iconOf = (t: (typeof def.talents)[number]) => t.icon ?? (t.skillId ? SKILLS[t.skillId]?.icon : undefined) ?? def.branches[t.col]?.icon ?? "◆";
+  const buyable = def.talents.filter((t) => !t.granted).length;
+  const selSkill = sel?.skillId ? SKILLS[sel.skillId] : undefined;
   return (
-    <div className="forks">
+    <div className="ttree">
       <div className="forks__top">
         <span>
-          Picks: <b>{ch.form.talentPoints}</b> · chosen {rows.filter((r) => forkPick(def, r, learned)).length}/{rows.length}
+          Points: <b>{ch.form.talentPoints}</b> · spent {spentPoints(learned, def)}/{totalPoints(def, def.maxLevel)} of {buyable} talents
         </span>
-        {spentPoints(learned) > 0 && (
+        {spentPoints(learned, def) > 0 && (
           <WcButton size="sm" variant="stone" onClick={() => net.resetTalents()}>
             Reset
           </WcButton>
         )}
       </div>
-      <div className="forks__grid">
-        <span />
-        {def.branches.map((b, c) => (
-          <div key={c} className="forks__branch">
-            {b.icon} {b.name}
-          </div>
-        ))}
-        {rows.map((r) => {
-          const lv = forkLevel(def, r);
-          const open = lv <= level;
-          const pick = forkPick(def, r, learned);
-          return [
-            <div key={`lv${r}`} className={`forks__lv${open ? "" : " locked"}`}>
-              Lv {lv}
-            </div>,
-            ...def.branches.map((_, c) => {
-              const t = def.talents.find((n) => n.row === r && n.col === c);
-              if (!t) return <span key={`${r}-${c}`} />;
-              const chosen = !!learned[t.id];
-              const st = talentState(t, def, learned, level).state;
-              return (
-                <div key={t.id} className="forks__cell">
-                  <button
-                    className={`fork-node${chosen ? " chosen" : ""}${pick && !chosen ? " passed" : ""}${!open ? " locked" : ""}${st === "available" ? " avail" : ""}${selId === t.id ? " sel" : ""}`}
-                    onClick={() => setSelId(t.id === selId ? null : t.id)}
-                  >
-                    <span>{iconOf(t)}</span>
-                  </button>
-                  <small className="fork-node__name">{t.name}</small>
-                </div>
-              );
-            }),
-          ];
+      <div className="ttree__cols" style={{ gridTemplateColumns: `repeat(${def.branches.length}, 1fr)` }}>
+        {def.branches.map((b, c) => {
+          const nodes = def.talents.filter((t) => t.col === c).sort((x, y) => x.row - y.row);
+          return (
+            <div key={c} className="ttree__col">
+              <div className="forks__branch">
+                {b.icon} {b.name}
+              </div>
+              {nodes.map((t, i) => {
+                const got = isLearned(t, learned);
+                const st = talentState(t, def, learned, level).state;
+                const linked = i > 0 && t.requires?.includes(nodes[i - 1].id);
+                const skill = t.skillId ? SKILLS[t.skillId] : undefined;
+                return (
+                  <div key={t.id} className="forks__cell">
+                    {i > 0 && <span className={`ttree__link${linked ? "" : " ttree__link--gap"}${got ? " on" : ""}`} />}
+                    <button
+                      className={`fork-node${t.type === "active" ? " fork-node--skill" : ""}${got ? " chosen" : ""}${st === "excluded" ? " passed" : ""}${st === "locked" ? " locked" : ""}${st === "available" ? " avail" : ""}${selId === t.id ? " sel" : ""}`}
+                      onClick={() => setSelId(t.id === selId ? null : t.id)}
+                    >
+                      <span>{iconOf(t)}</span>
+                      {skill?.combo && <em className="fork-node__tag">C</em>}
+                      {!got && <em className="fork-node__lv">{t.level}</em>}
+                    </button>
+                    <small className="fork-node__name">{t.name}</small>
+                  </div>
+                );
+              })}
+            </div>
+          );
         })}
       </div>
       {sel && (
@@ -552,14 +551,18 @@ function TalentsBody() {
               {iconOf(sel)} {sel.name}
             </b>
             <small>
-              {def.branches[sel.col]?.name} · Lv {sel.level}
+              {def.branches[sel.col]?.name} · {sel.type === "active" ? (selSkill?.combo ? "combo skill" : "skill") : sel.group ? "capstone" : "passive"} · Lv {sel.level}
             </small>
           </div>
-          <small>{sel.description}</small>
+          {sel.skillId && <SkillChip id={sel.skillId} />}
+          {!sel.skillId && <small>{sel.description}</small>}
+          {(sel.copies ?? 1) > 1 && <small>Adds {sel.copies} cards to your collection.</small>}
+          {sel.requires?.length ? <small>Needs: {sel.requires.map((r) => def.talents.find((t) => t.id === r)?.name ?? r).join(", ")}</small> : null}
           {selState?.reason && <small className="quest__reason">{selState.reason}</small>}
+          {sel.granted && <small>Known from the start.</small>}
           {selState?.state !== "maxed" && (
             <WcButton size="sm" variant="gold" disabled={selState?.state !== "available"} onClick={() => net.learnTalent(sel.id)}>
-              Choose
+              Learn
             </WcButton>
           )}
         </div>

@@ -49,7 +49,7 @@
   "war_crush": {
     "id": "war_crush",
     "name": "Crush",
-    "description": "150% AD; 210% AD against a bleeding target.",
+    "description": "150% AD; 210% AD against a bleeding target. Combo after a Strike: +40%.",
     "icon": "🔨",
     "target": "enemy",
     "range": 2.2,
@@ -69,7 +69,18 @@
     ],
     "tags": [
       "Strike"
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Strike"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.4
+        }
+      ]
+    }
   },
   "shield_bash": {
     "id": "shield_bash",
@@ -156,7 +167,7 @@
   "mage_aether_flash": {
     "id": "mage_aether_flash",
     "name": "Aether Flash",
-    "description": "130% AP; on a marked target, removes the Mark and hits all enemies within 3 m.",
+    "description": "130% AP; on a marked target, removes the Mark and hits all enemies within 3 m. Combo after a Spell: +30%.",
     "icon": "💥",
     "target": "enemy",
     "range": 8.0,
@@ -178,7 +189,18 @@
     ],
     "tags": [
       "Spell"
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Spell"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.3
+        }
+      ]
+    }
   },
   "time_rush": {
     "id": "time_rush",
@@ -317,7 +339,8 @@
       }
     ],
     "tags": [
-      "Throw"
+      "Throw",
+      "Poison"
     ]
   },
   "satyr_shadow_leap": {
@@ -379,7 +402,7 @@
   "satyr_blight_harvest": {
     "id": "satyr_blight_harvest",
     "name": "Blight Harvest",
-    "description": "Detonates all Poison stacks on the target: 35% AD+AP per stack, +10% per meter to the enemy.",
+    "description": "Detonates all Poison stacks on the target: 35% AD+AP per stack, +10% per meter to the enemy. Combo after a Poison or Throw card: +30%.",
     "icon": "☠️",
     "target": "enemy",
     "range": 8.0,
@@ -398,7 +421,19 @@
     ],
     "tags": [
       "Spell"
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Poison",
+        "Throw"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.3
+        }
+      ]
+    }
   },
   "satyr_adrenaline": {
     "id": "satyr_adrenaline",
@@ -447,7 +482,7 @@
   "satyr_reckless_bite": {
     "id": "satyr_reckless_bite",
     "name": "Reckless Bite",
-    "description": "160% AD, but costs you 20 HP.",
+    "description": "160% AD, but costs you 20 HP. Combo after a Strike: +40%.",
     "icon": "🦷",
     "target": "enemy",
     "range": 3.0,
@@ -467,7 +502,18 @@
     ],
     "tags": [
       "Strike"
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Strike"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.4
+        }
+      ]
+    }
   },
   "human_strike": {
     "id": "human_strike",
@@ -541,7 +587,7 @@
   "war_whirl": {
     "id": "war_whirl",
     "name": "Whirlwind",
-    "description": "80% AD to all enemies within 2.5 m.",
+    "description": "80% AD to all enemies within 2.5 m. Combo after a Throw: +50%.",
     "icon": "🌪️",
     "target": "enemy",
     "range": 2.5,
@@ -559,7 +605,18 @@
     ],
     "tags": [
       "Strike"
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Throw"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.5
+        }
+      ]
+    }
   },
   "mage_frost_wave": {
     "id": "mage_frost_wave",
@@ -592,7 +649,7 @@
       "Seep"
     ],
     "name": "Seep Jar",
-    "description": "Throws a jar of Seep: 50% AD and a Seep puddle (Oiled, slow). Fire ignites it.",
+    "description": "Throws a jar of Seep: 50% AD and a Seep puddle (Oiled, slow). Fire ignites it. Combo after a Throw: flies as 3 jars.",
     "icon": "🫙",
     "target": "enemy",
     "range": 6.0,
@@ -611,7 +668,18 @@
         "radius": 1.8,
         "durationMs": 7000
       }
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Throw"
+      ],
+      "mods": [
+        {
+          "type": "projectiles",
+          "count": 3
+        }
+      ]
+    }
   },
   "rough_handful": {
     "id": "rough_handful",
@@ -883,7 +951,7 @@
       "Strike"
     ],
     "name": "Execute",
-    "description": "130% AD; ×2 against targets below 30% HP.",
+    "description": "130% AD; ×2 against targets below 30% HP. Combo after a Strike: +30%.",
     "icon": "💀",
     "target": "enemy",
     "range": 2.2,
@@ -900,7 +968,18 @@
           "mult": 2
         }
       }
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Strike"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.3
+        }
+      ]
+    }
   },
   "mage_split": {
     "id": "mage_split",
@@ -1012,7 +1091,7 @@
       "Spell"
     ],
     "name": "Catalyst",
-    "description": "50% AP, then burns every elemental status on the target: 60% (AD+AP) each. Primer: next Spell +20%.",
+    "description": "50% AP, then burns every elemental status on the target: 60% (AD+AP) each. Primer: next Spell +20%. Combo after a Fire skill: +50%.",
     "icon": "⚗️",
     "target": "enemy",
     "range": 8.0,
@@ -1038,6 +1117,17 @@
         {
           "type": "dmgPct",
           "pct": 0.2
+        }
+      ]
+    },
+    "combo": {
+      "after": [
+        "Fire"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.5
         }
       ]
     }
@@ -1207,7 +1297,7 @@
       "Throw"
     ],
     "name": "Marrow Lance",
-    "description": "A lance of bone: 160% AD at range.",
+    "description": "A lance of bone: 160% AD at range. Combo after a Strike: +50%.",
     "icon": "🔱",
     "target": "enemy",
     "range": 8.0,
@@ -1220,7 +1310,18 @@
         "type": "damage",
         "ad": 1.6
       }
-    ]
+    ],
+    "combo": {
+      "after": [
+        "Strike"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.5
+        }
+      ]
+    }
   },
   "sl_swarm": {
     "id": "sl_swarm",
@@ -1247,5 +1348,118 @@
         "around": "self"
       }
     ]
+  },
+  "rough_backswing": {
+    "id": "rough_backswing",
+    "kind": "action",
+    "tags": [
+      "Strike"
+    ],
+    "name": "Backswing",
+    "description": "Bring the pick back the other way: 80% AD. Combo after a Strike: +60% and a 0.8 s stun.",
+    "icon": "🔨",
+    "target": "enemy",
+    "range": 2.0,
+    "delayMs": 900,
+    "manaCost": 0,
+    "vfx": "bash",
+    "color": "#e8d8b0",
+    "effects": [
+      {
+        "type": "damage",
+        "ad": 0.8
+      }
+    ],
+    "combo": {
+      "after": [
+        "Strike"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.6
+        },
+        {
+          "type": "addStatus",
+          "status": "STUN",
+          "durationMs": 800
+        }
+      ]
+    }
+  },
+  "mage_ice_lance": {
+    "id": "mage_ice_lance",
+    "kind": "action",
+    "tags": [
+      "Spell",
+      "Ice"
+    ],
+    "name": "Ice Lance",
+    "description": "A shard of cold distillate: 110% AP and Chill. Combo after an Ice skill: +60%.",
+    "icon": "🧊",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1200,
+    "manaCost": 10,
+    "vfx": "bolt",
+    "color": "#bdf0ff",
+    "effects": [
+      {
+        "type": "damage",
+        "ap": 1.1
+      }
+    ],
+    "combo": {
+      "after": [
+        "Ice"
+      ],
+      "mods": [
+        {
+          "type": "dmgPct",
+          "pct": 0.6
+        }
+      ]
+    }
+  },
+  "mage_corrode": {
+    "id": "mage_corrode",
+    "kind": "action",
+    "tags": [
+      "Spell",
+      "Poison"
+    ],
+    "name": "Corrode",
+    "description": "Rot seeps into the wound: 60% AP and 2 Poison stacks. Combo after an Acid skill: repeats at 50%.",
+    "icon": "🦠",
+    "target": "enemy",
+    "range": 8.0,
+    "delayMs": 1100,
+    "manaCost": 10,
+    "vfx": "bolt",
+    "color": "#8adf4a",
+    "effects": [
+      {
+        "type": "damage",
+        "ap": 0.6
+      },
+      {
+        "type": "status",
+        "status": "POISON",
+        "durationMs": 8000,
+        "stacks": 2,
+        "maxStacks": 5
+      }
+    ],
+    "combo": {
+      "after": [
+        "Acid"
+      ],
+      "mods": [
+        {
+          "type": "repeat",
+          "pct": 0.5
+        }
+      ]
+    }
   }
 }

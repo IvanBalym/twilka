@@ -284,6 +284,21 @@ input { user-select: text; -webkit-user-select: text; }
 .fork-node__name { max-width: 100%; text-align: center; font-size: 10px; line-height: 1.15; color: #b8ae9a; }
 .fork-node.chosen + .fork-node__name { color: #d6b4ff; }
 
+/* ---------- Дерево талантов (§18) ---------- */
+.ttree { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.ttree__cols { display: grid; gap: 4px; align-items: start; }
+.ttree__col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.ttree__col .forks__branch { width: 100%; margin-bottom: 4px; }
+.ttree__link { width: 2px; height: 10px; background: #4a4f58; }
+.ttree__link.on { background: #b77bff; }
+.ttree__link--gap { background: transparent; border-left: 2px dotted #3a3d44; width: 0; }
+.ttree .fork-node { width: 44px; height: 44px; font-size: 20px; }
+.fork-node--skill { border-radius: 50%; }
+.fork-node--skill.chosen::before { border-radius: 50%; }
+.fork-node__lv { position: absolute; right: -4px; bottom: -4px; font: 700 9px/1 var(--wc-font-body); font-style: normal; color: #c9a04e; background: #111; border-radius: 6px; padding: 2px 3px; }
+.fork-node__tag { position: absolute; left: -4px; top: -4px; font: 800 9px/1 var(--wc-font-body); font-style: normal; color: #111; background: #ffd23f; border-radius: 6px; padding: 2px 3px; }
+.skill-chip__kind--combo { background: #ffd23f; }
+
 /* ---------- Ритуал: типы скиллов и теги ---------- */
 .skill-chip__kind { margin-left: 6px; padding: 0 4px; border-radius: 3px; font: 700 9px/1.4 var(--wc-font-body); font-style: normal; color: #111; background: #c9a04e; vertical-align: middle; }
 .skill-chip--primer .skill-chip__kind { background: #7fd8ff; }

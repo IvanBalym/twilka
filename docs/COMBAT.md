@@ -96,6 +96,8 @@ Primer = обычный `effects` + `primes: { appliesTo, mods }`.
 
 ## 5. Таланты
 
+> Заменено §18 (2026-12-20): развилки 1 из 3 и открытие скиллов уровнем отменены, скиллы берутся только из дерева.
+
 - Развилки: на заданных уровнях выбрать **1 из 3**. Всё взять нельзя, каждый выбор заметен.
 - В данных — `TalentNode` с `maxRank: 1` (отказ от «+10% за ранг»). Код дерева не меняется.
 - **Наследие:** скиллы и выбранные таланты прошлых классов остаются навсегда и доступны в Сиквенсе.
@@ -332,3 +334,57 @@ Primer = обычный `effects` + `primes: { appliesTo, mods }`.
 ## 17. Дальше
 - Предметы рюкзака — отдельным диалогом.
 - Перенос всего в код и данные (`forms.json`, `skills.json`, `types.ts`, UI), тексты — на английском.
+
+## 18. Деревья талантов v2 (2026-12-20)
+
+Заменяет развилки (§5) и открытие скиллов уровнем (§14). Таблицы скиллов в §6–§8 и §11 — история; источник правды — `forms.json`.
+
+**Принцип.** Скилла у героя нет, пока он не изучен в дереве. Ветка = цепочка: **скилл → улучшение → комбо-скилл → улучшение**, дальше — капстоун. Отдельная колонка — чистые пассивы.
+- Очко таланта за уровень с 2-го (`pointsEvery` — реже; у Sloughed каждые 2 уровня). Корень первой ветки (`granted`) бесплатный — это стартовый скилл.
+- Узел берётся, когда достигнут его уровень и изучены все `requires`.
+- Очков всегда меньше, чем узлов; капстоуны в одной `group` — берётся только один. Всё дерево не собрать никогда.
+- Новый скилл из таланта сам встаёт в Сиквенс (до 8 слотов). В Колоде узел даёт `copies` карт в коллекцию и колоду; сброс талантов их забирает.
+- Улучшения могут нести `skillMods.ops` — постоянные правки скилла тем же языком, что модификаторы (поверхность, площадь, снаряды, статус).
+- Human Memory: 2 + сумма `memory` изученных узлов (Embrace −1, Resist +1).
+- Старые наборы талантов, не проходящие проверку нового дерева, сбрасываются при входе (`sanitizeTalents`).
+
+**Комбо.** `SkillDef.combo = { after: Tag[], mods }`: если предыдущий action (модификаторы не в счёт) был с одним из тегов `after` и прошло не больше `COMBO_WINDOW_MS` (4 с), к скиллу применяются `mods`. В HUD — всплывающее «Combo!», в окне талантов и Ритуала — метка COMBO.
+
+Пример Roughneck: Pick Swing → Backswing (после удара: +60% и стан) — ближний бой; Lantern Toss → Seep Jar (после броска: летит тремя банками). Банка, упавшая на горящую цель или горящую землю от Hot Glass, сразу даёт Flashfire.
+
+Новые скиллы: **Backswing** (Roughneck), **Ice Lance** и **Corrode** (Distiller). Из дерева Roughneck убраны Handful, Brace, Second Wind и Double Shift — определения остались в `skills.json` (можно выдавать предметами). У Sloughed вне дерева пока Horn Call и Adrenaline.
+
+### Roughneck — 9 очков на 12 узлов
+
+| Ветка | Узлы (уровень) |
+|---|---|
+| ⛏️ Pick | **Pick Swing** (1 · старт) → Heavy Hands (2) → **Backswing** (4 · комбо) → Shoulder In (7) |
+| 🏮 Lantern | **Lantern Toss** (2) → Hot Glass (3) → **Seep Jar** (5 · комбо) → Volatile Mix (8) |
+| 🪨 Grit | Thick Skin (2) → Stubborn (4) → Work Rhythm (6) → Flash Point (6) → Last Breath (9) |
+
+### Breaker — 19 очков на 25 узлов
+
+| Ветка | Узлы (уровень) |
+|---|---|
+| 🩸 Butcher | **Heavy Strike** (1 · старт) → **Rend** (2) → Deep Cuts (5) → **Crush** (8 · комбо) → Open Veins (11) → Bloodletting (14) → **Execute** (16 · комбо) → Bloodletter (20 · капстоун) |
+| 🛡️ Bulwark | **Shield Bash** (3) → Heavy Bash (5) → **Hold the Line** (8) → Hold Fast (11) → Spiked Plate (14) → Unbreakable (20 · капстоун) |
+| 🪓 Brawler | **Throwing Axe** (2) → Ricochet (5) → **Cleave** (6) → **Whirlwind** (9 · комбо) → Momentum (12) → **Dip the Blade** (15) → Reckless (20 · капстоун) |
+| 🐂 Hide | Plating (3) → Thick Neck (6) → Battle Rhythm (10) → Blood Up (13) → Second Breath (17) |
+
+### Distiller — 19 очков на 27 узлов
+
+| Ветка | Узлы (уровень) |
+|---|---|
+| ✨ Still | **Arcane Bolt** (1 · старт) → Focused Bolt (2) → **Marking Spark** (4) → **Aether Flash** (7 · комбо) → **Split** (9) → **Linger** (12) → Overcharge (15) → **Siphon** (18) |
+| 🔥 Pyre | **Ember** (2) → Kindling (5) → **Catalyst** (8 · комбо) → Hot Still (11) → Flare (14) → Pilot Light (17) → Wellfire (20 · капстоун) |
+| ❄️ Rime | **Frost Wave** (3) → Quick Freeze (5) → **Ice Lance** (9 · комбо) → Brittle (12) → Deep Cold (15) → Hoarfrost (20 · капстоун) |
+| 🧪 Rot | **Caustic Flask** (4) → Lingering Acid (6) → **Corrode** (10 · комбо) → Contagion (13) → Caustic Bite (16) → Vitriol (18) → Blight (20 · капстоун) |
+
+### Sloughed — 20 очков на 30 узлов (очко каждые 2 уровня)
+
+| Ветка | Узлы (уровень) |
+|---|---|
+| 🦴 Embrace | **Rend** (2) → Hunger (6) → **Reckless Bite** (10 · комбо) → Wide Jaws (16) → **Feed** (20) → Rending Maw (24) → Drink Deep (30) → Abomination (40 · капстоун) |
+| 🪱 Symbiosis | **Venom Darts** (2) → Venom Glands (6) → **Blight Harvest** (10 · комбо) → Foresight (14) → Rich Harvest (18) → **Ooze Spit** (22) → **Swarm** (28) → Quickened (32) → Hive (40 · капстоун) |
+| 🧍 Resist | **Shadow Leap** (4) → Steady Self (6) → **Shed Skin** (10) → Human Flesh (16) → **Molt** (22) → Guarded (26) → Mending (32) → Warden of Self (40 · капстоун) |
+| 💀 Marrow | **Bone Spike** (1 · старт) → Sharpened Bone (4) → **Marrow Lance** (12 · комбо) → **Bone Shrapnel** (18) → **Marrow Armor** (26) → Dense Marrow (34) |

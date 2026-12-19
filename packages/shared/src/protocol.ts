@@ -200,7 +200,7 @@ export type GameEvent =
   | { type: "levelup"; t: string; lv: number }
   | { type: "exp"; t: string; v: number }
   | { type: "pickup"; t: string; i: string; q: number }
-  | { type: "cast"; s: string; k: string; t?: string; x?: number; z?: number; /** применённые модификаторы */ m?: string[]; /** стихия, добавленная модом */ el?: Element }
+  | { type: "cast"; s: string; k: string; t?: string; x?: number; z?: number; /** применённые модификаторы */ m?: string[]; /** сработало комбо */ c?: 1; /** стихия, добавленная модом */ el?: Element }
   /** урон по себе (негативные карты, проклятия) */
   | { type: "self_hurt"; t: string; v: number }
   | { type: "shuffle"; t: string }

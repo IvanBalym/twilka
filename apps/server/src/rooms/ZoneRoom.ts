@@ -85,7 +85,8 @@ import {
   type InputMsg,
   type InvMoveMsg,
   type InvMergeMsg,
-  type SkillMod,
+  type SkillModTotal,
+  COMBO_WINDOW_MS,
   type TalentFlag,
   type InvUseMsg,
   type JoinOptions,
@@ -166,7 +167,9 @@ interface PlayerEnt {
   /** скиллы Сиквенса, доступные сейчас (таланты + синергии) */
   available: Set<string>;
   /** модификаторы скиллов от талантов */
-  skillMods: Record<string, Required<SkillMod>>;
+  skillMods: Record<string, SkillModTotal>;
+  /** последний action (для комбо): теги и время */
+  lastAction: { tags: string[]; at: number } | null;
   /** особые механики талантов (docs/COMBAT.md §16) */
   flags: Set<TalentFlag>;
   /** Last Breath уже сработал в этом бою */
@@ -549,6 +552,7 @@ export class ZoneRoom extends Room {
       tlKey: "",
       resetNext: false,
       modBuf: [],
+      lastAction: null,
       castSlowUntil: 0,
       curSpeed: derived.moveSpeed,
       prevSpeed: derived.moveSpeed,
@@ -1202,6 +1206,7 @@ export class ZoneRoom extends Room {
       if (now - p.lastCombatAt > OUT_OF_COMBAT_MS) {
         p.tl.reset();
         p.modBuf = [];
+        p.lastAction = null;
         p.cheatUsed = false;
         p.readyAt = now + 250;
       }
@@ -1284,12 +1289,18 @@ export class ZoneRoom extends Room {
     let leave: { radius: number; durationMs: number } | null = null;
     const extraStatuses: HitCtx["statuses"] = [];
     const applied: string[] = [];
-    for (const m of p.modBuf) {
+    // постоянные правки от талантов и комбо идут тем же конвейером, что моды из буфера
+    const pipeline: { id: string; spec: ModSpec; own?: boolean }[] = [...p.modBuf];
+    const talentOps = p.skillMods[sk.id]?.ops;
+    if (talentOps?.length) pipeline.push({ id: sk.id, spec: { mods: talentOps }, own: true });
+    const comboHit = !!(sk.combo && p.lastAction && now - p.lastAction.at <= COMBO_WINDOW_MS && sk.combo.after.some((t) => p.lastAction!.tags.includes(t)));
+    if (comboHit) pipeline.push({ id: sk.id, spec: { mods: sk.combo!.mods }, own: true });
+    for (const m of pipeline) {
       if (!modApplies(m.spec.appliesTo, baseTags)) {
         this.events.push({ type: "fizzle", t: p.id, k: m.id });
         continue;
       }
-      applied.push(m.id);
+      if (!m.own) applied.push(m.id);
       for (const op of m.spec.mods) {
         if (op.type === "projectiles") projectiles = Math.max(projectiles, op.count);
         else if (op.type === "repeat") repeat += op.pct;
@@ -1306,7 +1317,8 @@ export class ZoneRoom extends Room {
       const under = this.surfaceAt(target.x, target.z);
       if (under && !tags.includes(under.el)) tags.push(under.el);
     }
-    this.events.push({ type: "cast", s: p.id, k: sk.id, t: sk.target === "enemy" ? target.id : undefined, ...(applied.length ? { m: applied } : {}), ...(tags.length !== baseTags.length ? { el: tags.find(isElement) } : {}) });
+    p.lastAction = { tags: [...tags], at: now };
+    this.events.push({ type: "cast", s: p.id, k: sk.id, t: sk.target === "enemy" ? target.id : undefined, ...(comboHit ? { c: 1 as const } : {}), ...(applied.length ? { m: applied } : {}), ...(tags.length !== baseTags.length ? { el: tags.find(isElement) } : {}) });
 
     const flags = p.flags;
     // Abomination: негативные карты тоже бьют
@@ -1320,7 +1332,7 @@ export class ZoneRoom extends Room {
     const dmgMult = (1 + (p.skillMods[sk.id]?.dmgPct || 0)) * (1 + dmgPct);
     const ad = p.derived.ad * dmgMult, ap = p.derived.ap * dmgMult;
     const mobsAround = (cx: number, cz: number, r: number) => [...this.mobs.values()].filter((m) => !m.dead && dist2(cx, cz, m.x, m.z) <= (r + 0.45 * m.def.scale) ** 2);
-    const ctx: HitCtx = { tags, statuses: extraStatuses, knock: applied.includes("war_cleave") && flags.has("cleave_knock") };
+    const ctx: HitCtx = { tags, statuses: extraStatuses, knock: flags.has("cleave_knock") && (applied.includes("war_cleave") || sk.id === "war_whirl") };
     const rMul = 1 + (p.skillMods[sk.id]?.radiusPct || 0);
 
     // «Снаряды»: основная цель + ближайшие враги рядом; лишние снаряды — по основной цели слабее, поверхности — веером

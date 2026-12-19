@@ -28,6 +28,8 @@ export const HASTE_MIN_DELAY_MS = 350;
 /** скиллов в Сиквенсе / карт в руке Колоды */
 /** жёсткий предел длины Сиквенса (мягкий — SEQ_SOFT_CAP) */
 export const SEQUENCE_SLOTS = 16;
+/** окно комбо: следующий action должен случиться не позже, чем через столько мс после предыдущего */
+export const COMBO_WINDOW_MS = 4000;
 export const HAND_SIZE = 4;
 export const DECK_MIN = 8;
 export const DECK_MAX = 16;

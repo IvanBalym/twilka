@@ -19,11 +19,12 @@ import {
   ITEMS,
   SEQUENCE_SLOTS,
   SEQ_SOFT_CAP,
-  unlockedSkills,
-  unlocksAt,
+  learnedSkills,
+  talentsValid,
+  emptySkillMod,
+  type SkillModTotal,
   SKILLS,
   STARTER_CLASSES,
-  talentPoints,
   talentState,
   talentStatBlocks,
   talentSkillMods,
@@ -31,7 +32,6 @@ import {
   picksInBranch,
   humanMemoryLimit,
   type FormDef,
-  type SkillMod,
   type TalentFlag,
   freePoints,
   canMerge,
@@ -162,7 +162,7 @@ export function changeProfession(ch: Character, to: FormType): InvResult {
   // скиллы прошлой профессии остаются навсегда
   const old = ch.forms[from]!;
   const oldDef = getForm(from);
-  for (const id of [...oldDef.starterSkills, ...unlockedSkills(oldDef, old.level)]) if (!ch.legacy.includes(id)) ch.legacy.push(id);
+  for (const id of learnedSkills(oldDef, old.talents)) if (!ch.legacy.includes(id)) ch.legacy.push(id);
   if (Object.keys(old.talents).length) ch.legacyTalents[from] = { ...old.talents };
   delete ch.forms[from];
   ch.forms[to] = newFormState(to);
@@ -233,15 +233,16 @@ export function talentStats(ch: Character): StatBlock[] {
 }
 
 /** модификаторы скиллов от всех действующих талантов */
-export function allSkillMods(ch: Character): Record<string, Required<SkillMod>> {
-  const out: Record<string, Required<SkillMod>> = {};
+export function allSkillMods(ch: Character): Record<string, SkillModTotal> {
+  const out: Record<string, SkillModTotal> = {};
   for (const t of activeTalentSets(ch)) {
     for (const [id, m] of Object.entries(talentSkillMods(t.form, t.learned))) {
-      const cur = (out[id] ??= { dmgPct: 0, delayPct: 0, manaPct: 0, radiusPct: 0 });
+      const cur = (out[id] ??= emptySkillMod());
       cur.dmgPct += m.dmgPct;
       cur.delayPct += m.delayPct;
       cur.manaPct += m.manaPct;
       cur.radiusPct += m.radiusPct;
+      cur.ops.push(...m.ops);
     }
   }
   return out;
@@ -260,7 +261,7 @@ export function memoryCards(ch: Character): string[] {
   for (const [f, st] of Object.entries(ch.forms)) {
     const d = getForm(f as FormType);
     if (d.branch !== "HUMAN" || !st) continue;
-    for (const id of [...d.starterSkills, ...unlockedSkills(d, st.level)]) ids.add(id);
+    for (const id of learnedSkills(d, st.talents)) ids.add(id);
   }
   return [...ids].filter((id) => SKILLS[id]);
 }
@@ -276,8 +277,10 @@ export function skillPool(ch: Character, grid = gridOf(ch)): SkillPoolEntry[] {
   const fs = activeForm(ch);
   const def = getForm(fs.type);
   if (def.rotation !== "SEQUENCE") return [];
-  const out: SkillPoolEntry[] = [...new Set([...def.starterSkills, ...unlockedSkills(def, fs.level)])].map((id) => ({ id, source: "base", available: true }));
-  for (const t of def.talents) if (t.skillId) out.push({ id: t.skillId, source: "talent", available: !!fs.talents[t.id] });
+  // скиллы есть только через таланты: изученные — доступны, остальные показаны серыми
+  const known = new Set(learnedSkills(def, fs.talents));
+  const out: SkillPoolEntry[] = [];
+  for (const t of def.talents) if (t.skillId && !out.some((o) => o.id === t.skillId)) out.push({ id: t.skillId, source: t.granted ? "base" : "talent", available: known.has(t.skillId) });
   for (const id of ch.legacy ?? []) if (SKILLS[id] && !out.some((o) => o.id === id)) out.push({ id, source: "legacy", available: true });
   const granted = new Set(grid.grantedSkills.map((g) => g.skillId));
   // скиллы от предметов: доступные сейчас + те, что стоят в Сиквенсе, но синергия сломана
@@ -413,23 +416,58 @@ export function learnTalent(ch: Character, id: string): InvResult {
   const node = def.talents.find((t) => t.id === id);
   if (!node) return { ok: false, reason: "No such talent" };
   const st = talentState(node, def, fs.talents, fs.level);
-  if (st.state === "maxed") return { ok: false, reason: "Already chosen" };
-  if (st.state === "locked") return { ok: false, reason: st.reason ?? "Unavailable" };
+  if (st.state === "maxed") return { ok: false, reason: "Already learned" };
+  if (st.state !== "available") return { ok: false, reason: st.reason ?? "Unavailable" };
   const first = !fs.talents[id];
   fs.talents[id] = (fs.talents[id] || 0) + 1;
-  // новый активный скилл — сразу в свободный слот Сиквенса
-  if (first && node.skillId && def.rotation === "SEQUENCE" && fs.sequence.length < SEQUENCE_SLOTS) fs.sequence.push(node.skillId);
+  if (first && node.skillId) grantTalentSkill(ch, fs, def, node.skillId, node.copies ?? 1);
   return { ok: true };
+}
+
+/** новый скилл из таланта — сразу в Сиквенс (пока не превышен мягкий лимит) или картами в коллекцию и колоду */
+function grantTalentSkill(ch: Character, fs: FormState, def: FormDef, skillId: string, copies: number) {
+  if (def.rotation === "SEQUENCE") {
+    if (!fs.sequence.includes(skillId) && fs.sequence.length < SEQ_SOFT_CAP) fs.sequence.push(skillId);
+    return;
+  }
+  ch.cards[skillId] = (ch.cards[skillId] || 0) + copies;
+  for (let i = 0; i < copies && fs.deck.length < deckLimit(fs.level); i++) fs.deck.push(skillId);
 }
 
 export function resetTalents(ch: Character): InvResult {
   const fs = activeForm(ch);
   const def = getForm(fs.type);
-  const lost = new Set(def.talents.filter((t) => fs.talents[t.id] && t.skillId).map((t) => t.skillId!));
+  const lostNodes = def.talents.filter((t) => fs.talents[t.id] && !t.granted && t.skillId);
+  const keep = new Set(learnedSkills(def, {}));
   fs.talents = {};
-  fs.sequence = fs.sequence.filter((s) => !lost.has(s));
-  if (!fs.sequence.length && def.rotation === "SEQUENCE") fs.sequence = [...def.starterSkills];
+  if (def.rotation === "SEQUENCE") {
+    const lost = new Set(lostNodes.map((t) => t.skillId!).filter((s) => !keep.has(s)));
+    fs.sequence = fs.sequence.filter((s) => !lost.has(s));
+    if (!fs.sequence.length) fs.sequence = [...def.starterSkills];
+  } else {
+    // карты из талантов уходят из коллекции и колоды
+    for (const t of lostNodes) {
+      const id = t.skillId!;
+      ch.cards[id] = Math.max(0, (ch.cards[id] || 0) - (t.copies ?? 1));
+      if (!ch.cards[id]) delete ch.cards[id];
+      let extra = fs.deck.filter((c) => c === id).length - (ch.cards[id] || 0);
+      fs.deck = fs.deck.filter((c) => c !== id || extra-- <= 0);
+    }
+    if (fs.deck.length < DECK_MIN) fs.deck = [...def.starterSkills];
+  }
   return { ok: true };
+}
+
+/** Старые сохранения после смены деревьев: неверный набор талантов сбрасывается */
+export function sanitizeTalents(ch: Character) {
+  for (const fs of Object.values(ch.forms) as FormState[]) {
+    const def = getForm(fs.type);
+    if (talentsValid(def, fs.level, fs.talents)) continue;
+    const was = ch.activeForm;
+    ch.activeForm = fs.type;
+    resetTalents(ch);
+    ch.activeForm = was;
+  }
 }
 
 /** Слить предмет from в такой же into: ранг +1, from исчезает */
@@ -465,15 +503,6 @@ export function grantExp(ch: Character, amount: number): number[] {
     fs.exp -= expToNext(fs.level);
     fs.level++;
     ups.push(fs.level);
-    // новые скиллы уровня: в Сиквенс (пока не превышен мягкий лимит) или картой в коллекцию и колоду
-    for (const id of unlocksAt(def, fs.level)) {
-      if (def.rotation === "SEQUENCE") {
-        if (!fs.sequence.includes(id) && fs.sequence.length < SEQ_SOFT_CAP) fs.sequence.push(id);
-      } else {
-        ch.cards[id] = (ch.cards[id] || 0) + 1;
-        if (fs.deck.length < deckLimit(fs.level)) fs.deck.push(id);
-      }
-    }
   }
   if (fs.level >= def.maxLevel) fs.exp = 0;
   return ups;

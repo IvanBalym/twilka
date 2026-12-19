@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import type { FormType, Gender } from "@twilka/shared";
 import type { AuthResult } from "./auth";
-import { createCharacter, type Character } from "./character";
+import { createCharacter, sanitizeTalents, type Character } from "./character";
 
 /**
  * In-memory хранилище для MVP. Интерфейс повторяет будущий репозиторий
@@ -24,6 +24,7 @@ class MemoryStore {
       ch = createCharacter(userId, auth.name, gender === "FEMALE" ? "FEMALE" : "MALE", cls);
       this.characters.set(userId, ch);
     }
+    sanitizeTalents(ch);
     return ch;
   }
 
