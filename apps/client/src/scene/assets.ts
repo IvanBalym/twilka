@@ -4,17 +4,27 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { FORMS, MOBS, ZONES, generateProps, getObstacles, type FormType, type Gender } from "@twilka/shared";
 
 /**
- * Модели лежат в apps/client/public/assets/models (собираются tools/assets/build_assets.py из паков KayKit).
+ * Модели лежат в apps/client/public/assets/models (собираются tools/assets/build_assets.py):
+ * персонажи, анимации и props.glb — из паков KayKit; env/<группа>.glb и ground/<материал>.png — наше
+ * окружение из twilka-assets (build_assets.py --env).
  * VITE_ASSETS_URL позволяет отдавать их с CDN/отдельного репозитория без пересборки клиента.
  */
 export const ASSETS_URL = ((import.meta.env.VITE_ASSETS_URL as string | undefined) || "/assets/models").replace(/\/$/, "");
-const VERSION = "v3";
+const VERSION = "v4";
+
+/** Группы окружения (build_assets.py → ENV_GROUPS) */
+export const ENV_GROUPS = ["veg", "rock", "cliff", "cave", "bld", "prop"] as const;
 
 export const urls = {
   character: (id: string) => `${ASSETS_URL}/characters/${id}.glb?${VERSION}`,
   anims: `${ASSETS_URL}/anims/rig_medium.glb?${VERSION}`,
   props: `${ASSETS_URL}/props/props.glb?${VERSION}`,
+  env: (group: string) => `${ASSETS_URL}/env/${group}.glb?${VERSION}`,
+  ground: (material: string) => `${ASSETS_URL}/ground/${material}.png?${VERSION}`,
 };
+
+/** props.glb и все env/*.glb — для поиска модели декора по id */
+export const modelUrls = [urls.props, ...ENV_GROUPS.map((g) => urls.env(g))];
 
 export const CHARACTER_SCALE = 0.85;
 
@@ -35,6 +45,7 @@ export function preloadAssets() {
   for (const id of ids) useGLTF.preload(urls.character(id));
   useGLTF.preload(urls.anims);
   useGLTF.preload(urls.props);
+  for (const g of ENV_GROUPS) useGLTF.preload(urls.env(g));
 }
 
 /** Декор и коллизии всех зон считаем в простое, чтобы переход через портал не ждал генерации */
@@ -138,8 +149,11 @@ export interface PropPart {
 const partsCache = new Map<string, PropPart[]>();
 const lambertByUuid = new Map<string, THREE.Material>();
 
-export function toLambert(m: THREE.Material): THREE.Material {
-  let out = lambertByUuid.get(m.uuid);
+/** Standard → Lambert; vertexColors — если у геометрии есть COLOR_0 (у моделей twilka-assets это запечённый
+ *  AO, градиент листвы, темнота тоннелей) */
+export function toLambert(m: THREE.Material, vertexColors = false): THREE.Material {
+  const key = vertexColors ? m.uuid + ":vc" : m.uuid;
+  let out = lambertByUuid.get(key);
   if (!out) {
     const src = m as THREE.MeshStandardMaterial;
     out = new THREE.MeshLambertMaterial({
@@ -150,10 +164,29 @@ export function toLambert(m: THREE.Material): THREE.Material {
       transparent: src.transparent,
       alphaTest: src.alphaTest,
       side: src.side,
+      vertexColors,
     });
-    lambertByUuid.set(m.uuid, out);
+    out.userData = { ...src.userData };   // extras glTF: tintable (листва красится цветом биома)
+    lambertByUuid.set(key, out);
   }
   return out;
+}
+
+/** Части модели декора: ищем prop_<id> (или prop_<id>__lod1) по всем файлам моделей.
+ *  lod1 — если у модели нет LOD1, берётся LOD0. */
+export function getModelParts(scenes: THREE.Object3D[], id: string, lod1 = false): PropPart[] {
+  if (lod1) {
+    const key = `${id}__lod1`;
+    const cached = partsCache.get(key);
+    if (cached) return cached;
+    for (const sc of scenes) if (sc.getObjectByName(`prop_${key}`)) return getPropParts(sc, key);
+    partsCache.set(key, getModelParts(scenes, id));
+    return partsCache.get(key)!;
+  }
+  const cached = partsCache.get(id);
+  if (cached) return cached;
+  for (const sc of scenes) if (sc.getObjectByName(`prop_${id}`)) return getPropParts(sc, id);
+  return [];
 }
 
 export function getPropParts(propsScene: THREE.Object3D, id: string): PropPart[] {
@@ -170,7 +203,7 @@ export function getPropParts(propsScene: THREE.Object3D, id: string): PropPart[]
       const rel = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
       const g = mesh.geometry.clone().applyMatrix4(rel);
       g.computeBoundingSphere();
-      parts.push({ geometry: g, material: toLambert(mesh.material) });
+      parts.push({ geometry: g, material: toLambert(mesh.material, !!g.getAttribute("color")) });
     });
   }
   partsCache.set(id, parts);

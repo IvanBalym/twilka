@@ -22,8 +22,8 @@
 
     { "scatter": { "set": "village_clutter", "shape": { "circle": [-13, 35, 5.5] }, "count": 3 } },
     { "scatter": { "set": "village_clutter", "shape": { "circle": [13, 53, 5.5] }, "count": 3 } },
-    { "place": { "model": "banner_red", "at": [-3, 26], "rot": 0 } },
-    { "place": { "model": "banner_red", "at": [3, 26], "rot": 0 } },
+    { "place": { "model": "prop_banner_01", "at": [-3, 26], "rot": 0 } },
+    { "place": { "model": "prop_banner_01", "at": [3, 26], "rot": 0 } },
     { "light": { "at": [0, 44], "y": 1.2, "color": "#ff9a4a", "intensity": 6, "radius": 9, "flicker": true } }
   ]
 }

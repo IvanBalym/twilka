@@ -44,6 +44,8 @@ export interface WorldIndex {
     color?: string;
     ambience: { sky?: string; fog?: { color: string; near: number; far: number }; ambient?: number; sun?: number; music?: string };
     particles: { type: string; density: number }[];
+    /** множитель цвета листвы (tintable-материалы моделей окружения) */
+    vegetationTint: string | null;
   }[];
   materials: Record<string, { name: string; procedural: { base: string; accent: string; dark: string; pattern: string; scale: number }; texture: string | null; priority: number }>;
   catalog: Record<string, { model: string; radius: number; solid: boolean }>;

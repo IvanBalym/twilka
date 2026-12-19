@@ -57,6 +57,8 @@ npm run world -- stats                         # тяжёлые чанки: де
 
 ## Как работают биомы
 
+- **`vegetationTint`** — цвет листвы биома (`#hex`): клиент умножает на него tintable-материалы листвы моделей twilka-assets (атлас листвы почти нейтральный).
+- **`particles`** — `[{ type, density }]`: тип — эффект `assets/models/fx/biome_<type>.json` (fireflies, butterflies, dragonflies, ground_fog, embers, chimney_smoke), density — множитель числа туч и частоты рождения.
 - **Наследование** (`extends`): списки `ground`, `doodads` и `particles` дополняются; если перечислить их в `replace`, они заменяются.
 - **`ground`**: запись с `weight` — обычная доля, ложится пятнами по шуму. Запись без `weight`, но с `where` — накладка поверх остального: камень на склонах, земля у троп.
 - **`doodads`**: `density` — вероятность посадки в узле сетки набора (шаг `spacing`). `where` — условия места: `nearPath`, `awayFromPath`, `slopeAbove`, `nearWater`, `nearCliff` и другие.

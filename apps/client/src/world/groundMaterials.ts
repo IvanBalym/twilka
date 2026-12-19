@@ -1,11 +1,14 @@
 import * as THREE from "three";
 import type { WorldIndex } from "@twilka/shared";
+import { urls } from "../scene/assets";
 
 /**
- * Процедурные текстуры земли (тайлящиеся 128×128) → один DataArrayTexture,
- * слой на материал. Позже material.texture может указывать на настоящий файл.
+ * Текстуры земли → один DataArrayTexture 256², слой на материал. Сначала слой рисуется процедурно
+ * (128², растянут), затем, если у материала есть texture, подгружается настоящий albedo
+ * assets/models/ground/<id>.png (twilka-assets, build_assets.py --env) и заменяет слой.
  */
 const SIZE = 128;
+const LAYER = 256;
 
 function hexToRgb(hex: string): [number, number, number] {
   const v = parseInt(hex.replace("#", ""), 16);
@@ -25,6 +28,34 @@ function rng(seed: number) {
 /** Рисуем с «заворотом» краёв, чтобы текстура тайлилась без швов */
 function wrapDraw(ctx: CanvasRenderingContext2D, draw: (ox: number, oy: number) => void) {
   for (const ox of [-SIZE, 0, SIZE]) for (const oy of [-SIZE, 0, SIZE]) draw(ox, oy);
+}
+
+/** Процедурный слой, растянутый до LAYER */
+function paintLayer(def: WorldIndex["materials"][string], seed: number): Uint8ClampedArray {
+  const src = document.createElement("canvas");
+  src.width = src.height = SIZE;
+  src.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(paint(def, seed)), SIZE, SIZE), 0, 0);
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = LAYER;
+  const ctx = cv.getContext("2d")!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(src, 0, 0, LAYER, LAYER);
+  return ctx.getImageData(0, 0, LAYER, LAYER).data;
+}
+
+/** Настоящая текстура материала → слой массива (асинхронно; до загрузки виден процедурный слой) */
+function loadLayer(id: string, layer: number, data: Uint8Array, tex: THREE.DataArrayTexture) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = LAYER;
+    const ctx = cv.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, LAYER, LAYER);
+    data.set(ctx.getImageData(0, 0, LAYER, LAYER).data, layer * LAYER * LAYER * 4);
+    tex.needsUpdate = true;
+  };
+  img.src = urls.ground(id);
 }
 
 function paint(def: WorldIndex["materials"][string], seed: number): Uint8ClampedArray {
@@ -137,9 +168,9 @@ export function getGroundTextures(index: WorldIndex): GroundTextures {
   const ids = Object.keys(index.materials);
   const key = ids.join(",");
   if (cached?.key === key) return cached.value;
-  const data = new Uint8Array(SIZE * SIZE * 4 * ids.length);
-  ids.forEach((id, i) => data.set(paint(index.materials[id], i + 1), i * SIZE * SIZE * 4));
-  const tex = new THREE.DataArrayTexture(data, SIZE, SIZE, ids.length);
+  const data = new Uint8Array(LAYER * LAYER * 4 * ids.length);
+  ids.forEach((id, i) => data.set(paintLayer(index.materials[id], i + 1), i * LAYER * LAYER * 4));
+  const tex = new THREE.DataArrayTexture(data, LAYER, LAYER, ids.length);
   tex.format = THREE.RGBAFormat;
   tex.type = THREE.UnsignedByteType;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -155,6 +186,9 @@ export function getGroundTextures(index: WorldIndex): GroundTextures {
     scale: Object.fromEntries(ids.map((id) => [id, index.materials[id].procedural.scale ?? 0.4])),
   };
   cached = { key, value };
+  ids.forEach((id, i) => {
+    if (index.materials[id].texture) loadLayer(id, i, data, tex);
+  });
   return value;
 }
 

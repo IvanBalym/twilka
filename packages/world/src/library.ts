@@ -63,6 +63,8 @@ export interface BiomeDef {
   doodads?: DoodadRule[];
   particles?: { type: string; density: number }[];
   ambience?: { sky?: string; fog?: { color: string; near: number; far: number }; ambient?: number; sun?: number; music?: string };
+  /** множитель цвета tintable-материалов (листва) моделей окружения, "#hex" sRGB */
+  vegetationTint?: string;
   mobs?: { pool: string[]; levelBand?: [number, number] };
   /** заменить, а не дополнить списки родителя */
   replace?: ("ground" | "doodads" | "particles")[];

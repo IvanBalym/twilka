@@ -1,18 +1,25 @@
-// Материалы земли. procedural — описание тайлящейся текстуры (генерируется в игре),
-// texture — путь к настоящей текстуре (позже, переопределяет procedural).
-// priority: при смешивании материал с большим приоритетом ложится поверх.
+// Материалы земли на текстурах twilka-assets. СГЕНЕРИРОВАНО: tools/world_export.py -- materials
+// (twilka-assets), руками не править — правки в таблицу MATERIALS скрипта.
+// texture — путь от корня ассетов без суффикса: <texture>_albedo.png, _normal.png (OpenGL), _orm.png
+//   (R = AO, G = roughness, B = height). tint — множитель albedo (sRGB hex). blend: "height" — на стыке
+//   выше тот, у кого больше height. procedural — запасной вид (дальний LOD, превью), снят с albedo × tint;
+//   scale = 1 / tile_m. priority: при смешивании материал с большим приоритетом ложится поверх.
 [
-  { "id": "grass_lush",  "name": "Сочная трава",   "priority": 10, "procedural": { "base": "#5d8a3c", "accent": "#78a64a", "dark": "#3e6427", "pattern": "grass",  "scale": 0.35 } },
-  { "id": "grass_dark",  "name": "Тёмная трава",   "priority": 12, "procedural": { "base": "#3f6e2a", "accent": "#55893a", "dark": "#284a1b", "pattern": "grass",  "scale": 0.35 } },
-  { "id": "grass_dead",  "name": "Мёртвая трава",  "priority": 13, "procedural": { "base": "#6b6a3c", "accent": "#857f4a", "dark": "#4a4828", "pattern": "grass",  "scale": 0.35 } },
-  { "id": "moss",        "name": "Мох",            "priority": 15, "procedural": { "base": "#4c6b3a", "accent": "#5f8045", "dark": "#33492a", "pattern": "moss",   "scale": 0.5 } },
-  { "id": "leaves",      "name": "Опавшая хвоя",   "priority": 16, "procedural": { "base": "#6b5a32", "accent": "#7f6a3a", "dark": "#4a3d22", "pattern": "litter", "scale": 0.6 } },
-  { "id": "dirt",        "name": "Земля",          "priority": 20, "procedural": { "base": "#7a6040", "accent": "#8c7050", "dark": "#5a452c", "pattern": "dirt",   "scale": 0.5 } },
-  { "id": "dirt_road",   "name": "Дорога",         "priority": 30, "procedural": { "base": "#8a7050", "accent": "#9c8260", "dark": "#6a5338", "pattern": "road",   "scale": 0.4 } },
-  { "id": "mud",         "name": "Грязь",          "priority": 25, "procedural": { "base": "#4a3d2c", "accent": "#5a4a36", "dark": "#33291d", "pattern": "mud",    "scale": 0.5 } },
-  { "id": "sand",        "name": "Песок",          "priority": 22, "procedural": { "base": "#b8a272", "accent": "#c9b588", "dark": "#97845a", "pattern": "sand",   "scale": 0.4 } },
-  { "id": "gravel",      "name": "Гравий",         "priority": 35, "procedural": { "base": "#77746c", "accent": "#8b887e", "dark": "#55524c", "pattern": "gravel", "scale": 0.3 } },
-  { "id": "rock",        "name": "Камень",         "priority": 40, "procedural": { "base": "#7d7a72", "accent": "#928f86", "dark": "#58554f", "pattern": "rock",   "scale": 0.6 } },
-  { "id": "rock_dark",   "name": "Тёмный камень",  "priority": 42, "procedural": { "base": "#4e4b48", "accent": "#625e5a", "dark": "#353330", "pattern": "rock",   "scale": 0.6 } },
-  { "id": "crypt_tiles", "name": "Плиты склепа",   "priority": 50, "procedural": { "base": "#5a5560", "accent": "#6c6772", "dark": "#3e3a44", "pattern": "tiles",  "scale": 0.5 } }
+  {"id": "grass_lush", "name": "Сочная трава", "priority": 10, "procedural": {"base": "#656c45", "accent": "#778153", "dark": "#4f5634", "pattern": "grass", "scale": 0.25}, "texture": "ground/ground_grass_short/ground_grass_short", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "grass"}},
+  {"id": "grass_dark", "name": "Тёмная трава", "priority": 12, "procedural": {"base": "#535f37", "accent": "#627143", "dark": "#404b29", "pattern": "grass", "scale": 0.25}, "texture": "ground/ground_grass_short/ground_grass_short", "tint": "#d4e2d2", "blend": "height", "walk": {"footstep": "grass"}},
+  {"id": "grass_dead", "name": "Мёртвая трава", "priority": 13, "procedural": {"base": "#99826b", "accent": "#ab957c", "dark": "#836c57", "pattern": "grass", "scale": 0.25}, "texture": "ground/ground_grass_dry/ground_grass_dry", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "grass"}},
+  {"id": "moss", "name": "Мох", "priority": 15, "procedural": {"base": "#516135", "accent": "#647544", "dark": "#414f2a", "pattern": "moss", "scale": 0.25}, "texture": "ground/ground_moss/ground_moss", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "moss"}},
+  {"id": "leaves", "name": "Опавшая хвоя", "priority": 16, "procedural": {"base": "#76604b", "accent": "#8d7863", "dark": "#5f4c37", "pattern": "litter", "scale": 0.25}, "texture": "ground/ground_forest_floor/ground_forest_floor", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "leaves"}},
+  {"id": "dirt", "name": "Земля", "priority": 20, "procedural": {"base": "#7a6755", "accent": "#836f5d", "dark": "#725f4e", "pattern": "dirt", "scale": 0.25}, "texture": "ground/ground_dirt_path/ground_dirt_path", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "dirt"}},
+  {"id": "dirt_road", "name": "Дорога", "priority": 30, "procedural": {"base": "#85755c", "accent": "#958367", "dark": "#746650", "pattern": "road", "scale": 0.25}, "texture": "ground/ground_dirt_road/ground_dirt_road", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "dirt"}},
+  {"id": "mud", "name": "Грязь", "priority": 25, "procedural": {"base": "#665a49", "accent": "#786c59", "dark": "#574c3d", "pattern": "mud", "scale": 0.25}, "texture": "ground/ground_mud_wet/ground_mud_wet", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "mud"}},
+  {"id": "sand", "name": "Песок", "priority": 22, "procedural": {"base": "#6d614d", "accent": "#726551", "dark": "#685c49", "pattern": "sand", "scale": 0.25}, "texture": "ground/ground_sand_shore/ground_sand_shore", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "sand"}},
+  {"id": "gravel", "name": "Гравий", "priority": 35, "procedural": {"base": "#93806a", "accent": "#a49079", "dark": "#81705e", "pattern": "gravel", "scale": 0.25}, "texture": "ground/ground_gravel/ground_gravel", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "gravel"}},
+  {"id": "rock", "name": "Камень", "priority": 40, "procedural": {"base": "#5c5c5b", "accent": "#676766", "dark": "#525251", "pattern": "rock", "scale": 0.25}, "texture": "ground/rock_cliff_01/rock_cliff_01", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "stone"}},
+  {"id": "rock_dark", "name": "Тёмный камень", "priority": 42, "procedural": {"base": "#424044", "accent": "#4a484d", "dark": "#3a393c", "pattern": "rock", "scale": 0.25}, "texture": "ground/rock_cliff_01/rock_cliff_01", "tint": "#bdb8c4", "blend": "height", "walk": {"footstep": "stone"}},
+  {"id": "crypt_tiles", "name": "Плиты склепа", "priority": 50, "procedural": {"base": "#6a594b", "accent": "#7a6555", "dark": "#5d5044", "pattern": "tiles", "scale": 0.25}, "texture": "ground/ground_crypt_tiles/ground_crypt_tiles", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "stone"}},
+  {"id": "ice", "name": "Лёд", "priority": 5, "procedural": {"base": "#778784", "accent": "#99a3a1", "dark": "#5e7373", "pattern": "rock", "scale": 0.25}, "texture": "ground/ground_ice_cracked/ground_ice_cracked", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "ice"}},
+  {"id": "frost", "name": "Иней", "priority": 14, "procedural": {"base": "#9fa6b4", "accent": "#a4abba", "dark": "#949ba9", "pattern": "moss", "scale": 0.25}, "texture": "ground/ground_frost/ground_frost", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "snow"}},
+  {"id": "snow", "name": "Снег", "priority": 38, "procedural": {"base": "#afb5c2", "accent": "#b3b9c5", "dark": "#aab0bd", "pattern": "sand", "scale": 0.25}, "texture": "ground/ground_snow/ground_snow", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "snow"}},
+  {"id": "cobble", "name": "Брусчатка", "priority": 32, "procedural": {"base": "#7a766b", "accent": "#89857b", "dark": "#696558", "pattern": "tiles", "scale": 0.25}, "texture": "ground/ground_cobble/ground_cobble", "tint": "#ffffff", "blend": "height", "walk": {"footstep": "stone"}}
 ]
