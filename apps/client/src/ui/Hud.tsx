@@ -1,28 +1,45 @@
-import { CurrencyPill, WcBadge, WcButton, WcIcon, WcLevel, WcProgressBar } from "@twilka/ui";
-import { getZone, OVERWEIGHT_THRESHOLD, statusInfo } from "@twilka/shared";
+import { useEffect, useRef, useState } from "react";
+import { FORMS, freePoints, getZone, OVERWEIGHT_THRESHOLD, statusInfo, type CharacterView } from "@twilka/shared";
 import { net } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
+import { Bar } from "./hud/Bar";
+import { HudIcon, interactIcon, Portrait, PotionArt } from "./hud/hudArt";
 import { PartyFrames, PartyInvitePrompt } from "./Party";
 import { SequenceRibbon } from "./Ribbon";
 import { QuestTracker } from "./Quests";
+import "./hud/hud.css";
 
-/** Иконки статусов: цвет стихии, рамка дебаффа; подпись — во всплывающей подсказке */
-function StatusIcons({ ids, align = "right" }: { ids: string[]; align?: "right" | "center" }) {
+/**
+ * Основной экран (docs/HUD.md). Сверху слева — портрет, полоски и статусы (баффы и дебаффы под HP и маной),
+ * справа — зона, золото и кнопки окон, по центру — цель. Снизу слева — лента Ритуала,
+ * справа — зелье и кнопка боя. Интерактив выезжает справа посередине.
+ */
+function StatusIcons({ ids, align = "left" }: { ids: string[]; align?: "left" | "center" }) {
   if (!ids.length) return null;
   return (
-    <div className={`hud-status hud-status--${align}`}>
+    <div className={`bh-status bh-status--${align}`}>
       {ids.map((id) => {
         const info = statusInfo(id);
         if (!info) return null;
         return (
-          <span key={id} className={`hud-status__ico${info.debuff ? " debuff" : ""}`} style={{ borderColor: info.color, boxShadow: `0 0 6px ${info.color}` }} title={info.name}>
+          <span key={id} className={`bh-status__ico${info.debuff ? " debuff" : ""}`} style={{ ["--c" as string]: info.color }} title={info.name}>
             {info.icon}
           </span>
         );
       })}
     </div>
   );
+}
+
+/** свободные очки талантов: текущая форма + прошлые профессии (их можно докачать во вкладке Legacy) */
+function ritualPoints(ch: CharacterView): number {
+  const legacy = (ch.ancestors ?? []).reduce((a, f) => a + (FORMS[f.type] ? freePoints(FORMS[f.type], f.level, f.talents) : 0), 0);
+  return ch.form.talentPoints + legacy;
+}
+
+function press(kind: "light" | "medium" = "light") {
+  platform.haptic(kind);
 }
 
 export function Hud() {
@@ -37,128 +54,182 @@ export function Hud() {
   const toasts = useUi((s) => s.toasts);
   const selfSt = useUi((s) => s.selfSt);
   const panel = useUi((s) => s.panel);
+
+  // новое очко таланта — одиночный расходящийся импульс на бейдже Ритуала
+  const pts = ch ? ritualPoints(ch) : 0;
+  const prevPts = useRef(pts);
+  const [ping, setPing] = useState(0);
+  useEffect(() => {
+    if (pts > prevPts.current) setPing((n) => n + 1);
+    prevPts.current = pts;
+  }, [pts]);
+
+  // цель: при гибели рамка отблёскивает и уходит вверх, а не пропадает
+  const [shownTarget, setShownTarget] = useState(target);
+  const [dying, setDying] = useState(false);
+  useEffect(() => {
+    if (target) {
+      setShownTarget(target);
+      setDying(false);
+      return;
+    }
+    if (!shownTarget) return;
+    setDying(true);
+    const t = setTimeout(() => {
+      setShownTarget(null);
+      setDying(false);
+    }, 420);
+    return () => clearTimeout(t);
+  }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [shake, setShake] = useState(0);
+  const [potionHit, setPotionHit] = useState(0);
+  const [used, setUsed] = useState<string | null>(null);
+
   if (!ch) return null;
   const zone = getZone(zoneId);
   const potion = ch.items.find((i) => i.storage === "BACKPACK" && i.itemId === "health_potion");
   const potionCount = ch.items.filter((i) => i.itemId === "health_potion").reduce((a, i) => a + i.qty, 0);
   const overweight = ch.weight > ch.form.stats.maxWeight * OVERWEIGHT_THRESHOLD;
   const open = (p: "inventory" | "ritual" | "party") => {
-    platform.haptic("light");
+    press("light");
     useUi.setState({ panel: p });
   };
+  const t = shownTarget;
+  const place = regionName ?? zone?.name ?? "";
 
   return (
-    <div className="wc-root">
-      {/* ---------- верх ---------- */}
-      <div className="hud-top">
-        <div className="hud-portrait">
-          <span className="hud-portrait-face">{ch.form.type === "SLOUGHED" ? "💀" : ch.form.type === "DISTILLER" ? "🧙" : ch.form.type === "BREAKER" ? "🛡️" : ch.gender === "FEMALE" ? "👩" : "🧔"}</span>
-          <WcLevel level={ch.form.level} className="hud-portrait-lv" />
+    <div className="wc-root bh">
+      {/* ---------- верх слева: портрет и полоски ---------- */}
+      <div className="bh-player">
+        <div className="bh-portrait">
+          <Portrait form={ch.form.type} female={ch.gender === "FEMALE"} />
+          <span className="bh-portrait__lv">{ch.form.level}</span>
         </div>
-        <div className="hud-bars">
-          <div className="hud-name">
-            {ch.name} <span>· {ch.form.name}</span>
+        <div className="bh-bars">
+          <div className="bh-name">
+            {ch.form.name}
+            <span>{ch.name}</span>
           </div>
-          <WcProgressBar value={hud.hp} max={hud.mhp} label height={15} />
+          <Bar value={hud.hp} max={hud.mhp} kind="hp" label height={16} />
+          <Bar value={hud.mp} max={hud.mmp} kind="mp" label height={14} />
+          <Bar value={ch.form.exp} max={ch.form.expNext} kind="exp" height={6} />
           <StatusIcons ids={selfSt} />
-          <WcProgressBar value={hud.mp} max={hud.mmp} kind="mana" label height={13} />
-          <WcProgressBar value={ch.form.exp} max={ch.form.expNext} kind="exp" height={5} />
         </div>
-        <div className="hud-right">
-          <CurrencyPill amount={ch.gold} />
-          <span className="wc-label hud-zone">
-            {regionName ?? zone?.name}
-            {channel != null && <small> · channel {channel}</small>}
-          </span>
-          {overweight && (
-            <WcBadge icon="scales" tone="warn">
-              Overloaded
-            </WcBadge>
-          )}
+      </div>
+
+      {/* ---------- верх справа: зона, золото, кнопки окон ---------- */}
+      <div className="bh-right">
+        <div className="bh-zone">
+          {place}
+          {channel != null && <span> · Ch. {channel}</span>}
+        </div>
+        <div className="bh-gold">
+          <HudIcon name="coin" size={18} />
+          <b>{ch.gold.toLocaleString("en-US")}</b>
+          {overweight && <span className="bh-over">Overloaded</span>}
+        </div>
+        <div className="bh-menu">
+          <button type="button" className="bh-sq" onClick={() => open("inventory")} aria-label="Backpack">
+            <HudIcon name="backpack" size={30} />
+          </button>
+          <button type="button" className={`bh-sq${pts > 0 ? " bh-sq--hot" : ""}`} onClick={() => open("ritual")} aria-label="Ritual">
+            <HudIcon name="altar" size={30} />
+            {pts > 0 && <span className="bh-sq__badge">{pts}</span>}
+            {ping > 0 && <i key={ping} className="bh-sq__ping" />}
+          </button>
+          <button type="button" className="bh-sq" onClick={() => open("party")} aria-label="Party">
+            <HudIcon name="party" size={30} />
+            {partySize > 1 && <span className="bh-sq__badge bh-sq__badge--cold">{partySize}</span>}
+          </button>
         </div>
       </div>
 
       <PartyFrames />
       <QuestTracker />
-      <SequenceRibbon />
       <PartyInvitePrompt />
 
-      {target && (
-        <div className="hud-target">
-          <div className="hud-target-name wc-title">
-            {target.name} <span>· {target.lv}</span>
+      {/* ---------- цель ---------- */}
+      {t && (
+        <div key={t.id} className={`bh-target${dying ? " bh-target--dead" : ""}`}>
+          <div className="bh-target__name">
+            {t.name} <span>· LV {t.lv}</span>
           </div>
-          <WcProgressBar value={target.hp} max={target.mhp} kind="danger" height={12} />
-          <StatusIcons ids={target.st} align="center" />
+          <Bar value={dying ? 0 : t.hp} max={t.mhp} kind="enemy" height={13} />
+          <StatusIcons ids={t.st} align="center" />
         </div>
       )}
 
-      <div className="toasts">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.kind}`}>
-            {t.text}
+      <div className="bh-toasts">
+        {toasts.map((x) => (
+          <div key={x.id} className={`bh-toast bh-toast--${x.kind}`}>
+            {x.text}
           </div>
         ))}
       </div>
 
-      {/* ---------- низ: кнопки по бокам от зоны джойстика ---------- */}
+      {/* ---------- интерактив: выезжает справа ---------- */}
       {nearby && !panel && (
-        <div className="interact-wrap">
-          <WcButton
-            variant="gold"
-            onClick={() => {
-              platform.haptic("light");
-              net.interact(nearby.id);
-            }}
-          >
-            {nearby.action}
-          </WcButton>
-        </div>
+        <button
+          key={nearby.id}
+          type="button"
+          className={`bh-interact${used === nearby.id ? " bh-interact--used" : ""}`}
+          onClick={() => {
+            press("light");
+            setUsed(nearby.id);
+            net.interact(nearby.id);
+            setTimeout(() => setUsed(null), 400);
+          }}
+        >
+          <HudIcon name={interactIcon(nearby.type)} size={40} />
+          <b>[ {nearby.action.toUpperCase()} ]</b>
+          <small>{nearby.name}</small>
+        </button>
       )}
 
-      <div className="hud-bottom-left">
-        <WcButton icon round iconSize={54} variant="stone" onClick={() => open("inventory")} aria-label="Inventory">
-          <WcIcon name="backpack" size={26} />
-        </WcButton>
-        <WcButton icon round iconSize={54} variant="stone" badge={ch.form.talentPoints > 0 ? ch.form.talentPoints : undefined} onClick={() => open("ritual")} aria-label="Battle Ritual">
-          <WcIcon name="scroll" size={26} />
-        </WcButton>
-        <WcButton icon round iconSize={54} variant="stone" badge={partySize > 1 ? partySize : undefined} onClick={() => open("party")} aria-label="Party">
-          <WcIcon name="crown" size={26} />
-        </WcButton>
-      </div>
+      {/* ---------- низ ---------- */}
+      <SequenceRibbon />
 
-      <div className="hud-bottom-right">
-        <WcButton
-          icon
-          round
-          iconSize={54}
-          variant="stone"
-          disabled={!potion}
-          badge={potionCount || undefined}
-          onClick={() => potion && net.use(potion.id)}
+      <div className="bh-actions">
+        <button
+          type="button"
+          key={`p${shake}`}
+          className={`bh-sq bh-potion${potion ? "" : " bh-potion--empty"}${shake ? " bh-shake" : ""}`}
+          onClick={() => {
+            if (!potion) {
+              platform.haptic("error");
+              setShake((n) => n + 1);
+              return;
+            }
+            press("light");
+            setPotionHit((n) => n + 1);
+            net.use(potion.id);
+          }}
           aria-label="Health potion"
         >
-          <span style={{ fontSize: 24 }}>🧪</span>
-        </WcButton>
-        <div className="hud-attack">
-          <WcButton
-            icon
-            round
-            iconSize={72}
-            variant={ch.autoAttack ? "danger" : "stone"}
-            pressed={ch.autoAttack}
-            onClick={() => {
-              platform.haptic("medium");
-              net.setAutoAttack(!ch.autoAttack);
-              useUi.setState({ character: { ...ch, autoAttack: !ch.autoAttack } });
-            }}
-            aria-label="Auto-combat"
-          >
-            <WcIcon name="sword" size={32} />
-          </WcButton>
-          <span className="wc-label">{ch.autoAttack ? "Fight" : "Pause"}</span>
-        </div>
+          {potionHit > 0 && <i key={potionHit} className="bh-potion__flash" />}
+          <PotionArt level={potion ? Math.min(1, potionCount / 5) : 0} size={36} />
+          <span key={potionCount} className="bh-potion__n">
+            {potionCount}
+          </span>
+        </button>
+        <button
+          type="button"
+          className={`bh-fight${ch.autoAttack ? " bh-fight--on" : ""}`}
+          onClick={() => {
+            press("medium");
+            net.setAutoAttack(!ch.autoAttack);
+            useUi.setState({ character: { ...ch, autoAttack: !ch.autoAttack } });
+          }}
+          aria-label="Auto-combat"
+          aria-pressed={ch.autoAttack}
+        >
+          <span className="bh-fight__art">
+            <HudIcon name={ch.autoAttack ? "swords" : "pause"} size={46} />
+          </span>
+          <b>{ch.autoAttack ? "FIGHT" : "PAUSE"}</b>
+          <small>AUTO</small>
+        </button>
       </div>
     </div>
   );

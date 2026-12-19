@@ -17,6 +17,8 @@ export const MSG = {
   TALENT_LEARN: "talent_learn",
   INV_MERGE: "inv_merge",
   TALENT_RESET: "talent_reset",
+  /** заменить набор талантов формы целиком (черновик → Apply, перераспределение предка) */
+  TALENT_APPLY: "talent_apply",
   FORM_SWITCH: "form_switch",
   ALTAR_RITUAL: "altar_ritual",
   PARTY_INVITE: "party_invite",
@@ -83,6 +85,11 @@ export interface InvMoveMsg {
 }
 export interface TalentLearnMsg {
   id: string;
+}
+/** Применить черновик: полный набор изученных узлов формы (текущей или предка по профессии) */
+export interface TalentApplyMsg {
+  form: FormType;
+  learned: Record<string, number>;
 }
 /** Слить предмет from в одинаковый предмет into (ранг +1) */
 export interface InvMergeMsg {
@@ -273,8 +280,10 @@ export interface CharacterView {
   gender: Gender;
   gold: number;
   form: FormView;
-  /** все открытые формы аккаунта */
-  forms: { type: FormType; name: string; level: number }[];
+  /** все открытые формы аккаунта (таланты — для просмотра дерева неактивной формы) */
+  forms: { type: FormType; name: string; level: number; talents: Record<string, number> }[];
+  /** прошлые профессии (предки по ветке HUMAN): их дерево можно докачать и перераспределить */
+  ancestors: { type: FormType; name: string; level: number; talents: Record<string, number> }[];
   /** активное поле этой формы + общий рюкзак */
   items: ItemInstance[];
   weight: number;

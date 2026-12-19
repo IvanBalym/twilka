@@ -105,6 +105,7 @@ import {
   type StatId,
   type StatusId,
   type TalentLearnMsg,
+  type TalentApplyMsg,
   type TimelineMsg,
   type ToastMsg,
 } from "@twilka/shared";
@@ -128,6 +129,7 @@ import {
   moveItem,
   removeItem,
   resetTalents,
+  applyTalents,
   ritualForms,
   setDeck,
   setSequence,
@@ -417,6 +419,16 @@ export class ZoneRoom extends Room {
       if (!p || !m) return;
       abandonQuest(p.ch.quests, m.id);
       p.dirty = true;
+    });
+    this.onMessage(MSG.TALENT_APPLY, (c, m: TalentApplyMsg) => {
+      const p = this.players.get(c.sessionId);
+      if (!p || !m) return;
+      const res = applyTalents(p.ch, m.form, m.learned);
+      if (!res.ok) return this.toast(c, res.reason, "warn");
+      this.refreshDerived(p);
+      this.rebuildTimeline(p);
+      p.dirty = true;
+      this.toast(c, "Talents applied", "good");
     });
     this.onMessage(MSG.TALENT_RESET, (c) => {
       const p = this.players.get(c.sessionId);
