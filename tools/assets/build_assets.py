@@ -1,17 +1,26 @@
 #!/usr/bin/env python3
 """
-Сборка игровых ассетов из паков KayKit (CC0) в компактные GLB для клиента.
+Сборка игровых ассетов в компактные GLB для клиента.
 
-  python3 tools/assets/build_assets.py <папка_с_распакованными_паками> [выход]
+  python3 tools/assets/build_assets.py <папка_с_распакованными_паками> [выход]     # KayKit (CC0)
+  python3 tools/assets/build_assets.py --env <twilka-assets> [выход]               # наше окружение
 
 Выход по умолчанию: apps/client/public/assets/models
   characters/*.glb  — персонажи как есть (одна текстура внутри)
   anims/rig_medium.glb — только нужные анимации из разных файлов, без мешей манекена
   props/props.glb   — оружие/щиты одним файлом, корневые узлы названы prop_<id>
+  env/<группа>.glb  — (--env) модели окружения из twilka-assets/raw по каталогу export/world/catalog.jsonc:
+                      узел prop_<id> — LOD0, prop_<id>__lod1 — LOD1 (если есть); картинки и материалы
+                      без повторов; группы — ENV_GROUPS
+  ground/<id>.png   — (--env) albedo материалов земли 256² из twilka-assets/export/world/ground
+  fx/biome_*.json   — (--env) частицы биомов из twilka-assets/raw/fx/effects с их текстурами fx/*.png;
+                      цвета палитры заранее переведены в linear rgb (поля rgb, colors_rgb, smoke_rgb),
+                      "biome:fog" остаётся — клиент берёт туман биома игры
 
 Что брать — в списках ниже. Никаких зависимостей кроме стандартной библиотеки.
 """
 import glob
+import hashlib
 import json
 import os
 import shutil
@@ -282,11 +291,203 @@ def build_props(root, out):
     print(f"  props: {len(PROPS)} моделей, {os.path.getsize(out) // 1024}K")
 
 
+# категория raw/<кат>/ → группа env/<группа>.glb (грузятся вместе, делёж — чтобы правка одной группы
+# не меняла остальные файлы в кеше браузера)
+ENV_GROUPS = {"veg": "veg", "rock": "rock", "ice": "rock", "snow": "rock", "cliff": "cliff", "cave": "cave",
+              "bld": "bld", "water": "bld", "prop": "prop", "ruin": "prop", "crypt": "prop", "grave": "prop"}
+
+
+def read_jsonc(path):
+    return json.loads("\n".join(l for l in open(path, encoding="utf-8") if not l.lstrip().startswith("//")))
+
+
+def copy_mesh_node(j, binc, ni, b, cache, mat_map):
+    """Узел со всеми потомками, меши копируются в общий буфер."""
+    out = []
+
+    def rec(i):
+        n = j["nodes"][i]
+        nn = {k: v for k, v in n.items() if k in ("translation", "rotation", "scale", "matrix")}
+        if "mesh" in n:
+            mesh = json.loads(json.dumps(j["meshes"][n["mesh"]]))
+            for pr in mesh["primitives"]:
+                mat = j["materials"][pr["material"]] if "material" in pr else {}
+                textured = "baseColorTexture" in mat.get("pbrMetallicRoughness", {})
+                attrs = {}
+                for k, v in pr["attributes"].items():
+                    if k == "TEXCOORD_0" and not textured:
+                        continue                 # UV без текстуры клиенту не нужны (Lambert без map)
+                    attrs[k] = b.copy_accessor(j, [binc], v, cache)
+                pr["attributes"] = attrs
+                if "indices" in pr:
+                    pr["indices"] = b.copy_accessor(j, [binc], pr["indices"], cache)
+                if "material" in pr:
+                    pr["material"] = mat_map[pr["material"]]
+            nn["mesh"] = mesh
+        kids = [rec(c) for c in n.get("children", [])]
+        if kids:
+            nn["children"] = kids
+        out.append(nn)
+        return nn
+
+    return rec(ni)
+
+
+def build_env(assets, out):
+    catalog = read_jsonc(os.path.join(assets, "export", "world", "catalog.jsonc"))
+    groups = {}
+    for e in catalog:
+        if e["model"] != e["id"]:
+            continue                             # вариант чужой модели (<id>_far → prop_<id>__lod1)
+        cat = e["file"].split("/")[0]
+        g = ENV_GROUPS.get(cat)
+        if g is None:
+            raise SystemExit(f"нет группы для категории {cat} ({e['id']}) — добавь в ENV_GROUPS")
+        groups.setdefault(g, []).append(e)
+    os.makedirs(os.path.join(out, "env"), exist_ok=True)
+    total = 0
+    for g, entries in sorted(groups.items()):
+        b = Builder()
+        out_j = {"asset": {"version": "2.0", "generator": "twilka build_assets --env"}, "scene": 0,
+                 "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [],
+                 "textures": [], "images": [], "samplers": [{"magFilter": 9729, "minFilter": 9987}]}
+        image_by_hash, material_by_key = {}, {}
+        for e in sorted(entries, key=lambda e: e["id"]):
+            j, binc = read_glb(os.path.join(assets, "raw", e["file"]))
+            cache = {}
+            tex_map = {}
+            for ti, t in enumerate(j.get("textures", [])):
+                im = j["images"][t["source"]]
+                bv = j["bufferViews"][im["bufferView"]]
+                data = binc[bv.get("byteOffset", 0):bv.get("byteOffset", 0) + bv["byteLength"]]
+                h = hashlib.md5(data).hexdigest()
+                if h not in image_by_hash:
+                    vi = b.add_view(data)
+                    out_j["images"].append({"bufferView": vi, "mimeType": im.get("mimeType", "image/png"),
+                                            "name": im.get("name", "")})
+                    out_j["textures"].append({"source": len(out_j["images"]) - 1, "sampler": 0})
+                    image_by_hash[h] = len(out_j["textures"]) - 1
+                tex_map[ti] = image_by_hash[h]
+            mat_map = {}
+            for mi, m in enumerate(j.get("materials", [])):
+                m = json.loads(json.dumps(m))
+                bct = m.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+                if bct is not None:
+                    bct["index"] = tex_map[bct["index"]]
+                for k in ("normalTexture", "occlusionTexture", "emissiveTexture"):
+                    m.pop(k, None)                   # клиент на Lambert: карты не используются
+                m.get("pbrMetallicRoughness", {}).pop("metallicRoughnessTexture", None)
+                key = json.dumps(m, sort_keys=True)
+                if key not in material_by_key:
+                    out_j["materials"].append(m)
+                    material_by_key[key] = len(out_j["materials"]) - 1
+                mat_map[mi] = material_by_key[key]
+            roots = j["scenes"][j.get("scene", 0)]["nodes"]
+            named = {j["nodes"][r].get("name", ""): r for r in roots}
+            lod0 = named.get(e["id"] + "_LOD0", named.get(e["id"], roots[0]))
+            parts = [("prop_" + e["id"], lod0)]
+            if e["id"] + "_LOD1" in named:
+                parts.append(("prop_" + e["id"] + "__lod1", named[e["id"] + "_LOD1"]))
+            for name, ri in parts:
+                tree = copy_mesh_node(j, binc, ri, b, cache, mat_map)
+
+                def flat(nn):                    # вложенное дерево → плоский список узлов glTF
+                    kids = [flat(c) for c in nn.pop("children", [])]
+                    if "mesh" in nn:
+                        out_j["meshes"].append(nn["mesh"])
+                        nn["mesh"] = len(out_j["meshes"]) - 1
+                    out_j["nodes"].append(nn)
+                    idx = len(out_j["nodes"]) - 1
+                    if kids:
+                        out_j["nodes"][idx]["children"] = kids
+                    return idx
+                child = flat(tree)
+                out_j["nodes"].append({"name": name, "children": [child]})
+                out_j["scenes"][0]["nodes"].append(len(out_j["nodes"]) - 1)
+        out_j["accessors"] = b.accessors
+        out_j["bufferViews"] = b.views
+        if not out_j["images"]:
+            for k in ("textures", "images", "samplers"):
+                del out_j[k]
+        path = os.path.join(out, "env", g + ".glb")
+        write_glb(path, out_j, bytes(b.bin))
+        total += os.path.getsize(path)
+        print(f"  env/{g}.glb: {len(entries)} моделей, {len(out_j['materials'])} материалов, "
+              f"{len(out_j.get('images', []))} картинок, {os.path.getsize(path) // 1024}K")
+    gsrc = os.path.join(assets, "export", "world", "ground")
+    gdst = os.path.join(out, "ground")
+    os.makedirs(gdst, exist_ok=True)
+    n = 0
+    for f in sorted(os.listdir(gsrc)):
+        if f.endswith(".png"):
+            shutil.copyfile(os.path.join(gsrc, f), os.path.join(gdst, f))
+            n += 1
+    print(f"  env: {total // 1024}K всего; ground: {n} текстур")
+
+
+def _lin(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [round(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4, 5) for v in c]
+
+
+def build_fx(assets, out):
+    """Эффекты biome_*: JSON с заранее разрешёнными цветами + текстуры, на которые они ссылаются."""
+    style = json.load(open(os.path.join(assets, "style", "style.json"), encoding="utf-8"))
+    pal = style["emissive"]["palette"]
+
+    def color(spec):
+        if spec.startswith("#"):
+            return _lin(spec)
+        if spec.startswith("albedo:"):
+            return _lin(style["albedo_colors"][spec[7:]])
+        if spec.startswith("tint:"):
+            return _lin(style["vegetation_tints"][spec[5:]])
+        if spec.startswith("biome:"):
+            return None
+        key, _, part = spec.partition(".")
+        return _lin(pal[key][part or "core"])
+
+    src = os.path.join(assets, "raw", "fx")
+    dst = os.path.join(out, "fx")
+    os.makedirs(dst, exist_ok=True)
+    books = json.load(open(os.path.join(src, "fx_flipbooks.json"), encoding="utf-8"))
+    textures = set()
+    ids = []
+    for f in sorted(glob.glob(os.path.join(src, "effects", "biome_*.json"))):
+        e = json.load(open(f, encoding="utf-8"))
+        for em in e["emitters"]:
+            textures.add(em["texture"])
+            if em["texture"] in books:
+                em["grid"] = books[em["texture"]]["grid"]
+                em["frames"] = books[em["texture"]]["frames"]
+            if "color" in em:
+                em["rgb"] = color(em["color"])
+            if "colors" in em:
+                em["colors_rgb"] = [color(c) for c in em["colors"]]
+            if "smoke" in em:
+                em["smoke_rgb"] = [_lin(h) for h in style["emissive"]["smoke"][em["smoke"]]]
+        e.pop("preview", None)
+        with open(os.path.join(dst, os.path.basename(f)), "w", encoding="utf-8") as fo:
+            json.dump(e, fo, ensure_ascii=False, separators=(",", ":"))
+        ids.append(e["id"])
+    for t in sorted(textures):
+        shutil.copyfile(os.path.join(src, t + ".png"), os.path.join(dst, t + ".png"))
+    size = sum(os.path.getsize(os.path.join(dst, x)) for x in os.listdir(dst))
+    print(f"  fx: {len(ids)} эффектов, {len(textures)} текстур, {size // 1024}K")
+
+
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    root = sys.argv[1]
     here = os.path.dirname(os.path.abspath(__file__))
+    if sys.argv[1] == "--env":
+        if len(sys.argv) < 3:
+            raise SystemExit(__doc__)
+        out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(here, "../../apps/client/public/assets/models")
+        build_env(sys.argv[2], out)
+        build_fx(sys.argv[2], out)
+        return
+    root = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "../../apps/client/public/assets/models")
     for d in ("characters", "anims", "props"):
         os.makedirs(os.path.join(out, d), exist_ok=True)

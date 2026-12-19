@@ -4,12 +4,13 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { FOG_OFFSET, shapeSdf, type Interactable, type WorldChunk, type WorldIndex, type WorldShape } from "@twilka/shared";
 import { world } from "../state/world";
-import { urls, getPropParts } from "../scene/assets";
+import { getModelParts, modelUrls } from "../scene/assets";
 import { getSpruceGeometry } from "../scene/models";
 import { House, InteractableView } from "../scene/Environment";
 import { setGroundProvider } from "../scene/ground";
 import { createTerrainMaterial, getGroundTextures } from "./groundMaterials";
 import { useWorld, worldClient } from "./worldClient";
+import { BiomeParticles } from "./BiomeParticles";
 
 /**
  * Открытый мир: ландшафт чанками (LOD по расстоянию), вода, декор инстансами,
@@ -38,6 +39,7 @@ export function WorldScene() {
   return (
     <>
       <Atmosphere index={index} />
+      <BiomeParticles index={index} />
       {chunks.map((c) => {
         const chunk = worldClient.field!.chunks.get(c.id);
         return chunk ? <TerrainChunk key={c.id} chunk={chunk} lod={c.lod} index={index} /> : null;
@@ -46,7 +48,7 @@ export function WorldScene() {
       <Suspense fallback={null}>
         {chunks.map((c) => {
           const chunk = worldClient.field!.chunks.get(c.id);
-          return chunk ? <ChunkDoodads key={c.id} chunk={chunk} index={index} /> : null;
+          return chunk ? <ChunkDoodads key={c.id} chunk={chunk} index={index} lod={c.lod} /> : null;
         })}
       </Suspense>
       <Placed index={index} />
@@ -203,6 +205,8 @@ interface Inst {
   z: number;
   s: number;
   rot: number;
+  /** vegetationTint биома в точке посадки (для tintable-материалов) */
+  tint: string | null;
 }
 
 const spruceMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -219,21 +223,30 @@ function InstancedPart({ geometry, material, items }: { geometry: THREE.BufferGe
       mesh.setMatrixAt(i, m);
     });
     mesh.instanceMatrix.needsUpdate = true;
+    // цветом биома красится только листва (ткань и флаги tintable тоже, но своим цветом — позже)
+    if (material.userData?.tintable && material.userData?.preset === "foliage") {
+      const c = new THREE.Color();
+      items.forEach((it, i) => mesh.setColorAt(i, it.tint ? c.set(it.tint) : c.set(0xffffff)));
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
     mesh.computeBoundingSphere();
-  }, [items]);
+  }, [items, material]);
   if (!items.length) return null;
   return <instancedMesh ref={ref} args={[geometry, material, items.length]} />;
 }
 
-function ChunkDoodads({ chunk, index }: { chunk: WorldChunk; index: WorldIndex }) {
-  const { scene } = useGLTF(urls.props);
+/** Декор чанка: модели из props.glb и env/*.glb; на дальних чанках (lod 2) — LOD1 моделей */
+function ChunkDoodads({ chunk, index, lod }: { chunk: WorldChunk; index: WorldIndex; lod: 1 | 2 }) {
+  const gltfs = useGLTF(modelUrls);
+  const scenes = useMemo(() => gltfs.map((g) => g.scene), [gltfs]);
   const groups = useMemo(() => {
     const map = new Map<string, Inst[]>();
     for (const d of chunk.doodads) {
       const model = index.catalog[d.c]?.model ?? d.c;
       let arr = map.get(model);
       if (!arr) map.set(model, (arr = []));
-      arr.push({ x: d.x, y: d.y, z: d.z, s: d.s, rot: d.r });
+      const bi = worldClient.field?.biomeAt(d.x, d.z) ?? -1;
+      arr.push({ x: d.x, y: d.y, z: d.z, s: d.s, rot: d.r, tint: index.biomes[bi]?.vegetationTint ?? null });
     }
     return [...map.entries()];
   }, [chunk, index]);
@@ -243,7 +256,9 @@ function ChunkDoodads({ chunk, index }: { chunk: WorldChunk; index: WorldIndex }
         model === "spruce" ? (
           <InstancedPart key={model} geometry={getSpruceGeometry()} material={spruceMat} items={items} />
         ) : (
-          getPropParts(scene, model).map((part, i) => <InstancedPart key={`${model}:${i}`} geometry={part.geometry} material={part.material} items={items} />)
+          getModelParts(scenes, model, lod === 2).map((part, i) => (
+            <InstancedPart key={`${model}:${lod}:${i}`} geometry={part.geometry} material={part.material} items={items} />
+          ))
         ),
       )}
     </>

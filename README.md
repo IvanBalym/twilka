@@ -56,7 +56,7 @@ npm run serve        # собрать клиент и запустить сер�
 
 ## 3D-модели
 
-Готовые к игре файлы лежат в `apps/client/public/assets/models` (~3.6 МБ):
+Готовые к игре файлы лежат в `apps/client/public/assets/models` (~3.6 МБ KayKit + ~13 МБ окружения):
 персонажи `characters/*.glb`, общий набор анимаций `anims/rig_medium.glb` (только нужные клипы, без мешей манекена),
 оружие `props/props.glb`. Собираются скриптом из распакованных паков KayKit:
 
@@ -64,6 +64,18 @@ npm run serve        # собрать клиент и запустить сер�
 git clone https://github.com/IvanBalym/twilka-assets ../twilka-assets
 python3 tools/assets/build_assets.py ../twilka-assets/packs
 ```
+
+Окружение открытого мира — наши модели из twilka-assets (не KayKit):
+
+```bash
+python3 tools/assets/build_assets.py --env ../twilka-assets
+```
+
+Получаются `env/<группа>.glb` (veg, rock, cliff, cave, bld, prop; узел `prop_<id>` — LOD0, `prop_<id>__lod1` — LOD1),
+`ground/<материал>.png` (albedo земли 256²) и `fx/biome_*.json` с текстурами (частицы биомов, рисует
+`apps/client/src/world/BiomeParticles.tsx`). Каталог, наборы и материалы мира (`world/catalog.jsonc`, `sets.jsonc`,
+`materials.jsonc`) копируются из `twilka-assets/export/world/` — их генерирует `tools/world_export.py` там.
+KayKit-окружение в `props.glb` пока остаётся: на него ссылаются старые зоны (`packages/shared/src/world.ts`) и лут.
 
 Что именно брать (персонажи, клипы, пропы окружения и лута) — списки в начале скрипта. Сырые паки живут в отдельном репозитории [twilka-assets](https://github.com/IvanBalym/twilka-assets).
 Модели можно отдавать с CDN: задайте `VITE_ASSETS_URL` при сборке клиента.
