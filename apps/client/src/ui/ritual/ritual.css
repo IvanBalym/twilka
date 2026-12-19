@@ -453,3 +453,37 @@ button.rg-plaque:active { transform: translateY(1px) scale(0.98); }
 @media (prefers-reduced-motion: reduce) {
   .rt *, .rt { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------------------------------------------------------------- Колода */
+.rt-deckx { position: relative; height: 100%; padding-top: 4px; }
+.rt-deckx__scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding-bottom: 120px; }
+.rt-deckx__scroll > .rt-subhead { position: sticky; top: 0; z-index: 4; }
+.rt-deckx__label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 0 4px; border-bottom: 1px solid rgba(200, 155, 60, 0.3); }
+.rt-deckx__label span { font: 700 12px/1.6 var(--wc-font-title); letter-spacing: 0.08em; color: var(--gold); }
+.rt-deckx__label small { font-size: 10.5px; color: var(--muted); text-align: right; }
+.rt-deckx__deck {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 4px;
+  padding: 12px 6px;
+  border-radius: 8px;
+  background: radial-gradient(100% 80% at 50% 40%, rgba(160, 32, 74, 0.08), transparent 70%), rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 1px #050403, inset 0 0 0 3px #2e261a, inset 0 0 30px rgba(0, 0, 0, 0.7);
+}
+.rt-dtile { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; cursor: pointer; animation: card-in 0.25s ease-out both; }
+.rt-dtile:active .rt-dtile__glyph { transform: scale(0.92); }
+.rt-dtile__glyph { position: relative; display: grid; place-items: center; transition: transform 0.08s ease-out; }
+.rt-dtile--bump .rt-dtile__glyph { animation: deck-bump 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes deck-bump { 0% { transform: scale(1.18); filter: brightness(1.6); } 100% { transform: none; } }
+.rt-dtile__n { position: absolute; right: -8px; bottom: -4px; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 9px; font: 800 11px/18px var(--wc-font-body); font-style: normal; text-align: center; color: #1a1208; background: radial-gradient(circle at 40% 30%, #fff1c4, #e8a83a); box-shadow: 0 0 0 1.5px #3a2608; }
+.rt-dtile__name { max-width: 100%; padding: 1px 4px; border-radius: 3px; background: rgba(12, 10, 8, 0.72); font: 700 10.5px/1.15 var(--wc-font-title); color: #efe2c2; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt-dtile__tag { font: 800 8px/1.2 var(--wc-font-body); letter-spacing: 0.08em; color: #ff8ac0; }
+.rt-dtile__tag--mem { color: #e8c27a; }
+.rt-dtile--neg { cursor: not-allowed; }
+.rt-dtile--neg .rg-node { filter: drop-shadow(0 0 8px rgba(200, 40, 120, 0.7)) saturate(1.2); }
+.rt-dtile--neg .rt-dtile__n { background: radial-gradient(circle at 40% 30%, #ffb0d0, #a0204a); color: #fff; }
+.rt-card--btn { all: unset; box-sizing: border-box; position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 6px; padding: 8px 7px 8px 6px; border-radius: 6px; cursor: pointer; background: var(--stone), linear-gradient(180deg, #2a2620, #14120f); box-shadow: 0 0 0 1px #050403, 0 0 0 2.5px #3e3424, inset 0 1px 0 rgba(255, 255, 255, 0.06); animation: card-in 0.3s ease-out both; text-align: left; }
+.rt-card--btn.rt-card--legacy { background: var(--stone), linear-gradient(180deg, #3a2a18, #1a120a); }
+.rt-card--full { filter: saturate(0.5) brightness(0.8); }
+.rt-card__plus { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 800 15px/1 var(--wc-font-body); font-style: normal; color: #1a1208; background: radial-gradient(circle at 40% 30%, #fff1c4, #c89b3c); box-shadow: 0 0 0 1.5px #3a2608, 0 0 8px rgba(255, 200, 90, 0.5); }
+.rt-deckx .rt-pool { min-height: 0; }

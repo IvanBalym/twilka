@@ -187,6 +187,7 @@ function handleEvent(e: GameEvent) {
     case "fizzle": {
       // модификатор сгорел: следующий скилл не подошёл по тегам
       if (e.t !== me) break;
+      useUi.setState({ fizzleAt: performance.now() });
       const pos = entityPos(me);
       if (pos) addFloat(pos.x, pos.z, `${SKILLS[e.k]?.name ?? e.k} fizzled`, "#8a8f99");
       break;

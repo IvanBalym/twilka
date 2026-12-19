@@ -43,6 +43,8 @@ export interface UiState {
   timeline: (TimelineMsg & { at: number }) | null;
   /** время последней перетасовки колоды — для анимации */
   shuffleAt: number;
+  /** время последнего сгоревшего модификатора — пар над лентой Ритуала */
+  fizzleAt: number;
 }
 
 /** UI-стейт для React. Позиции юнитов сюда НЕ кладём — они в state/world.ts */
@@ -71,6 +73,7 @@ export const useUi = create<UiState>(() => ({
   partyInvite: null,
   timeline: null,
   shuffleAt: 0,
+  fizzleAt: 0,
 }));
 
 let toastSeq = 0;

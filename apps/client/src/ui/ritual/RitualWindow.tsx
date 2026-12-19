@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { FORMS, freePoints, type FormType } from "@twilka/shared";
 import { net } from "../../net/connection";
 import { useUi } from "../../state/ui";
 import { Plaque, PointsPill } from "./glyphs";
+import { DeckEditor } from "./DeckEditor";
 import { Legend } from "./Legend";
 import { SequenceEditor } from "./SequenceEditor";
 import { TalentTree } from "./TalentTree";
@@ -24,7 +25,7 @@ interface FormTab {
  * Вкладка прошлой профессии даёт докачать и перераспределить её дерево; другие формы — смотреть и
  * перераспределять, переключаются они у Алтаря.
  */
-export function RitualWindow({ open, onClose, deck }: { open: boolean; onClose: () => void; deck: ReactNode }) {
+export function RitualWindow({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ch = useUi((s) => s.character);
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
@@ -39,10 +40,10 @@ export function RitualWindow({ open, onClose, deck }: { open: boolean; onClose: 
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!mounted || !ch) return null;
-  return createPortal(<RitualBody closing={closing} onClose={onClose} deck={deck} />, document.body);
+  return createPortal(<RitualBody closing={closing} onClose={onClose} />, document.body);
 }
 
-function RitualBody({ closing, onClose, deck }: { closing: boolean; onClose: () => void; deck: ReactNode }) {
+function RitualBody({ closing, onClose }: { closing: boolean; onClose: () => void }) {
   const ch = useUi((s) => s.character)!;
   const active = ch.form.type;
   const tabs = useMemo<FormTab[]>(() => {
@@ -156,7 +157,19 @@ function RitualBody({ closing, onClose, deck }: { closing: boolean; onClose: () 
               {ch.form.mode === "SEQUENCE" ? (
                 <SequenceEditor formName={ch.form.name} saved={ch.form.sequence} pool={ch.form.skillPool} onSave={(s) => net.setSequence(s)} onLearn={goLearn} />
               ) : (
-                <div className="rt-deck">{deck}</div>
+                <DeckEditor
+                  form={ch.form.type}
+                  formName={ch.form.name}
+                  saved={ch.form.deck}
+                  cards={ch.cards}
+                  memory={ch.form.memory}
+                  memoryLimit={ch.form.memoryLimit}
+                  deckLimit={ch.form.deckLimit}
+                  deckMin={ch.form.deckMin}
+                  talents={ch.form.talents}
+                  onSave={(d) => net.setDeck(d)}
+                  onLearn={goLearn}
+                />
               )}
             </div>
           )}

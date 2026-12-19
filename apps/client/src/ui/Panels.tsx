@@ -19,11 +19,7 @@ import {
   FORMS,
   isGear,
   ITEMS,
-  ELEMENT_COLOR,
-  isElement,
-  skillKind,
   shapeCells,
-  SKILLS,
   starCells,
   OVERWEIGHT_THRESHOLD,
   canMerge,
@@ -351,89 +347,7 @@ function InventoryBody() {
 
 // ---------------- Боевой Ритуал: Сиквенс / Колода / Таланты ----------------
 
-function SkillChip({ id, onClick, count, disabled, dim }: { id: string; onClick?: () => void; count?: string; disabled?: boolean; dim?: boolean }) {
-  const sk = SKILLS[id];
-  if (!sk) return null;
-  return (
-    <button className={`skill-chip skill-chip--${skillKind(sk)}${sk.negative ? " neg" : ""}${disabled ? " off" : ""}${dim ? " dim" : ""}`} onClick={onClick} title={sk.description}>
-      <span className="skill-chip__ico">{sk.icon || "✦"}</span>
-      <span className="skill-chip__body">
-        <b>
-          {sk.name}
-          {skillKind(sk) !== "action" && <em className="skill-chip__kind">{skillKind(sk) === "modifier" ? "MOD" : "PRIMER"}</em>}
-          {sk.combo && <em className="skill-chip__kind skill-chip__kind--combo">COMBO</em>}
-        </b>
-        {(sk.tags?.length || sk.modifier?.appliesTo?.length) ? (
-          <span className="skill-chip__tags">
-            {sk.tags?.map((t) => (
-              <i key={t} style={isElement(t) ? { color: ELEMENT_COLOR[t] === "#1c1a22" ? "#8a7cff" : ELEMENT_COLOR[t] } : undefined}>
-                {t}
-              </i>
-            ))}
-            {sk.modifier?.appliesTo?.length ? <i className="to">→ {sk.modifier.appliesTo.join(", ")}</i> : null}
-          </span>
-        ) : null}
-        <small>
-          {(sk.delayMs / 1000).toFixed(1)} s{sk.manaCost ? ` · ${sk.manaCost} mana` : ""}
-          {sk.range ? ` · ${sk.range} m` : ""}
-          {sk.cooldownMs ? ` · CD ${sk.cooldownMs / 1000} s` : ""}
-        </small>
-        <small className="skill-chip__desc">{sk.description}</small>
-      </span>
-      {count && <span className="skill-chip__count">{count}</span>}
-    </button>
-  );
-}
 
-function DeckEditor() {
-  const ch = useUi((s) => s.character)!;
-  const [deck, setDeck] = useState<string[]>(ch.form.deck);
-  useEffect(() => setDeck(ch.form.deck), [ch.form.deck]);
-  const count = (id: string) => deck.filter((d) => d === id).length;
-  const owned = (id: string) => ch.cards[id] || 0;
-  // Human Memory: копии сверх коллекции берутся из памяти человека
-  const memorySet = new Set(ch.form.memory);
-  const memoryUsed = [...new Set<string>(deck)].reduce<number>((a, id) => a + Math.max(0, count(id) - owned(id)), 0);
-  const canAdd = (id: string) => deck.length < ch.form.deckLimit && (count(id) < owned(id) || (memorySet.has(id) && memoryUsed < ch.form.memoryLimit));
-  const ids = Object.keys(ch.cards).filter((id) => SKILLS[id]).sort((a, b) => Number(!!SKILLS[a].negative) - Number(!!SKILLS[b].negative));
-  const memoryIds = ch.form.memory.filter((id) => !ch.cards[id] && SKILLS[id]);
-  const row = (id: string, label: string) => (
-    <div key={id} className="deck-row">
-      <SkillChip id={id} count={label} dim={!count(id)} />
-      <div className="deck-row__btns">
-        <WcButton size="sm" variant="stone" disabled={!count(id)} onClick={() => setDeck(deck.filter((d, i) => !(d === id && i === deck.lastIndexOf(id))))}>
-          −
-        </WcButton>
-        <WcButton size="sm" variant="gold" disabled={!canAdd(id)} onClick={() => setDeck([...deck, id])}>
-          +
-        </WcButton>
-      </div>
-    </div>
-  );
-  return (
-    <>
-      <p className="ritual-hint">The deck is shuffled; you draw a hand of 4 and play it left to right. When the hand is spent you draw 4 more; when the deck runs out it reshuffles. A smaller deck reshuffles more often.</p>
-      <div className="deck-count">
-        Deck: <b>{deck.length}</b> / {ch.form.deckLimit} <small>(min {ch.form.deckMin})</small>
-      </div>
-      <div className="skill-pool">{ids.map((id) => row(id, `${count(id)}/${owned(id)}`))}</div>
-      {ch.form.memory.length > 0 && (
-        <>
-          <div className="wc-label" style={{ margin: "12px 0 6px" }}>
-            Human Memory · {memoryUsed}/{ch.form.memoryLimit}
-          </div>
-          {ch.form.memoryLimit === 0 && <p className="ritual-hint">The parasite has eaten your memories. Resist picks give slots back; Embrace picks take them.</p>}
-          <div className="skill-pool">{memoryIds.map((id) => row(id, `${count(id)} · memory`))}</div>
-        </>
-      )}
-      <div className="ritual-save">
-        <WcButton block disabled={deck.length < ch.form.deckMin} onClick={() => net.setDeck(deck)}>
-          Save deck
-        </WcButton>
-      </div>
-    </>
-  );
-}
 
 
 // ---------------- Торговец / Алтарь / Сундук ----------------
@@ -574,7 +488,7 @@ export function Panels() {
       <ChainedModal open={panel === "inventory"} onClose={close} title={`Gear · ${ch.form.name}`} width={520}>
         <InventoryBody />
       </ChainedModal>
-      <RitualWindow open={panel === "ritual"} onClose={close} deck={<DeckEditor />} />
+      <RitualWindow open={panel === "ritual"} onClose={close} />
       <ChainedModal open={panel === "shop"} onClose={close} title="Trader" width={460}>
         <ShopBody />
       </ChainedModal>
