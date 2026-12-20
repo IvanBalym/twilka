@@ -206,6 +206,8 @@ interface Inst {
   y: number;
   z: number;
   s: number;
+  /** stretch along local X (modular cliff walls) */
+  sx?: number;
   rot: number;
   /** vegetationTint биома в точке посадки (для tintable-материалов) */
   tint: string | null;
@@ -221,7 +223,7 @@ function InstancedPart({ geometry, material, items }: { geometry: THREE.BufferGe
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
     items.forEach((it, i) => {
       q.setFromEuler(e.set(0, it.rot, 0));
-      m.compose(p.set(it.x, it.y, it.z), q, s.setScalar(it.s));
+      m.compose(p.set(it.x, it.y, it.z), q, s.set(it.s * (it.sx ?? 1), it.s, it.s));
       mesh.setMatrixAt(i, m);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -248,7 +250,7 @@ function ChunkDoodads({ chunk, index, lod }: { chunk: WorldChunk; index: WorldIn
       let arr = map.get(model);
       if (!arr) map.set(model, (arr = []));
       const bi = worldClient.field?.biomeAt(d.x, d.z) ?? -1;
-      arr.push({ x: d.x, y: d.y, z: d.z, s: d.s, rot: d.r, tint: index.biomes[bi]?.vegetationTint ?? null });
+      arr.push({ x: d.x, y: d.y, z: d.z, s: d.s, sx: d.sx, rot: d.r, tint: index.biomes[bi]?.vegetationTint ?? null });
     }
     return [...map.entries()];
   }, [chunk, index]);

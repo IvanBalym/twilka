@@ -102,7 +102,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
         n,
         palette: pal.map((m) => model.materialIds[m]),
         biomes: bgrid,
-        doodads: ds.map((d) => ({ id: d.id, c: d.c, x: r2(d.x), y: r2(d.y), z: r2(d.z), r: r2(d.rot), s: r2(d.s), ...(d.solid ? {} : { ns: 1 }) })),
+        doodads: ds.map((d) => ({ id: d.id, c: d.c, x: r2(d.x), y: r2(d.y), z: r2(d.z), r: r2(d.rot), s: r2(d.s), ...(d.sx ? { sx: r2(d.sx) } : {}), ...(d.solid ? {} : { ns: 1 }) })),
       };
       const js = JSON.stringify(json);
       fs.writeFileSync(path.join(outDir, "chunks", `${id}.json`), js);

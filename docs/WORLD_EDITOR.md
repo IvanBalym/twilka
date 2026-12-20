@@ -51,6 +51,18 @@
 ```
 
 - **Плато / яма:** `cliff: { level: 1, shape: polygon }`. Внутри полигона уровень на 1 выше. Фигуры вкладываются, например плато на плато.
+- **Modular cliff (v2 wall models):** `cliff: { level: 1, modular: true, shape: polygon | rect, size?: "M" | "L", openings?: [[x, z, width]] }`.
+  The builder (`packages/world/src/cliffs.ts`, a port of `layout()` from twilka-assets `preview_cliffs.py`) puts
+  `cliff_wall/corner/joint/ramp_side/scree` models along the contour; `jag` is ignored. Rules (twilka-assets `docs/CLIFFS.md`):
+  - the terrain rises over +0.6…+1.8 m behind the contour, so the step hides under the wall cap;
+  - a `ramp` that crosses an edge gets a notch: the ramp is cut to the part outside the polygon (2 m flat at the top,
+    then linear), its sides get `cliff_ramp_side`, and 90° inner corners go at the mouth;
+  - `openings` leave an 8 m gap for a cave/crypt entrance on the nearest edge (plus a `flatten` notch behind, docs/CAVES.md);
+  - edges lying on the world bounds get no walls;
+  - keep edges ≥ 8 m and away from ramps (corner arms take 2 m each), otherwise the build warns about wall stretch
+    outside 0.75–1.25;
+  - collision: nav cells within ~1 m of the wall line are blocked; decor keeps 0.8 m off the walls. Plateau on plateau =
+    a level-2 modular polygon inside a level-1 one (size M each).
 - **Стена утёса** строится вдоль контура фигуры: вертикальная полоса с каменным материалом и неровным краем. По кромке ставятся камни-декорации из биома. Позже стену можно собирать из модульных кусков, как в WC3.
 - **Пандус:** отрезок «откуда — куда» с шириной. В этом месте стена не строится, а высота плавно соединяет уровни.
 - **Холм / впадина:** фигура с профилем (купол, плоская вершина) и высотой. Это мягкие склоны, не утёсы.
