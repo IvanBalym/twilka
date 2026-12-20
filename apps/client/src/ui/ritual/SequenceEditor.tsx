@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { analyzeSequence, SEQ_OVERFLOW_DELAY, SEQ_SOFT_CAP, SEQUENCE_SLOTS, SKILLS, skillKind, type SkillPoolEntry } from "@twilka/shared";
 import { appliesText, comboText, elementTint, kindLabel, NodeGlyph, skillGlyphKind, TagChip } from "./glyphs";
-import { cn, rt } from "../../i18n";
+import { cdesc, cn, rt } from "../../i18n";
 import { useBoxes, type Box } from "./measure";
 import { SkillStats } from "./TalentTree";
 
@@ -365,7 +365,7 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
                   {appliesText(sk) ? <span className="rg-tag rg-tag--to">{appliesText(sk)}</span> : sk.tags?.map((t) => <TagChip key={t} tag={t} />)}
                 </span>
                 <SkillStats id={p.id} />
-                <small className="rt-card__desc">{sk.description}</small>
+                <small className="rt-card__desc">{cdesc(`skill.${sk.id}`, sk.description)}</small>
                 {locked ? (
                   <button
                     type="button"
@@ -466,7 +466,7 @@ function SlotStatus({ index, slots, analysis }: { index: number; slots: string[]
     if (l.kind === "fizzle" && l.from === index) lines.push(<p key={`f${l.to}`} className="rt-status rt-status--fizzle">♨ {rt("st.fizzles", { name: name(l.to), n: l.to + 1 })}</p>);
   }
   if (analysis.comboMisses.includes(index)) lines.push(<p key="miss" className="rt-status rt-status--miss">⛓ {rt("st.combo_miss", { text: comboText(sk) })}</p>);
-  if (!lines.length) lines.push(<p key="d" className="rt-status">{sk?.description}</p>);
+  if (!lines.length) lines.push(<p key="d" className="rt-status">{sk ? cdesc(`skill.${sk.id}`, sk.description) : null}</p>);
   return <div className="rt-statuses">{lines}</div>;
 }
 

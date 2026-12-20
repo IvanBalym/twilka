@@ -773,7 +773,7 @@ export class ZoneRoom extends Room {
       for (const lv of ups) this.events.push({ type: "levelup", t: p.id, lv });
     }
     this.refreshDerived(p);
-    this.toast(c, res.quest.completeText ?? `Quest “${res.quest.name}” complete`, "good", res.quest.completeText ? undefined : "quest_complete", { name: res.quest.name });
+    this.toast(c, res.quest.completeText ?? `Quest “${res.quest.name}” complete`, "good", res.quest.completeText ? "quest_said" : "quest_complete", { name: res.quest.name, id: res.quest.id });
     if (r.profession) this.toast(c, `New profession: ${getForm(r.profession).name}!`, "good", "new_profession", { form: getForm(r.profession).name });
     p.dirty = true;
   }

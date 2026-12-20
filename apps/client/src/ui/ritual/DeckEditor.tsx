@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FORMS, SKILLS, isLearned, type FormType } from "@twilka/shared";
 import { appliesText, elementTint, kindLabel, NodeGlyph, skillGlyphKind, TagChip } from "./glyphs";
-import { cn, rt } from "../../i18n";
+import { cdesc, cn, rt } from "../../i18n";
 import { SkillStats } from "./TalentTree";
 
 export interface DeckEditorProps {
@@ -192,7 +192,7 @@ function CardTile({ id, i, foot, can, onClick, memory, locked }: { id: string; i
           {appliesText(sk) ? <span className="rg-tag rg-tag--to">{appliesText(sk)}</span> : sk.tags?.map((t) => <TagChip key={t} tag={t} />)}
         </span>
         <SkillStats id={id} />
-        <small className="rt-card__desc">{sk.description}</small>
+        <small className="rt-card__desc">{cdesc(`skill.${sk.id}`, sk.description)}</small>
         <span className={`rt-card__foot${locked ? " rt-card__foot--locked" : ""}`}>{foot}</span>
       </span>
       {can && <i className="rt-card__plus">+</i>}

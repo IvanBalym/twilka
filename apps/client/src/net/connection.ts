@@ -28,7 +28,7 @@ import { platform } from "../platform/PlatformService";
 import { pushToast, useUi } from "../state/ui";
 import { addBolt, addFloat, addReact, addVfx, applySnapshot, entityPos, resetWorld, world } from "../state/world";
 import { worldClient } from "../world/worldClient";
-import i18n, { cn, interactName, reasonText, toastParams } from "../i18n";
+import i18n, { cdesc, cn, interactName, reasonText, toastParams } from "../i18n";
 
 /** Комната открытого мира (деревня, лес, подход к склепу — без загрузок между ними) */
 export const OPEN_WORLD = "world";
@@ -113,7 +113,7 @@ function bind(r: Room) {
   r.onMessage(MSG.UI_OPEN, (m: UiOpenMsg) => {
     useUi.setState({ panel: m.panel, shop: m.shop || [], ...(m.npc ? { questNpc: m.npc, questNpcName: m.npcName ? interactName(m.npc, m.npcName) : "" } : {}) });
   });
-  r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.key ? i18n.t(`toast.${m.key}`, { ...toastParams(m.params), defaultValue: m.text }) : reasonText(m.text), m.kind || "info"));
+  r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.key === "quest_said" ? cdesc(`quest.${m.params?.id}.done`, m.text) : m.key ? i18n.t(`toast.${m.key}`, { ...toastParams(m.params), defaultValue: m.text }) : reasonText(m.text), m.kind || "info"));
   r.onMessage(MSG.TIMELINE, (m: TimelineMsg) => live() && useUi.setState({ timeline: { ...m, at: performance.now() } }));
   // группа живёт между комнатами: состояние берём только от текущей
   r.onMessage(MSG.PARTY_STATE, (m: PartyStateMsg) => live() && useUi.setState({ party: m.members }));

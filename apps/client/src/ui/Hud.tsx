@@ -25,7 +25,7 @@ function StatusIcons({ ids, align = "left" }: { ids: string[]; align?: "left" | 
         const info = statusInfo(id);
         if (!info) return null;
         return (
-          <span key={id} className={`bh-status__ico${info.debuff ? " debuff" : ""}`} style={{ ["--c" as string]: info.color }} title={info.name}>
+          <span key={id} className={`bh-status__ico${info.debuff ? " debuff" : ""}`} style={{ ["--c" as string]: info.color }} title={cn(info.name)}>
             {info.icon}
           </span>
         );
