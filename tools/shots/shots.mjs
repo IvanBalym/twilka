@@ -1,6 +1,7 @@
 // Headless game frames for twilka-assets `style_check.py frame` (see README.md here).
 //   server: DEV_TELEPORT=1 npm start          client: npm run dev:client
 //   node tools/shots/shots.mjs [--url http://localhost:5173] [--out shots] [--only village,forest] [--w 390 --h 844] [--hud]
+//                               [--at x,z --name n]   one ad-hoc point instead of the SHOTS list
 // Each shot puts the hero at a world point, waits for the biome ambience to settle and saves <out>/<name>.png
 // with the HUD hidden (the 3D canvas only).
 import fs from "node:fs";
@@ -57,7 +58,9 @@ try {
     }, ambience);
   if (!hud) await page.addStyleTag({ content: "#root *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }" });
 
-  for (const s of SHOTS) {
+  // --at x,z [--name n]: one ad-hoc shot instead of the list
+  const list = arg("at") ? [{ name: arg("name", "at"), at: arg("at").split(",").map(Number) }] : SHOTS;
+  for (const s of list) {
     if (only.length && !only.includes(s.name)) continue;
     // the client owns movement: set the local position; the dev server (DEV_TELEPORT=1) accepts it
     const got = await page.evaluate(async ([x0, z0]) => {

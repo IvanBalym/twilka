@@ -9,6 +9,7 @@ import { getSpruceGeometry } from "../scene/models";
 import { House, InteractableView } from "../scene/Environment";
 import { setGroundProvider } from "../scene/ground";
 import { createTerrainMaterial, getGroundTextures } from "./groundMaterials";
+import { addSight, updateSight } from "./sight";
 import { useWorld, worldClient } from "./worldClient";
 import { Decals } from "./Decals";
 import { BiomeParticles } from "./BiomeParticles";
@@ -27,13 +28,14 @@ export function WorldScene() {
     return () => setGroundProvider(null);
   }, []);
 
-  // подгрузка чанков вокруг героя (дешёвая проверка: работа только при смене чанка)
-  useFrame(() => {
+  // подгрузка чанков вокруг героя (дешёвая проверка: работа только при смене чанка) + sight (see-through, line of sight)
+  useFrame(({ camera, gl, clock }) => {
     if (!ready) return;
     const me = world.players.get(world.selfId);
     const x = me ? me.x : world.self.x;
     const z = me ? me.z : world.self.z;
     void worldClient.ensureAround(x, z);
+    updateSight(camera, gl, x, worldClient.heightAt(x, z), z, clock.elapsedTime * 1000);
   });
 
   if (!ready || !index) return null;
@@ -213,7 +215,7 @@ interface Inst {
   tint: string | null;
 }
 
-const spruceMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const spruceMat = addSight(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), true);
 
 function InstancedPart({ geometry, material, items }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: Inst[] }) {
   const ref = useRef<THREE.InstancedMesh>(null);

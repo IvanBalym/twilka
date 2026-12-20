@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { WorldIndex } from "@twilka/shared";
 import { urls } from "../scene/assets";
 import { worldClient } from "./worldClient";
+import { addSight } from "./sight";
 
 /**
  * Ground decals (tar stains, cracks, roots, leaves…): textures from twilka-assets (world_export.py -- decals →
@@ -51,6 +52,7 @@ function decalMaterial(id: string, def: NonNullable<WorldIndex["decalDefs"]>[str
       m.emissive = new THREE.Color(def.emissive.color);
       m.emissiveIntensity = def.emissive.strength;
     }
+    addSight(m, false); // decals sit on the ground: same sight shadow
     materials.set(id, m);
   }
   return m;
