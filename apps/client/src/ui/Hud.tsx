@@ -9,6 +9,8 @@ import { PartyFrames, PartyInvitePrompt } from "./Party";
 import { SequenceRibbon } from "./Ribbon";
 import { QuestTracker } from "./Quests";
 import "./hud/hud.css";
+import { useTranslation } from "react-i18next";
+import { actionText, interactName } from "../i18n";
 
 /**
  * Основной экран (docs/HUD.md). Сверху слева — портрет, полоски и статусы (баффы и дебаффы под HP и маной),
@@ -43,6 +45,7 @@ function press(kind: "light" | "medium" = "light") {
 }
 
 export function Hud() {
+  const { t: tr } = useTranslation();
   const hud = useUi((s) => s.hud);
   const ch = useUi((s) => s.character);
   const target = useUi((s) => s.target);
@@ -127,18 +130,18 @@ export function Hud() {
         <div className="bh-gold">
           <HudIcon name="coin" size={18} />
           <b>{ch.gold.toLocaleString("en-US")}</b>
-          {overweight && <span className="bh-over">Overloaded</span>}
+          {overweight && <span className="bh-over">{tr("hud.overloaded")}</span>}
         </div>
         <div className="bh-menu">
-          <button type="button" className="bh-sq" onClick={() => open("inventory")} aria-label="Backpack">
+          <button type="button" className="bh-sq" onClick={() => open("inventory")} aria-label={tr("hud.backpack")}>
             <HudIcon name="backpack" size={30} />
           </button>
-          <button type="button" className={`bh-sq${pts > 0 ? " bh-sq--hot" : ""}`} onClick={() => open("ritual")} aria-label="Ritual">
+          <button type="button" className={`bh-sq${pts > 0 ? " bh-sq--hot" : ""}`} onClick={() => open("ritual")} aria-label={tr("hud.ritual")}>
             <HudIcon name="altar" size={30} />
             {pts > 0 && <span className="bh-sq__badge">{pts}</span>}
             {ping > 0 && <i key={ping} className="bh-sq__ping" />}
           </button>
-          <button type="button" className="bh-sq" onClick={() => open("party")} aria-label="Party">
+          <button type="button" className="bh-sq" onClick={() => open("party")} aria-label={tr("hud.party")}>
             <HudIcon name="party" size={30} />
             {partySize > 1 && <span className="bh-sq__badge bh-sq__badge--cold">{partySize}</span>}
           </button>
@@ -182,8 +185,8 @@ export function Hud() {
           }}
         >
           <HudIcon name={interactIcon(nearby.type)} size={40} />
-          <b>[ {nearby.action.toUpperCase()} ]</b>
-          <small>{nearby.name}</small>
+          <b>[ {actionText(nearby.action).toUpperCase()} ]</b>
+          <small>{interactName(nearby.id, nearby.name)}</small>
         </button>
       )}
 
@@ -205,7 +208,7 @@ export function Hud() {
             setPotionHit((n) => n + 1);
             net.use(potion.id);
           }}
-          aria-label="Health potion"
+          aria-label={tr("hud.potion")}
         >
           {potionHit > 0 && <i key={potionHit} className="bh-potion__flash" />}
           <PotionArt level={potion ? Math.min(1, potionCount / 5) : 0} size={36} />
@@ -221,14 +224,14 @@ export function Hud() {
             net.setAutoAttack(!ch.autoAttack);
             useUi.setState({ character: { ...ch, autoAttack: !ch.autoAttack } });
           }}
-          aria-label="Auto-combat"
+          aria-label={tr("hud.auto_combat")}
           aria-pressed={ch.autoAttack}
         >
           <span className="bh-fight__art">
             <HudIcon name={ch.autoAttack ? "swords" : "pause"} size={46} />
           </span>
-          <b>{ch.autoAttack ? "FIGHT" : "PAUSE"}</b>
-          <small>AUTO</small>
+          <b>{ch.autoAttack ? tr("hud.fight") : tr("hud.pause")}</b>
+          <small>{tr("hud.auto")}</small>
         </button>
       </div>
     </div>

@@ -310,7 +310,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "3617bc55a030"
+     "value": "1d97cb21abdf"
     }
    ],
    "layers": [
@@ -512,12 +512,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Костёр"
+         "value": "Campfire"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Отдохнуть у костра"
+         "value": "Rest by the fire"
         },
         {
          "name": "radius",
@@ -626,7 +626,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "7092c22d678a"
+     "value": "c7e420ecb4ca"
     }
    ],
    "layers": [
@@ -1892,12 +1892,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Костёр лесорубов"
+         "value": "Loggers' campfire"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Отдохнуть у костра"
+         "value": "Rest by the fire"
         },
         {
          "name": "radius",
@@ -2643,7 +2643,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "53c585b77a6f"
+     "value": "78c65759a589"
     }
    ],
    "layers": [
@@ -7064,12 +7064,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Склеп"
+         "value": "Crypt"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Войти в склеп"
+         "value": "Enter the crypt"
         },
         {
          "name": "radius",
@@ -7285,7 +7285,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "995cf3a4ed9b"
+     "value": "c200b1ecfeeb"
     }
    ],
    "layers": [
@@ -10803,12 +10803,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Костёр"
+         "value": "Campfire"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Отдохнуть у костра"
+         "value": "Rest by the fire"
         },
         {
          "name": "radius",
@@ -10920,12 +10920,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Торговец"
+         "value": "Trader"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Торговать"
+         "value": "Trade"
         },
         {
          "name": "radius",
@@ -11003,12 +11003,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Общий сундук"
+         "value": "Shared chest"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Открыть сундук"
+         "value": "Open the chest"
         },
         {
          "name": "radius",
@@ -11076,12 +11076,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Староста Ефим"
+         "value": "Elder Yefim"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Поговорить"
+         "value": "Talk"
         },
         {
          "name": "model",
@@ -11125,12 +11125,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Наставник Стражей Гаррет"
+         "value": "Garrett, mentor of the Guardians"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Поговорить"
+         "value": "Talk"
         },
         {
          "name": "model",
@@ -11174,12 +11174,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Наставница Адептов Мирена"
+         "value": "Mirena, mentor of the Adepts"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Поговорить"
+         "value": "Talk"
         },
         {
          "name": "model",
@@ -11228,12 +11228,12 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Алтарь Отражений"
+         "value": "Altar of Reflections"
         },
         {
          "name": "action",
          "type": "string",
-         "value": "Алтарь Отражений"
+         "value": "Use the altar"
         },
         {
          "name": "radius",

@@ -179,7 +179,7 @@
     // --- Ossuary entrance ---
     { "clearing": { "at": [0, -113], "radius": 9 } },
     { "place": { "model": "crypt_entrance_01", "at": [0, -121], "rot": 0 } },
-    { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "body": false, "name": "Склеп", "action": "Войти в склеп", "at": [0, -117.5], "radius": 3.5, "targetZone": "dungeon", "targetSpawn": "default" } },
+    { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "body": false, "name": "Crypt", "action": "Enter the crypt", "at": [0, -117.5], "radius": 3.5, "targetZone": "dungeon", "targetSpawn": "default" } },
     { "player_spawn": { "id": "crypt_return", "at": [0, -111] } },
     // Entrance light: spirit_cyan, matches the crypt braziers (style.json → emissive)
     { "light": { "at": [-3.5, -116.5], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 7, "flicker": true } },

@@ -5,6 +5,7 @@ import { platform } from "./platform/PlatformService";
 import { preloadAssets, warmupZones } from "./scene/assets";
 import "@twilka/ui/styles.css";
 import "./styles.css";
+import "./i18n";
 
 platform.init();
 // модели и генерация зон — пока игрок на стартовом экране

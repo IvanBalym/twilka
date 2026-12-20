@@ -28,6 +28,7 @@ import { platform } from "../platform/PlatformService";
 import { pushToast, useUi } from "../state/ui";
 import { addBolt, addFloat, addReact, addVfx, applySnapshot, entityPos, resetWorld, world } from "../state/world";
 import { worldClient } from "../world/worldClient";
+import i18n, { interactName } from "../i18n";
 
 /** Комната открытого мира (деревня, лес, подход к склепу — без загрузок между ними) */
 export const OPEN_WORLD = "world";
@@ -78,7 +79,7 @@ async function enterZone(zoneId: string, create: boolean, instanceKey?: string) 
     if (!old) useUi.setState({ phase: "start", error: "Could not connect to the server. Try again." });
     else {
       useUi.setState({ phase: "game" });
-      pushToast("Travel failed, try again", "warn");
+      pushToast(i18n.t("toast.travel_failed"), "warn");
     }
   } finally {
     transferring = false;
@@ -110,9 +111,9 @@ function bind(r: Room) {
     if (live()) void enterZone(m.zoneId, m.create, m.instanceKey);
   });
   r.onMessage(MSG.UI_OPEN, (m: UiOpenMsg) => {
-    useUi.setState({ panel: m.panel, shop: m.shop || [], ...(m.npc ? { questNpc: m.npc, questNpcName: m.npcName || "" } : {}) });
+    useUi.setState({ panel: m.panel, shop: m.shop || [], ...(m.npc ? { questNpc: m.npc, questNpcName: m.npcName ? interactName(m.npc, m.npcName) : "" } : {}) });
   });
-  r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.text, m.kind || "info"));
+  r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.key ? i18n.t(`toast.${m.key}`, { ...m.params, defaultValue: m.text }) : m.text, m.kind || "info"));
   r.onMessage(MSG.TIMELINE, (m: TimelineMsg) => live() && useUi.setState({ timeline: { ...m, at: performance.now() } }));
   // группа живёт между комнатами: состояние берём только от текущей
   r.onMessage(MSG.PARTY_STATE, (m: PartyStateMsg) => live() && useUi.setState({ party: m.members }));
@@ -225,7 +226,7 @@ function handleEvent(e: GameEvent) {
       if (e.t === me) useUi.setState({ shuffleAt: performance.now() });
       break;
     case "card":
-      if (e.t === me) pushToast(`Card burned: ${SKILLS[e.k]?.name ?? e.k}`, "info");
+      if (e.t === me) pushToast(i18n.t("toast.card_burned", { name: SKILLS[e.k]?.name ?? e.k }), "info");
       break;
     case "exp":
       if (e.t === me) {
@@ -237,14 +238,14 @@ function handleEvent(e: GameEvent) {
       if (e.t === me) {
         const ch = useUi.getState().character;
         const def = ch ? FORMS[ch.form.type] : undefined;
-        pushToast(`Level ${e.lv}!`, "good");
-        if (def && totalPoints(def, e.lv) > totalPoints(def, e.lv - 1)) pushToast("+1 talent point", "good");
+        pushToast(i18n.t("toast.level_up", { lv: e.lv }), "good");
+        if (def && totalPoints(def, e.lv) > totalPoints(def, e.lv - 1)) pushToast(i18n.t("toast.talent_point"), "good");
         platform.haptic("success");
       }
       break;
     case "player_death":
       if (e.t === me) {
-        pushToast(`You died. Exp lost: ${e.expLost}`, "warn");
+        pushToast(i18n.t("toast.died", { exp: e.expLost }), "warn");
         platform.haptic("error");
         world.self.ready = false;
       }

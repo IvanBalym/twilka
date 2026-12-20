@@ -359,6 +359,10 @@ export interface QuestMsg {
 }
 
 export interface ToastMsg {
+  /** English text (fallback) */
   text: string;
+  /** client locale key under toast.* with interpolation params (apps/client/src/i18n) */
+  key?: string;
+  params?: Record<string, string | number>;
   kind?: "info" | "warn" | "good";
 }

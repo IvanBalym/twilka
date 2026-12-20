@@ -5,7 +5,7 @@
     { "hill": { "at": [-28, 6], "radius": 12, "height": 2.5 } },
     { "hill": { "at": [40, 50], "radius": 16, "height": 3.5 } },
     { "clearing": { "at": [6, 4], "radius": 5 } },
-    { "interactable": { "id": "f_fire", "type": "campfire", "name": "Костёр", "action": "Отдохнуть у костра", "at": [7, 4], "radius": 2.4 } },
+    { "interactable": { "id": "f_fire", "type": "campfire", "name": "Campfire", "action": "Rest by the fire", "at": [7, 4], "radius": 2.4 } },
     { "light": { "at": [7, 4], "y": 1.2, "color": "#ff9a4a", "intensity": 5, "radius": 8, "flicker": true } },
     { "spawn": { "mob": "skeleton_minion", "at": [8, 7], "level": [1, 1] } }
   ]

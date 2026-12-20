@@ -43,19 +43,37 @@ function paintLayer(def: WorldIndex["materials"][string], seed: number): Uint8Cl
   return ctx.getImageData(0, 0, LAYER, LAYER).data;
 }
 
-/** Настоящая текстура материала → слой массива (асинхронно; до загрузки виден процедурный слой) */
+function loadPixels(url: string): Promise<Uint8ClampedArray | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = LAYER;
+      const ctx = cv.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, LAYER, LAYER);
+      resolve(ctx.getImageData(0, 0, LAYER, LAYER).data);
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+/** Настоящая текстура материала → слой массива (асинхронно; до загрузки виден процедурный слой).
+ *  RGB — albedo <id>.png, A — высота <id>_h.png (ORM.B) для смешивания по высоте; без неё A = 0.5.
+ *  Height comes as its own opaque PNG: alpha in one PNG would be premultiplied by the canvas. */
 function loadLayer(id: string, layer: number, data: Uint8Array, tex: THREE.DataArrayTexture) {
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.onload = () => {
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = LAYER;
-    const ctx = cv.getContext("2d")!;
-    ctx.drawImage(img, 0, 0, LAYER, LAYER);
-    data.set(ctx.getImageData(0, 0, LAYER, LAYER).data, layer * LAYER * LAYER * 4);
+  void Promise.all([loadPixels(urls.ground(id)), loadPixels(urls.ground(`${id}_h`))]).then(([alb, hgt]) => {
+    if (!alb) return;
+    const off = layer * LAYER * LAYER * 4;
+    for (let p = 0; p < LAYER * LAYER; p++) {
+      data[off + p * 4] = alb[p * 4];
+      data[off + p * 4 + 1] = alb[p * 4 + 1];
+      data[off + p * 4 + 2] = alb[p * 4 + 2];
+      data[off + p * 4 + 3] = hgt ? hgt[p * 4] : 128;
+    }
     tex.needsUpdate = true;
-  };
-  img.src = urls.ground(id);
+  });
 }
 
 function paint(def: WorldIndex["materials"][string], seed: number): Uint8ClampedArray {
@@ -170,6 +188,7 @@ export function getGroundTextures(index: WorldIndex): GroundTextures {
   if (cached?.key === key) return cached.value;
   const data = new Uint8Array(LAYER * LAYER * 4 * ids.length);
   ids.forEach((id, i) => data.set(paintLayer(index.materials[id], i + 1), i * LAYER * LAYER * 4));
+  for (let p = 3; p < data.length; p += 4) data[p] = 128; // procedural layers: neutral height 0.5
   const tex = new THREE.DataArrayTexture(data, LAYER, LAYER, ids.length);
   tex.format = THREE.RGBAFormat;
   tex.type = THREE.UnsignedByteType;
@@ -222,12 +241,26 @@ export function createTerrainMaterial(tex: GroundTextures, palette: string[]): T
         float ws[8];
         ws[0] = vW0.x; ws[1] = vW0.y; ws[2] = vW0.z; ws[3] = vW0.w;
         ws[4] = vW1.x; ws[5] = vW1.y; ws[6] = vW1.z; ws[7] = vW1.w;
+        // height blend (twilka-assets preview_world_ground.py): a = w + HB·h, w' = max(a − max(a) + DEPTH, 0)
+        // — stones and clods stick out of the neighbour material instead of fading through it
+        vec4 smp[8];
+        float a[8];
+        float amax = -1.0;
+        for (int i = 0; i < 8; i++) {
+          a[i] = -1.0;
+          if (ws[i] > 0.004) {
+            smp[i] = texture(uMats, vec3(vXZ * uScale[i], uLayer[i]));
+            a[i] = ws[i] + 0.6 * smp[i].a;
+            amax = max(amax, a[i]);
+          }
+        }
         vec3 splat = vec3(0.0);
         float wsum = 0.0;
         for (int i = 0; i < 8; i++) {
-          if (ws[i] > 0.004) {
-            splat += ws[i] * texture(uMats, vec3(vXZ * uScale[i], uLayer[i])).rgb;
-            wsum += ws[i];
+          if (a[i] > -0.5) {
+            float w = max(a[i] - amax + 0.25, 0.0);
+            splat += w * smp[i].rgb;
+            wsum += w;
           }
         }
         diffuseColor.rgb *= splat / max(wsum, 0.001);

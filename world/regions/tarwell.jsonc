@@ -158,24 +158,24 @@
 
     // --- Central plaza (points of interest) ---
     { "player_spawn": { "id": "village", "at": [0, 32] } },
-    { "interactable": { "id": "v_fire", "type": "campfire", "name": "Костёр", "action": "Отдохнуть у костра", "at": [0, 44], "radius": 2.6 } },
+    { "interactable": { "id": "v_fire", "type": "campfire", "name": "Campfire", "action": "Rest by the fire", "at": [0, 44], "radius": 2.6 } },
     { "light": { "at": [0, 44], "y": 1.2, "color": "#ffb45a", "intensity": 8, "radius": 12, "flicker": true } },
     { "place": { "model": "prop_well_01", "at": [-5, 36], "rot": 20 } },
 
-    { "interactable": { "id": "v_merchant", "type": "merchant", "name": "Торговец", "action": "Торговать", "at": [7, 46], "radius": 2.6,
+    { "interactable": { "id": "v_merchant", "type": "merchant", "name": "Trader", "action": "Trade", "at": [7, 46], "radius": 2.6,
       "shop": ["health_potion", "mana_potion", "item_rusty_cleaver", "item_oak_staff", "item_iron_plate", "item_cracked_buckler", "item_wormwood"] } },
     { "place": { "model": "bld_market_stall_01", "at": [8, 48], "rot": -115 } },
 
-    { "interactable": { "id": "v_stash", "type": "stash", "body": false, "name": "Общий сундук", "action": "Открыть сундук", "at": [7, 40], "radius": 2.2 } },
+    { "interactable": { "id": "v_stash", "type": "stash", "body": false, "name": "Shared chest", "action": "Open the chest", "at": [7, 40], "radius": 2.2 } },
     { "place": { "model": "prop_chest_02", "at": [8, 39], "rot": -70 } },
 
-    { "interactable": { "id": "v_elder", "type": "npc", "name": "Староста Ефим", "action": "Поговорить", "model": "Ranger", "at": [10, 44], "radius": 2.4 } },
+    { "interactable": { "id": "v_elder", "type": "npc", "name": "Elder Yefim", "action": "Talk", "model": "Ranger", "at": [10, 44], "radius": 2.4 } },
 
     // Mentors by the campfire
-    { "interactable": { "id": "v_mentor_guardian", "type": "npc", "name": "Наставник Стражей Гаррет", "action": "Поговорить", "model": "Knight", "at": [3, 47], "radius": 2.4 } },
-    { "interactable": { "id": "v_mentor_adept", "type": "npc", "name": "Наставница Адептов Мирена", "action": "Поговорить", "model": "Mage", "at": [-3, 47], "radius": 2.4 } },
+    { "interactable": { "id": "v_mentor_guardian", "type": "npc", "name": "Garrett, mentor of the Guardians", "action": "Talk", "model": "Knight", "at": [3, 47], "radius": 2.4 } },
+    { "interactable": { "id": "v_mentor_adept", "type": "npc", "name": "Mirena, mentor of the Adepts", "action": "Talk", "model": "Mage", "at": [-3, 47], "radius": 2.4 } },
 
-    { "interactable": { "id": "v_altar", "type": "altar", "body": false, "name": "Алтарь Отражений", "action": "Алтарь Отражений", "at": [-6, 50], "radius": 2.6 } },
+    { "interactable": { "id": "v_altar", "type": "altar", "body": false, "name": "Altar of Reflections", "action": "Use the altar", "at": [-6, 50], "radius": 2.6 } },
     { "place": { "model": "ruin_altar_01", "at": [-7, 52], "rot": 45 } },
 
     // Clutter

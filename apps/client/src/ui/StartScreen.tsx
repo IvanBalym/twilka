@@ -4,6 +4,8 @@ import type { FormType, Gender } from "@twilka/shared";
 import { connect } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
+import { useTranslation } from "react-i18next";
+import { LANGUAGES } from "../i18n";
 
 const PROFILE_KEY = "twilka.profile";
 
@@ -17,6 +19,7 @@ function loadProfile(): { name: string; gender: Gender; cls?: FormType } | null 
 }
 
 export function StartScreen() {
+  const { t, i18n } = useTranslation();
   const phase = useUi((s) => s.phase);
   const error = useUi((s) => s.error);
   const saved = loadProfile();
@@ -25,7 +28,7 @@ export function StartScreen() {
   const busy = phase === "connecting";
 
   const start = () => {
-    const n = name.trim() || "Stranger";
+    const n = name.trim() || t("start.default_name");
     try {
       localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: n, gender }));
     } catch {
@@ -40,22 +43,29 @@ export function StartScreen() {
       <div className="start-card">
         <div className="logo wc-title">Twilka</div>
         <StonePanel title="Blackwick">
-          <p className="lore">You are a roughneck on the Seep wells. Nobody chose you. Nobody is coming. The Seep feeds the lamps of the world — and breeds the things that wear people like skins.</p>
+          <p className="lore">{t("start.lore")}</p>
           <WcDivider />
-          <input className="wc-input name-input" value={name} maxLength={20} placeholder="Hero name" onChange={(e) => setName(e.target.value)} />
+          <input className="wc-input name-input" value={name} maxLength={20} placeholder={t("start.name_placeholder")} onChange={(e) => setName(e.target.value)} />
           <div className="gender">
             <WcButton variant={gender === "MALE" ? "primary" : "stone"} pressed={gender === "MALE"} onClick={() => setGender("MALE")} block>
-              Male
+              {t("start.male")}
             </WcButton>
             <WcButton variant={gender === "FEMALE" ? "primary" : "stone"} pressed={gender === "FEMALE"} onClick={() => setGender("FEMALE")} block>
-              Female
+              {t("start.female")}
             </WcButton>
           </div>
           {error && <div className="error">{error}</div>}
           <WcButton variant="gold" size="lg" block disabled={busy} onClick={start}>
-            {busy ? "Connecting…" : "Start"}
+            {busy ? t("start.connecting") : t("start.start")}
           </WcButton>
-          <div className="wc-muted hint-small">Gender is chosen at creation. At level 10, mentors in the village open the path of the Breaker or the Distiller</div>
+          <div className="wc-muted hint-small">{t("start.hint")}</div>
+          <div className="lang-switch" role="group" aria-label={t("start.language")}>
+            {LANGUAGES.map((l) => (
+              <WcButton key={l} size="sm" variant={i18n.resolvedLanguage === l ? "primary" : "stone"} pressed={i18n.resolvedLanguage === l} onClick={() => void i18n.changeLanguage(l)}>
+                {l.toUpperCase()}
+              </WcButton>
+            ))}
+          </div>
         </StonePanel>
       </div>
     </div>

@@ -42,6 +42,11 @@
 ## 3. Файлы
 
 - `apps/client/src/ui/Hud.tsx` — раскладка; `ui/Ribbon.tsx` — лента; `ui/Joystick.tsx` — компас.
-- `apps/client/src/ui/hud/hudArt.tsx` — SVG: иконки кнопок (рюкзак, алтарь, группа, мечи, пауза, сундук, костёр, портал, речь, мешок монет, ворота, петля, монета), флакон зелья с уровнем жидкости, портреты форм (заглушки до готовых артов), рунический компас.
+- `apps/client/src/ui/hud/hudArt.tsx` — SVG: иконки кнопок (рюкзак, алтарь, группа, мечи, пауза, сундук, костёр, портал, речь, мешок монет, ворота, петля, монета), флакон зелья с уровнем жидкости, рунический компас.
+- Form portraits: rendered from the form's character model (`playerModelId`) by twilka-assets
+  `tools/blender/portraits.py` → `raw/ui/portraits/portrait_<Model>.png` (128² RGBA, transparent) →
+  `build_assets.py --env` → `assets/models/ui/portraits/`. Drawn over the form's gradient; the old SVG bust is the
+  fallback while loading or if the file is missing. New form model → add it to `MODELS` in `portraits.py` and rerun.
+- Strings: `apps/client/src/i18n/locales/{en,ru}.json` (i18next).
 - `apps/client/src/ui/hud/Bar.tsx` — полоска с отложенным уроном.
 - `apps/client/src/ui/hud/hud.css` — стили и анимации.

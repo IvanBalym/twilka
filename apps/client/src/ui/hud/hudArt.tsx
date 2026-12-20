@@ -1,5 +1,6 @@
-import { useId, type ReactElement } from "react";
+import { useId, useState, type ReactElement } from "react";
 import type { FormType, InteractableType } from "@twilka/shared";
+import { playerModelId, urls } from "../../scene/assets";
 
 /**
  * Рисунки основного экрана (docs/HUD.md): иконки кнопок, портреты форм, рунический компас джойстика.
@@ -237,10 +238,23 @@ export function PotionArt({ level, size = 34 }: { level: number; size?: number }
   );
 }
 
-/** Портрет формы: стилизованный бюст в духе WC3 (до готовых артов) */
+/** Портрет формы: рендер модели формы (twilka-assets tools/blender/portraits.py → assets/models/ui/portraits)
+ *  поверх градиента формы; пока не загрузился или нет файла — стилизованный SVG-бюст */
 export function Portrait({ form, female }: { form: FormType; female?: boolean }) {
-  const u = useUid();
+  const [failed, setFailed] = useState<string | null>(null);
   const bg = form === "SLOUGHED" ? ["#3a2a4a", "#0c0810"] : form === "DISTILLER" ? ["#2a4a5a", "#081016"] : form === "BREAKER" ? ["#6a2a1a", "#160806"] : ["#5a4022", "#140c06"];
+  const model = playerModelId(form, female ? "FEMALE" : "MALE");
+  if (failed !== model)
+    return (
+      <div className="bh-portrait__art bh-portrait__img" style={{ background: `radial-gradient(circle at 50% 30%, ${bg[0]}, ${bg[1]} 80%)` }}>
+        <img src={urls.file(`ui/portraits/portrait_${model}.png`)} alt="" draggable={false} onError={() => setFailed(model)} />
+      </div>
+    );
+  return <PortraitSvg form={form} female={female} bg={bg} />;
+}
+
+function PortraitSvg({ form, female, bg }: { form: FormType; female?: boolean; bg: string[] }) {
+  const u = useUid();
   return (
     <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden className="bh-portrait__art">
       <Grads u={u} />

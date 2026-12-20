@@ -36,6 +36,7 @@ import { ItemIcon, itemCard, itemRarity, statLines } from "./itemVisual";
 import { PartyPanel } from "./Party";
 import { QuestPanel } from "./Quests";
 import { RitualWindow } from "./ritual/RitualWindow";
+import { useTranslation } from "react-i18next";
 
 function close() {
   useUi.setState({ panel: null });
@@ -113,6 +114,7 @@ const DRAG_THRESHOLD = 8;
  * — отпустил — предмет ложится (или возвращается на место); короткий тап — карточка предмета.
  */
 function InventoryBody() {
+  const { t: tr } = useTranslation();
   const ch = useUi((s) => s.character)!;
   const [sel, setSel] = useState<string | null>(null);
   /** «Drop» — в два касания: первое взводит, второе выбрасывает */
@@ -188,7 +190,7 @@ function InventoryBody() {
       const t = dropTarget(d);
       if (t?.merge) net.mergeItems(d.id, t.merge);
       else if (t?.ok) net.moveItem(d.id, t.grid, t.x, t.y, d.rot);
-      else if (t) pushToast(t.grid === "ACTIVE" && !isGear(ITEMS[d.itemId]) ? "Only gear goes on the active grid" : "Doesn't fit here", "warn");
+      else if (t) pushToast(t.grid === "ACTIVE" && !isGear(ITEMS[d.itemId]) ? tr("panels.only_gear") : tr("panels.doesnt_fit"), "warn");
     };
     window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerdown", down, { passive: false });
@@ -256,8 +258,8 @@ function InventoryBody() {
   return (
     <div className="inv2">
       <div className="inv2-head">
-        <span className="wc-label">Active grid · {n}×{n}</span>
-        <small>drag · tap again to rotate · drop on an identical item to merge</small>
+        <span className="wc-label">{tr("panels.active_grid", { n })}</span>
+        <small>{tr("panels.active_grid_hint")}</small>
       </div>
       <div className="inv2-grid">
         <ShapeGrid
@@ -293,17 +295,17 @@ function InventoryBody() {
                   setSel(null);
                 }}
               >
-                {dropArm === selected.id ? "Tap again to drop" : "Drop"}
+                {dropArm === selected.id ? tr("panels.drop_confirm") : tr("panels.drop")}
               </WcButton>
             )}
-            <small className="inv2-sel__value">{isKeyItem(selDef) ? "Key item — can't be sold or dropped" : `Sells for 🪙 ${sellPriceEach(selected) * selected.qty}`}</small>
+            <small className="inv2-sel__value">{isKeyItem(selDef) ? tr("panels.key_item") : tr("panels.sells_for", { gold: sellPriceEach(selected) * selected.qty })}</small>
           </div>
         </div>
       )}
 
       <div className="inv2-head">
-        <span className="wc-label">Backpack</span>
-        <small>gives no stats, but has weight</small>
+        <span className="wc-label">{tr("panels.backpack")}</span>
+        <small>{tr("panels.backpack_hint")}</small>
       </div>
       <div className="inv2-grid">
         <ShapeGrid
@@ -325,7 +327,7 @@ function InventoryBody() {
       <div className="inv2-stats">
         {KEY_STATS.map((s) => (
           <div key={s.k} className="inv2-stat">
-            <span>{s.label}</span>
+            <span>{tr(`panels.stat.${s.k}`, { defaultValue: s.label })}</span>
             <b>{s.pct ? `${Math.round((st[s.k] as number) * 1000) / 10}%` : Math.round((st[s.k] as number) * 10) / 10}</b>
           </div>
         ))}
@@ -353,6 +355,7 @@ function InventoryBody() {
 // ---------------- Торговец / Алтарь / Сундук ----------------
 
 function ShopBody() {
+  const { t } = useTranslation();
   const ch = useUi((s) => s.character)!;
   return (
     <div className="shop">
@@ -361,8 +364,8 @@ function ShopBody() {
       </div>
       <MetalTabs
         tabs={[
-          { id: "buy", label: "Buy", content: <ShopBuyList /> },
-          { id: "sell", label: "Sell", content: <ShopSellList /> },
+          { id: "buy", label: t("panels.buy"), content: <ShopBuyList /> },
+          { id: "sell", label: t("panels.sell"), content: <ShopSellList /> },
         ]}
       />
     </div>
@@ -397,9 +400,10 @@ function ShopBuyList() {
 
 /** Всё, что можно продать: активное поле текущей формы и рюкзак (без ключевых предметов) */
 function ShopSellList() {
+  const { t } = useTranslation();
   const ch = useUi((s) => s.character)!;
   const items = ch.items.filter((i) => (i.storage === "BACKPACK" || i.storage === "ACTIVE") && ITEMS[i.itemId] && !isKeyItem(ITEMS[i.itemId]));
-  if (!items.length) return <p className="shop-empty">Nothing to sell.</p>;
+  if (!items.length) return <p className="shop-empty">{t("panels.nothing_to_sell")}</p>;
   // рюкзак первым — оттуда продают чаще; внутри — по имени
   const sorted = [...items].sort((a, b) => (a.storage === b.storage ? ITEMS[a.itemId].name.localeCompare(ITEMS[b.itemId].name) : a.storage === "BACKPACK" ? -1 : 1));
   return (
@@ -427,7 +431,7 @@ function ShopSellList() {
                 </WcButton>
               )}
               <WcButton size="sm" variant="primary" onClick={() => net.sell(it.id)}>
-                {it.qty > 1 ? "All · " : ""}🪙 {each * it.qty}
+                {it.qty > 1 ? t("panels.sell_all") : ""}🪙 {each * it.qty}
               </WcButton>
             </span>
           </div>
@@ -438,19 +442,20 @@ function ShopSellList() {
 }
 
 function AltarBody() {
+  const { t } = useTranslation();
   const ch = useUi((s) => s.character)!;
   return (
     <>
-      <p style={{ marginTop: 0 }}>Each form has its own level, talents, active grid and Ritual; the backpack is shared.</p>
+      <p style={{ marginTop: 0 }}>{t("panels.altar_intro")}</p>
       {ch.ritualForms.map((f) => (
         <div key={f} className="altar-ritual wc-slot">
           <span className="altar-face">🐐</span>
           <div className="altar-info">
-            <b>Ritual: {FORMS[f].name}</b>
+            <b>{t("panels.ritual_of", { form: FORMS[f].name })}</b>
             <span className="wc-muted">{FORMS[f].description}</span>
           </div>
           <WcButton size="sm" variant="gold" onClick={() => net.ritual(f)}>
-            Perform
+            {t("panels.perform")}
           </WcButton>
         </div>
       ))}
@@ -461,14 +466,14 @@ function AltarBody() {
             <div className="altar-info">
               <b>{f.name}</b>
               <span className="wc-muted">
-                <WcLevel level={f.level} /> level
+                <WcLevel level={f.level} /> {t("panels.level")}
               </span>
             </div>
             {f.type === ch.form.type ? (
-              <span className="wc-label">Current</span>
+              <span className="wc-label">{t("panels.current")}</span>
             ) : (
               <WcButton size="sm" variant="gold" onClick={() => net.switchForm(f.type)}>
-                Accept
+                {t("panels.accept")}
               </WcButton>
             )}
           </div>
@@ -479,30 +484,31 @@ function AltarBody() {
 }
 
 export function Panels() {
+  const { t } = useTranslation();
   const panel = useUi((s) => s.panel);
   const ch = useUi((s) => s.character);
   const questNpcName = useUi((s) => s.questNpcName);
   if (!ch) return null;
   return (
     <>
-      <ChainedModal open={panel === "inventory"} onClose={close} title={`Gear · ${ch.form.name}`} width={520}>
+      <ChainedModal open={panel === "inventory"} onClose={close} title={t("panels.gear", { form: ch.form.name })} width={520}>
         <InventoryBody />
       </ChainedModal>
       <RitualWindow open={panel === "ritual"} onClose={close} />
-      <ChainedModal open={panel === "shop"} onClose={close} title="Trader" width={460}>
+      <ChainedModal open={panel === "shop"} onClose={close} title={t("panels.trader")} width={460}>
         <ShopBody />
       </ChainedModal>
-      <ChainedModal open={panel === "altar"} onClose={close} title="Altar of Reflections" gold width={460}>
+      <ChainedModal open={panel === "altar"} onClose={close} title={t("panels.altar")} gold width={460}>
         <AltarBody />
       </ChainedModal>
-      <ChainedModal open={panel === "quests"} onClose={close} title={questNpcName || "Quests"} width={460}>
+      <ChainedModal open={panel === "quests"} onClose={close} title={questNpcName || t("panels.quests")} width={460}>
         <QuestPanel />
       </ChainedModal>
-      <ChainedModal open={panel === "party"} onClose={close} title="Party" width={420}>
+      <ChainedModal open={panel === "party"} onClose={close} title={t("panels.party")} width={420}>
         <PartyPanel />
       </ChainedModal>
-      <ChainedModal open={panel === "stash"} onClose={close} title="Shared Chest" width={420} footer={<WcButton onClick={close}>Close</WcButton>}>
-        <p style={{ margin: 0 }}>Coming soon: account-wide storage.</p>
+      <ChainedModal open={panel === "stash"} onClose={close} title={t("panels.stash")} width={420} footer={<WcButton onClick={close}>{t("panels.close")}</WcButton>}>
+        <p style={{ margin: 0 }}>{t("panels.stash_soon")}</p>
       </ChainedModal>
     </>
   );

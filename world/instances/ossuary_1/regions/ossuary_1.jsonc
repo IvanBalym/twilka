@@ -23,11 +23,11 @@
 
     // --- Entrance hall: way out, checkpoint altar ---
     { "player_spawn": { "id": "default", "at": [0, 28] } },
-    { "interactable": { "id": "d_exit", "type": "portal", "name": "Crypt Exit", "action": "Leave the crypt", "at": [0, 34], "radius": 2.4, "targetZone": "world", "targetSpawn": "crypt_return" } },
+    { "interactable": { "id": "d_exit", "type": "portal", "name": "Crypt exit", "action": "Leave the crypt", "at": [0, 34], "radius": 2.4, "targetZone": "world", "targetSpawn": "crypt_return" } },
     { "light": { "at": [0, 34], "y": 2, "color": "#78d9e4", "intensity": 4, "radius": 8, "flicker": true } },
     { "place": { "model": "ruin_column_01", "at": [-3.5, 33], "rot": 0 } },
     { "place": { "model": "ruin_column_02", "at": [3.5, 33], "rot": 180 } },
-    { "interactable": { "id": "d_fire", "type": "campfire", "name": "Checkpoint Altar", "action": "Touch the altar", "at": [4, 26.5], "radius": 2.2 } },
+    { "interactable": { "id": "d_fire", "type": "campfire", "name": "Checkpoint altar", "action": "Touch the altar", "at": [4, 26.5], "radius": 2.2 } },
     { "place": { "model": "ruin_altar_01", "at": [5.4, 26.5], "rot": -90 } },
     { "place": { "model": "prop_candles_01", "at": [5.6, 24.8] } },
     { "light": { "at": [4.5, 26.5], "y": 1.4, "color": "#ffb45a", "intensity": 3, "radius": 7, "flicker": true } },

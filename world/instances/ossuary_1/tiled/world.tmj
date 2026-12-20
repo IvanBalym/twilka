@@ -104,7 +104,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "2be7642d694d"
+     "value": "f3025560488f"
     }
    ],
    "layers": [
@@ -459,7 +459,7 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Crypt Exit"
+         "value": "Crypt exit"
         },
         {
          "name": "action",
@@ -615,7 +615,7 @@
         {
          "name": "name",
          "type": "string",
-         "value": "Checkpoint Altar"
+         "value": "Checkpoint altar"
         },
         {
          "name": "action",

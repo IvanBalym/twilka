@@ -3,15 +3,17 @@ import { SKILLS, skillKind, type SkillDef } from "@twilka/shared";
 import { useUi } from "../state/ui";
 import { HudIcon } from "./hud/hudArt";
 import { SkillIcon } from "./ritual/icons";
+import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 
-const WAIT_LABEL = { range: "too far", mana: "mana", cooldown: "CD" } as const;
+const WAIT_LABEL = { range: "hud.wait.range", mana: "hud.wait.mana", cooldown: "hud.wait.cooldown" } as const;
 
 function kindLabel(sk?: SkillDef): string {
   if (!sk) return "";
-  if (sk.negative) return "Curse";
-  if (sk.combo) return "Combo";
+  if (sk.negative) return i18n.t("hud.kind.curse");
+  if (sk.combo) return i18n.t("hud.kind.combo");
   const k = skillKind(sk);
-  return k === "modifier" ? "MOD" : k === "primer" ? "Primer" : "Skill";
+  return i18n.t(k === "modifier" ? "hud.kind.mod" : k === "primer" ? "hud.kind.primer" : "hud.kind.skill");
 }
 
 /**
@@ -20,6 +22,7 @@ function kindLabel(sk?: SkillDef): string {
  * модификатор искрой перелетает к следующему скиллу, сгоревший — парит. Круг замкнулся — петля ↻ оборачивается.
  */
 export function SequenceRibbon() {
+  const { t } = useTranslation();
   const tl = useUi((s) => s.timeline);
   const shuffleAt = useUi((s) => s.shuffleAt);
   const fizzleAt = useUi((s) => s.fizzleAt);
@@ -55,7 +58,7 @@ export function SequenceRibbon() {
   const next = rest.slice(0, narrow ? 2 : 3);
   const hs = SKILLS[head.id];
   const progressFrom = tl.delay > 0 ? 1 - tl.readyIn / tl.delay : 1;
-  const status = !tl.active ? "paused" : tl.waiting ? WAIT_LABEL[tl.waiting] : null;
+  const status = !tl.active ? t("hud.wait.paused") : tl.waiting ? t(WAIT_LABEL[tl.waiting]) : null;
   const charged = (tl.mods?.length ?? 0) > 0;
   const total = tl.mode === "DECK" ? tl.deckSize ?? 0 : seq?.length ?? 0;
 
@@ -97,7 +100,7 @@ export function SequenceRibbon() {
                 ))}
               </span>
             )}
-            <span className="bh-slot__tag bh-slot__tag--active">ACTIVE</span>
+            <span className="bh-slot__tag bh-slot__tag--active">{t("hud.active")}</span>
           </div>
           <span className="bh-slot__name">{hs?.name ?? head.id}</span>
           {fizzleAt > 0 && <i key={fizzleAt} className="bh-ribbon__steam" />}
@@ -120,7 +123,7 @@ export function SequenceRibbon() {
         })}
 
         {tl.next?.length ? (
-          <div className="bh-ribbon__next" title="Next hand (Foresight)">
+          <div className="bh-ribbon__next" title={t("hud.next_hand")}>
             {tl.next.slice(0, 4).map((id, i) => (
               <span key={`${id}${i}`} className={SKILLS[id]?.negative ? "neg" : ""}>
                 <SkillIcon id={id} />
@@ -132,12 +135,10 @@ export function SequenceRibbon() {
       <div className="bh-ribbon__foot">
         {tl.mode === "DECK" ? (
           <span key={shuffleAt} className={shuffleAt ? "bh-ribbon__shuffle" : ""}>
-            DRAW {tl.draw ?? 0} / {total}
+            {t("hud.draw", { n: tl.draw ?? 0, total })}
           </span>
         ) : (
-          <span>
-            {total} SLOT{total === 1 ? "" : "S"}
-          </span>
+          <span>{t("hud.slots", { count: total })}</span>
         )}
       </div>
     </div>

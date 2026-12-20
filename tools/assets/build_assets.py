@@ -452,7 +452,17 @@ def build_env(assets, out):
             if f.endswith(".png"):
                 shutil.copyfile(os.path.join(msrc, f), os.path.join(mdst, f))
                 nm += 1
-    print(f"  env: {total // 1024}K всего; ground: {n} текстур; decal: {nd}; modeltex: {nm}")
+    # HUD portraits of the forms (tools/blender/portraits.py): raw/ui/portraits → ui/portraits
+    psrc = os.path.join(assets, "raw", "ui", "portraits")
+    pdst = os.path.join(out, "ui", "portraits")
+    npo = 0
+    if os.path.isdir(psrc):
+        os.makedirs(pdst, exist_ok=True)
+        for f in sorted(os.listdir(psrc)):
+            if f.endswith(".png"):
+                shutil.copyfile(os.path.join(psrc, f), os.path.join(pdst, f))
+                npo += 1
+    print(f"  env: {total // 1024}K всего; ground: {n} текстур; decal: {nd}; modeltex: {nm}; portraits: {npo}")
 
 
 def _lin(h):
