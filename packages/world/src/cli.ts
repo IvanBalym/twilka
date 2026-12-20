@@ -7,6 +7,7 @@
  *   world validate              только проверки
  *   world inspect --at x,z      что в точке
  *   world stats                 бюджеты по чанкам
+ *   world tiled [--ppm 8]       рецепты → world/tiled/world.tmj + full.png (вид для Tiled; слой notes сохраняется)
  */
 import fs from "fs";
 import os from "os";
@@ -16,6 +17,7 @@ import { WorldModel } from "./fields";
 import { loadEdits, loadLibrary, loadWorld } from "./library";
 import { writeOutput, type ChunkStat } from "./output";
 import { renderPreview, type Layer } from "./preview";
+import { exportTiled } from "./tiled";
 import { inspectAt, validate } from "./validate";
 
 function findRoot(start: string) {
@@ -131,7 +133,15 @@ function main() {
     return;
   }
 
-  console.log("команды: build | preview | validate | inspect | stats");
+  if (cmd === "tiled") {
+    const b = load(root, true);
+    const { recipes, def } = loadWorld(path.join(root, "world"));
+    const r = exportTiled(b, recipes, def.steps || [], path.join(root, "world", "tiled"), { ppm: Number(opt.ppm || 8), tile: def.cliffStep });
+    console.log(`${path.relative(root, r.file)}: ${r.layers} layers, ${r.objects} objects`);
+    return;
+  }
+
+  console.log("команды: build | preview | validate | inspect | stats | tiled");
 }
 
 main();
