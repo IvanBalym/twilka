@@ -7,6 +7,6 @@
     { "clearing": { "at": [6, 4], "radius": 5 } },
     { "interactable": { "id": "f_fire", "type": "campfire", "name": "Костёр", "action": "Отдохнуть у костра", "at": [7, 4], "radius": 2.4 } },
     { "light": { "at": [7, 4], "y": 1.2, "color": "#ff9a4a", "intensity": 5, "radius": 8, "flicker": true } },
-    { "spawn": { "mob": "skeleton_minion", "at": [0.5, 17], "level": [1, 1] } }
+    { "spawn": { "mob": "skeleton_minion", "at": [8, 7], "level": [1, 1] } }
   ]
 }

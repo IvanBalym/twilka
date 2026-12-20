@@ -45,7 +45,7 @@ npm run world -- stats                         # тяжёлые чанки: де
 | `water` | `{ "shape": { "polygon": … }, "level": -0.55 }` — вода там, где дно ниже уровня; мелко до 0.7 м |
 | `path` | `{ "spline": [[x,z], …], "width": 6, "material": "dirt_road" }` — красит землю, прорезает лес |
 | `clearing` | `{ "at": [x, z], "radius": 6 }` |
-| `place` | `{ "model": "Tree_1_A", "at": [x, z], "rot": 30, "scale": 1.2 }` |
+| `place` | `{ "model": "Tree_1_A", "at": [x, z], "rot": 30, "scale": 1.2 }`; optional `"solid": false` (walk-through, e.g. a gate frame) , `"radius"` (collision radius, m, instead of catalog radius × scale) and `"float": true` (pivot on the water surface: sunk/floating models) |
 | `scatter` | `{ "set": "crypt_ruins", "shape": …, "count": 8 }` |
 | `interactable` | `{ "id", "type", "name", "action", "at", "radius", … }` — костёр, торговец, вход в подземелье |
 | `building` | `{ "at", "w", "d", "h", "color", "roof" }` |

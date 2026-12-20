@@ -1,23 +1,99 @@
-// Pitchwood — ельник в ливне со смоляными карманами (docs/WORLD_MAP.md): ельник с мёртвыми деревьями, озеро на западе, скальный останец на востоке.
+// Pitchwood — tar spruce forest in the rain with seep pockets (twilka-assets docs/WORLD_MAP.md).
+// Lake (Stillpond) in the west, rock outcrop in the east, broken derrick as the central landmark. Levels 1–5.
+// Points (WORLD_MAP.md → Pitchwood): seep pockets, loggers' camp, Stillpond, Tallymen post; derricks working, broken
+// and sunk. Likho's hut (night lair) waits for a model. rot is in degrees.
+// Pipes: cell centres on the 3.5 m grid, straight runs along X at rot 0.
 {
-  "region": { "id": "pitchwood", "name": "Pitchwood", "shape": { "polygon": [[-80, 18], [80, 14], [80, -86], [-80, -82]] }, "biome": "cursed_forest", "edge": 24, "levelBand": [1, 5] },
+  "region": {
+    "id": "pitchwood",
+    "name": "Pitchwood",
+    "shape": { "polygon": [[-80, 18], [80, 14], [80, -86], [-80, -82]] },
+    "biome": "cursed_forest",
+    "edge": 24,
+    "levelBand": [1, 5]
+  },
   "steps": [
-    // озеро: котловина + вода (края мелкие, центр глубокий)
+    // --- Stillpond (west): basin + water, shallow edges, deep centre ---
     { "paint_biome": { "biome": "lakeside", "shape": { "circle": [-52, -20, 24] }, "edge": 14 } },
     { "hill": { "at": [-54, -18], "radius": 18, "height": -1.8 } },
     { "water": { "shape": { "polygon": [[-66, -8], [-52, -2], [-41, -10], [-41, -26], [-50, -34], [-64, -30], [-70, -18]] }, "level": -0.55 } },
+    { "scatter": { "set": "lilypads", "shape": { "circle": [-52, -20, 15] }, "count": 8 } },
+    // Sunk derrick in the shallows (pivot = waterline, "float" puts it on the water surface)
+    { "place": { "model": "prop_derrick_sunk_01", "at": [-52, -26], "rot": 160, "float": true } },
+    // Loggers' jetty on the east shore (deck top 0.6 m over its pivot ≈ 0.65 m over the water) and a beached boat
+    { "place": { "model": "bld_dock_deck_01", "at": [-42.5, -18], "rot": 0 } },
+    { "place": { "model": "bld_dock_piles_01", "at": [-45.3, -16.6] } },
+    { "place": { "model": "prop_boat_01", "at": [-44, -4.5], "rot": 35 } },
+    { "scatter": { "set": "shore_reeds", "shape": { "circle": [-62, -28, 8] }, "count": 6 } },
 
-    // рельеф
+    // --- Relief and landmarks ---
     { "hill": { "at": [30, -2], "radius": 14, "height": 3 } },
     { "hill": { "at": [44, -70], "radius": 14, "height": 3 } },
-    // скальный останец (недоступное плато с лесом наверху, как в WC3)
+    // Rock outcrop in the east (unreachable plateau with forest on top, WC3-style)
     { "cliff": { "level": 1, "jag": 0.6, "shape": { "polygon": [[40, -26], [54, -22], [62, -34], [56, -48], [42, -46], [36, -36]] } } },
+    { "scatter": { "set": "cliff_edge_rocks", "shape": { "circle": [48, -34, 15] }, "count": 6 } },
 
+    // Broken derrick in the middle of the forest (landmark)
+    { "clearing": { "at": [-14, -24], "radius": 10 } },
+    { "place": { "model": "prop_derrick_broken_01", "at": [-14, -24], "rot": 45, "scale": 1.1 } },
+    { "scatter": { "set": "derrick_ruins", "shape": { "circle": [-14, -24, 8] }, "count": 3 } },
+
+    // Seep pockets in small glades along the east trail and to the south
     { "clearing": { "at": [24, -22], "radius": 6 } },
-    { "clearing": { "at": [-38, -44], "radius": 6 } },
+    { "place": { "model": "prop_seep_pocket_L_01", "at": [25, -21], "rot": 30 } },
+    { "scatter": { "set": "tar_seeps", "shape": { "circle": [24, -22, 6] }, "count": 3 } },
     { "clearing": { "at": [8, -62], "radius": 7 } },
-    { "clearing": { "at": [-14, -24], "radius": 6 } },
+    { "place": { "model": "prop_seep_pocket_L_01", "at": [10, -63], "rot": -40, "scale": 1.2 } },
+    { "scatter": { "set": "tar_seeps", "shape": { "circle": [8, -62, 7] }, "count": 3 } },
 
-    { "spawns_from_biome": { "count": 16, "minSpacing": 9, "levelBy": "north" } }
+    // --- Company derrick yard (west of the east trail): working derrick, rig, leaking pipe stub ---
+    { "clearing": { "at": [19, -42], "radius": 9 } },
+    { "place": { "model": "prop_derrick_01", "at": [21, -42], "rot": 15 } },
+    { "place": { "model": "prop_oil_rig_03", "at": [24, -48], "rot": -20 } },
+    { "place": { "model": "prop_barrel_stack_01", "at": [15, -36], "rot": 40 } },
+    { "place": { "model": "prop_pipe_straight_01", "at": [17.5, -42], "rot": 0 } },
+    { "place": { "model": "prop_pipe_support_01", "at": [14, -42], "rot": 0 } },
+    { "place": { "model": "prop_pipe_burst_01", "at": [10.5, -42], "rot": 0 } },
+    { "place": { "model": "prop_seep_pocket_S_01", "at": [8, -43.5], "scale": 1.3 } },
+    // Company derrick on the ridge over Lantern Hill (silhouette from the road)
+    { "place": { "model": "prop_derrick_01", "at": [44, -70], "rot": -30 } },
+
+    // --- Loggers' camp by the west trail: campfire checkpoint, tents, log piles, stumps ---
+    { "clearing": { "at": [-32, -48], "radius": 10 } },
+    { "interactable": { "id": "p_loggers_fire", "type": "campfire", "name": "Костёр лесорубов", "action": "Отдохнуть у костра", "at": [-32, -48], "radius": 2.4 } },
+    { "light": { "at": [-32, -48], "y": 1.2, "color": "#ff9a4a", "intensity": 5, "radius": 9, "flicker": true } },
+    { "place": { "model": "bld_tent_01", "at": [-37, -53], "rot": 40 } },
+    { "place": { "model": "bld_tent_02", "at": [-27, -54], "rot": -30 } },
+    { "place": { "model": "bld_shed_S_01", "at": [-39, -43], "rot": 100 } },
+    { "place": { "model": "veg_log_L_01", "at": [-25, -43], "rot": 80 } },
+    { "place": { "model": "veg_log_L_01", "at": [-24, -44.2], "rot": 84 } },
+    { "place": { "model": "veg_log_M_01", "at": [-24.6, -43.6], "rot": 78 } },
+    { "place": { "model": "prop_cart_01", "at": [-28, -40], "rot": 10 } },
+    { "place": { "model": "prop_crate_01", "at": [-36, -47], "rot": 20 } },
+    { "place": { "model": "prop_sack_01", "at": [-35, -45.5] } },
+    { "place": { "model": "veg_stump_M_01", "at": [-41, -50] } },
+    { "place": { "model": "veg_stump_S_01", "at": [-22, -50] } },
+    { "place": { "model": "veg_stump_M_01", "at": [-30, -58] } },
+    { "place": { "model": "veg_stump_S_01", "at": [-40, -56] } },
+    { "place": { "model": "veg_stump_S_01", "at": [-23, -38] } },
+
+    // --- Tallymen post at the main road fork: tent, trophy rack, contract signpost ---
+    { "clearing": { "at": [-22, -8], "radius": 6 } },
+    { "place": { "model": "bld_tent_02", "at": [-24, -6], "rot": 70 } },
+    { "place": { "model": "prop_trophy_rack_01", "at": [-20, -11], "rot": 60 } },
+    { "place": { "model": "prop_banner_02", "at": [-18, -6], "rot": 90 } },
+    { "place": { "model": "prop_crate_02", "at": [-25, -10], "rot": 15 } },
+    { "place": { "model": "prop_signpost_01", "at": [-16, -12], "rot": 60 } },
+
+    // --- Enemies ---
+    // Patrols around the derrick
+    { "spawn": { "mob": "skeleton_minion", "at": [-8, -20], "level": [1, 2] } },
+    { "spawn": { "mob": "skeleton_minion", "at": [-20, -28], "level": [1, 2] } },
+    { "spawn": { "mob": "skeleton_mage", "at": [-14, -32], "level": [3, 3] } },
+    // Ambush by the lake
+    { "spawn": { "mob": "skeleton_minion", "at": [-38, -12], "level": [2, 3] } },
+    { "spawn": { "mob": "skeleton_minion", "at": [-42, -28], "level": [2, 3] } },
+    // Spread by biome, levels grow to the north
+    { "spawns_from_biome": { "count": 12, "minSpacing": 12, "levelBy": "north" } }
   ]
 }

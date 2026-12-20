@@ -7,6 +7,8 @@
  *   world validate              только проверки
  *   world inspect --at x,z      что в точке
  *   world stats                 бюджеты по чанкам
+ *   world tiled-import [--dry] [--force]  world/tiled/world.tmj → правки рецептов, проверки, повторный экспорт
+ *   world tiled [--ppm 8]       рецепты → world/tiled/world.tmj + full.png (вид для Tiled; слой notes сохраняется)
  */
 import fs from "fs";
 import os from "os";
@@ -16,6 +18,8 @@ import { WorldModel } from "./fields";
 import { loadEdits, loadLibrary, loadWorld } from "./library";
 import { writeOutput, type ChunkStat } from "./output";
 import { renderPreview, type Layer } from "./preview";
+import { exportTiled } from "./tiled";
+import { importTiled } from "./tiledImport";
 import { inspectAt, validate } from "./validate";
 
 function findRoot(start: string) {
@@ -131,7 +135,40 @@ function main() {
     return;
   }
 
-  console.log("команды: build | preview | validate | inspect | stats");
+  if (cmd === "tiled") {
+    const b = load(root, true);
+    const { recipes, def } = loadWorld(path.join(root, "world"));
+    const r = exportTiled(b, recipes, def.steps || [], path.join(root, "world"), { ppm: Number(opt.ppm || 8), tile: def.cliffStep });
+    console.log(`${path.relative(root, r.file)}: ${r.layers} layers, ${r.objects} objects`);
+    return;
+  }
+
+  if (cmd === "tiled-import") {
+    const worldDir = path.join(root, "world");
+    const { recipes, def } = loadWorld(worldDir);
+    const r = importTiled(worldDir, recipes, def.steps || [], { dry: !!opt.dry, force: !!opt.force });
+    console.log(r.changes.length ? `Changes${opt.dry ? " (dry run)" : ""}:` : "No changes in recipe objects.");
+    for (const c of r.changes) console.log(`  • ${c}`);
+    for (const w of r.warnings) console.log(`⚠ ${w}`);
+    if (r.notes.length) {
+      console.log("Notes (tasks):");
+      for (const n of r.notes) console.log(`  ✎ ${n}`);
+    }
+    if (r.written.length) {
+      console.log(`written: ${r.written.join(", ")}`);
+      const b = load(root, true);
+      const issues = validate(b, chunkStatsOnly(b));
+      printIssues(issues);
+      // step indices may have shifted: refresh the map (notes are kept)
+      const again = loadWorld(worldDir);
+      exportTiled(b, again.recipes, again.def.steps || [], worldDir, { ppm: Number(opt.ppm || 8), tile: def.cliffStep });
+      console.log("world/tiled/world.tmj re-exported");
+      if (issues.some((i) => i.level === "error")) process.exitCode = 1;
+    }
+    return;
+  }
+
+  console.log("команды: build | preview | validate | inspect | stats | tiled | tiled-import");
 }
 
 main();
