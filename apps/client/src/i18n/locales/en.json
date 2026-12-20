@@ -446,5 +446,15 @@
         "hint": "Red pressure line after slot 8: each extra slot slows the whole Ritual."
       }
     }
+  },
+  "item": {
+    "tier": "Tier",
+    "merge": "merge with an identical one",
+    "max": "max",
+    "heals": "Heals",
+    "mana": "Mana",
+    "consumable": "Consumable",
+    "material": "Material",
+    "looks": "Changes the hero's look while on the active grid."
   }
 }

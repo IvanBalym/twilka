@@ -34,6 +34,10 @@ export function GameScene() {
       camera={{ fov: 45, near: 0.5, far: 260, position: [0, 10, 12] }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       style={{ position: "absolute", inset: 0 }}
+      // dev only: tools/shots --stats reads renderer.info and the scene through this handle
+      onCreated={(st) => {
+        if (import.meta.env.DEV) (window as unknown as { __twilka: unknown }).__twilka = { gl: st.gl, scene: st.scene, camera: st.camera };
+      }}
     >
       {view && (
         <Fragment key={zoneId}>

@@ -8,6 +8,7 @@ import {
   NavGrid,
   parseChunk,
   shapeSdf,
+  sightClear,
   type Interactable,
   type MobSpawn,
   type WorldChunkJson,
@@ -38,6 +39,8 @@ export interface ZoneGeometry {
   /** только у открытого мира: поиск пути и прямая видимость */
   findPath?(ax: number, az: number, bx: number, bz: number): [number, number][] | null;
   lineClear?(ax: number, az: number, bx: number, bz: number): boolean;
+  /** только у открытого мира: прямая видимость глазами героя (docs/SIGHT.md) */
+  sightClear?(ax: number, az: number, bx: number, bz: number): boolean;
 }
 
 class LegacyZone implements ZoneGeometry {
@@ -162,6 +165,9 @@ export class OpenWorld implements ZoneGeometry {
   }
   lineClear(ax: number, az: number, bx: number, bz: number) {
     return this.nav.lineClear(ax, az, bx, bz);
+  }
+  sightClear(ax: number, az: number, bx: number, bz: number) {
+    return sightClear(this.field, this.index.waters, ax, az, bx, bz);
   }
 }
 

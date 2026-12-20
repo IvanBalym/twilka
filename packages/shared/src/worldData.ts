@@ -403,3 +403,30 @@ export function shapeSdf(shape: WorldShape, x: number, z: number): number {
   }
   return 1e6;
 }
+
+// ---------------------------------------------------------------- hero sight (client shadows + server visibility)
+
+export const SIGHT_RANGE = 26; // m
+export const SIGHT_STEP = 0.5; // m along a sight ray
+export const SIGHT_DROP = 2.0; // m: a blocked cell this far below the eye (a cliff edge seen from above) doesn't block
+
+/** Does the nav cell at (x, z) block sight for an eye at ground height eyeY? Walls, trunks, rocks, buildings and
+ *  cliffs do; open water (blocked for walking) and drops below the feet don't. Unloaded cells don't block. */
+export function sightBlocked(field: ChunkField, waters: WorldIndex["waters"], x: number, z: number, eyeY: number): boolean {
+  if (!field.chunkAt(x, z) || field.navAt(x, z) !== 0) return false;
+  const h = field.heightAt(x, z);
+  if (h < eyeY - SIGHT_DROP) return false;
+  for (const w of waters ?? []) if (h < w.level && shapeSdf(w.shape, x, z) < 0) return false;
+  return true;
+}
+
+/** Clear line of sight from a (eye at the ground there) to b; the first `skip` metres never block. */
+export function sightClear(field: ChunkField, waters: WorldIndex["waters"], ax: number, az: number, bx: number, bz: number, skip = 0.7): boolean {
+  const d = Math.hypot(bx - ax, bz - az);
+  if (d <= skip) return true;
+  const dx = (bx - ax) / d;
+  const dz = (bz - az) / d;
+  const eye = field.heightAt(ax, az);
+  for (let t = skip; t < d - 0.5; t += SIGHT_STEP) if (sightBlocked(field, waters, ax + dx * t, az + dz * t, eye)) return false;
+  return true;
+}

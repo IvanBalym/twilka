@@ -35,6 +35,7 @@ import {
   DEATH_EXP_PENALTY,
   MOVE_TOLERANCE_ABS,
   MOVE_TOLERANCE_MULT,
+  SIGHT_RANGE,
   SKILLS,
   TARGET_RADIUS,
   TICK_MS,
@@ -163,6 +164,8 @@ interface PlayerEnt {
   seq: number;
   /** счётчик принудительных телепортов */
   forceSeq: number;
+  /** mob id → until when it stays visible after leaving line of sight (seesMob) */
+  seenUntil?: Map<string, number>;
   lastMoveAt: number;
   hp: number;
   mp: number;
@@ -773,7 +776,7 @@ export class ZoneRoom extends Room {
       for (const lv of ups) this.events.push({ type: "levelup", t: p.id, lv });
     }
     this.refreshDerived(p);
-    this.toast(c, res.quest.completeText ?? `Quest “${res.quest.name}” complete`, "good", res.quest.completeText ? undefined : "quest_complete", { name: res.quest.name });
+    this.toast(c, res.quest.completeText ?? `Quest “${res.quest.name}” complete`, "good", res.quest.completeText ? "quest_said" : "quest_complete", { name: res.quest.name, id: res.quest.id });
     if (r.profession) this.toast(c, `New profession: ${getForm(r.profession).name}!`, "good", "new_profession", { form: getForm(r.profession).name });
     p.dirty = true;
   }
@@ -905,6 +908,27 @@ export class ZoneRoom extends Room {
     }
   }
 
+  /**
+   * Line of sight for the snapshot (docs/SIGHT.md): a mob behind a wall/trunk/rock is not sent. Always sent: mobs
+   * within 3 m, mobs fighting this player, the player's target. Once seen, a mob stays visible 1.5 s (no flicker
+   * at shadow edges, and a mob stepping behind a trunk mid-fight doesn't blink out).
+   */
+  private seesMob(viewer: PlayerEnt, m: { id: string; x: number; z: number; tid?: string | null }, now: number): boolean {
+    const sight = this.zone.sightClear;
+    if (!sight) return true;
+    const seen = (viewer.seenUntil ??= new Map<string, number>());
+    const d2 = dist2(viewer.x, viewer.z, m.x, m.z);
+    const visible =
+      d2 <= 9 || m.tid === viewer.id || viewer.targetId === m.id || (d2 <= SIGHT_RANGE * SIGHT_RANGE && sight.call(this.zone, viewer.x, viewer.z, m.x, m.z));
+    if (visible) {
+      seen.set(m.id, now + 1500);
+      return true;
+    }
+    if ((seen.get(m.id) ?? 0) > now) return true;
+    seen.delete(m.id);
+    return false;
+  }
+
   private spawnMob(def: MobDef, spawn: MobSpawn | null, near: { x: number; z: number } | null, summoned = false, levelOverride?: number) {
     const cx = near?.x ?? spawn?.x ?? 0;
     const cz = near?.z ?? spawn?.z ?? 0;
@@ -1006,6 +1030,7 @@ export class ZoneRoom extends Room {
     const mobs = [...this.mobs.values()]
       .filter((m) => !m.asleep)
       .map((m) => ({
+        tid: m.targetId,
         id: m.id,
         k: m.def.id,
         x: r2(m.x),
@@ -1036,7 +1061,7 @@ export class ZoneRoom extends Room {
       const snap: Snapshot = {
         t: now,
         p: players.filter((o) => o.id === viewer.id || near(o)),
-        m: mobs.filter(near),
+        m: mobs.filter((m) => near(m) && this.seesMob(viewer, m, now)).map(({ tid: _tid, ...m }) => m),
         l: loot.filter(near),
         tg: teles.filter((t) => dist2(viewer.x, viewer.z, t.x, t.z) <= (AOI_RADIUS + t.rad) ** 2),
         sf: surfaces.filter((sf) => dist2(viewer.x, viewer.z, sf.x, sf.z) <= (AOI_RADIUS + sf.r) ** 2),

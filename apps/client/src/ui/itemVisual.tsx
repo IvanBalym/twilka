@@ -1,4 +1,5 @@
 import { ItemCard, type ItemStat, type Rarity } from "@twilka/ui";
+import i18n, { cdesc, cn } from "../i18n";
 import { ITEMS, SKILLS, scaleStats, shapeSize, tierMult, tierOf, type ItemDef, type ItemInstance, type StatBlock, type StatId } from "@twilka/shared";
 
 /** Подписи статов; pct — показывать в процентах */
@@ -63,7 +64,7 @@ export function statLines(b: StatBlock | undefined): { label: string; value: str
   if (!b) return [];
   return (Object.keys(b) as StatId[])
     .filter((k) => b[k])
-    .map((k) => ({ label: STAT_LABEL[k]?.label ?? k, value: fmtStat(k, b[k]!), neg: (b[k] || 0) < 0 }));
+    .map((k) => ({ label: cn(STAT_LABEL[k]?.label ?? k), value: fmtStat(k, b[k]!), neg: (b[k] || 0) < 0 }));
 }
 
 export function itemRarity(def: ItemDef): Rarity {
@@ -87,21 +88,21 @@ export function itemCard(inst: Pick<ItemInstance, "itemId"> & { rot?: number; ti
   if (!def) return null;
   const tier = tierOf(inst);
   const stats: ItemStat[] = [
-    ...(def.category === "GEAR" ? [{ label: "Tier", value: <span className="stat-tier">{TIER_ROMAN[tier - 1]}{tier < 3 ? " · merge with an identical one" : " · max"}</span> }] : []),
+    ...(def.category === "GEAR" ? [{ label: i18n.t("item.tier"), value: <span className="stat-tier">{TIER_ROMAN[tier - 1]}{tier < 3 ? ` · ${i18n.t("item.merge")}` : ` · ${i18n.t("item.max")}`}</span> }] : []),
     ...statLines(scaleStats(def.stats, tierMult(inst))).map((l) => ({ label: l.label, value: <span className={l.neg ? "stat-neg" : "stat-pos"}>{l.value}</span> })),
     ...statLines(def.negativeStats).map((l) => ({ label: l.label, value: <span className="stat-neg">{l.value}</span> })),
   ];
-  if (def.use?.heal) stats.push({ label: "Heals", value: def.use.heal });
-  if (def.use?.mana) stats.push({ label: "Mana", value: `+${def.use.mana}` });
+  if (def.use?.heal) stats.push({ label: i18n.t("item.heals"), value: def.use.heal });
+  if (def.use?.mana) stats.push({ label: i18n.t("item.mana"), value: `+${def.use.mana}` });
   const sz = shapeSize(def.id, inst.rot || 0);
-  const kind = def.category === "GEAR" ? (def.tags || []).map((t) => TAG_LABEL[t] ?? t).join(" · ") : def.category === "CONSUMABLE" ? "Consumable" : "Material";
+  const kind = def.category === "GEAR" ? (def.tags || []).map((t) => cn(TAG_LABEL[t] ?? t)).join(" · ") : def.category === "CONSUMABLE" ? i18n.t("item.consumable") : i18n.t("item.material");
   const syn = (def.synergy || [])
-    .map((r) => `★ ${r.text}${r.grantsSkillId && SKILLS[r.grantsSkillId] ? ` (${SKILLS[r.grantsSkillId].description})` : ""}`)
+    .map((r) => `★ ${cn(r.text)}${r.grantsSkillId && SKILLS[r.grantsSkillId] ? ` (${cdesc(`skill.${r.grantsSkillId}`, SKILLS[r.grantsSkillId].description)})` : ""}`)
     .join("\n");
-  const description = [syn, def.description, def.visualOverride ? "Changes the hero's look while on the active grid." : ""].filter(Boolean).join("\n");
+  const description = [syn, cn(def.description), def.visualOverride ? i18n.t("item.looks") : ""].filter(Boolean).join("\n");
   return (
     <ItemCard
-      name={tier > 1 ? `${def.name} ${TIER_ROMAN[tier - 1]}` : def.name}
+      name={tier > 1 ? `${cn(def.name)} ${TIER_ROMAN[tier - 1]}` : cn(def.name)}
       rarity={itemRarity(def)}
       icon={<ItemIcon def={def} size={22} />}
       kind={kind}

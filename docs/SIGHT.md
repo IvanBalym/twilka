@@ -26,16 +26,25 @@ stay solid.
 
 The free distance per angle goes into a 360×1 texture (linear filtering softens the beam edges). A fragment
 further from the hero than its ray (+0.6 → 2.2 m fade), or near the end of the range, is darkened to
-`SHADOW` = 42% brightness, so every obstacle throws a "sight shadow" away from the hero.
+`SHADOW` = 50% brightness, so every obstacle throws a "sight shadow" away from the hero.
 Rays are re-cast at most 10×/s while walking and 4×/s standing.
 
 ## Tuning
 
+`?nosight` in the URL turns both effects off (art and lighting checks: `tools/shots --no-sight`).
+
 Constants at the top of `sight.ts`. Frames for checking: `tools/shots` (`--at x,z --name n` for one point; e.g.
 `--at 38,54` puts the hero behind a Tarwell house).
 
+## Mobs out of sight (server)
+
+The blocking rule is shared: `sightBlocked` / `sightClear` in `packages/shared/src/worldData.ts` (client shadows
+and the server use the same cells). `ZoneRoom.seesMob` filters each player's snapshot: a mob in the area of interest
+but behind an obstacle is **not sent**, so it can't be seen, targeted or auto-fought, and a modified client gains
+nothing. Always sent: mobs within 3 m, mobs fighting this player, the player's own target. Once seen, a mob stays
+visible 1.5 s (no flicker at shadow edges). Legacy zones (no chunk field) skip the check.
+
 ## Not yet
 
-- Mobs and other players outside line of sight are still drawn normally (hiding or dimming them is a gameplay
-  decision: server-side visibility would be needed to make it fair).
+- Other players and loot are not filtered by sight (only mobs).
 - The nav grid doesn't tell a low fence from a wall: both block sight.

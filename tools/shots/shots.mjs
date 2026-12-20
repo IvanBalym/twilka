@@ -12,7 +12,7 @@ import puppeteer from "puppeteer-core";
 export const SHOTS = [
   { name: "village", at: [0, 32] }, // Tarwell square, player spawn
   { name: "village_edge", biome: "village", at: [38, 44] },
-  { name: "forest", at: [-40, 56] }, // the Edge, west of Tarwell
+  { name: "forest", at: [-33, 40] }, // the Edge: west of Tarwell is solid spruce fill, shot from its walkable border
   { name: "cursed_forest", at: [24, -44] }, // Pitchwood
   { name: "lakeside", at: [-36, -16] }, // Stillpond shore
   { name: "crypt_approach", at: [0, -118] }, // Lantern Hill
@@ -28,6 +28,12 @@ const only = arg("only", "").split(",").filter(Boolean);
 const W = +arg("w", 390);
 const H = +arg("h", 844);
 const hud = process.argv.includes("--hud");
+// --no-sight: open the game with ?nosight (no see-through, no sight shadows) — for frame checks of the lighting
+const noSight = process.argv.includes("--no-sight");
+// --stats: per shot, renderer counters (dev client only): triangles, draw calls, programs, textures, lights,
+// geometry MB, materials per mesh group → <out>/stats.json
+const wantStats = process.argv.includes("--stats");
+const stats = {};
 // --ambience file.json: { "<biome id>": { ambient, sun, sunColor, hemi, fog, sky } } merged over the built biomes, to try
 // lighting without a world rebuild; copy the result into world/biomes.jsonc
 const ambience = arg("ambience") ? JSON.parse(fs.readFileSync(arg("ambience"), "utf8")) : null;
@@ -45,7 +51,7 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on("pageerror", (e) => console.log("pageerror:", e.message.slice(0, 160)));
-  await page.goto(`${url}/?lng=en`, { waitUntil: "networkidle2", timeout: 90000 });
+  await page.goto(`${url}/?lng=en${noSight ? "&nosight" : ""}`, { waitUntil: "networkidle2", timeout: 90000 });
   // start screen: the last button is "play" (the EN/RU switch buttons sit before it)
   const btns = await page.$$(".start button");
   await btns[btns.length - 1 - ((await page.$(".lang-switch")) ? 2 : 0)].click();
@@ -100,8 +106,43 @@ try {
     }
     const file = path.join(out, `${s.name}.png`);
     await page.screenshot({ path: file });
+    if (wantStats) {
+      stats[s.name] = await page.evaluate(async () => {
+        const t = window.__twilka;
+        if (!t) return null;
+        const { gl, scene, camera } = t;
+        gl.info.autoReset = false;
+        gl.info.reset();
+        gl.render(scene, camera); // one counted frame
+        const r = { ...gl.info.render };
+        gl.info.autoReset = true;
+        const geos = new Set(), mats = new Set();
+        let lights = 0, point = 0, instances = 0, meshes = 0;
+        scene.traverse((o) => {
+          if (o.isLight) { lights++; if (o.isPointLight || o.isSpotLight) point++; }
+          if (o.isMesh) {
+            meshes++;
+            if (o.isInstancedMesh) instances += o.count;
+            geos.add(o.geometry);
+            for (const m of [].concat(o.material)) mats.add(m);
+          }
+        });
+        let bytes = 0;
+        for (const g of geos) {
+          for (const a of Object.values(g.attributes)) bytes += a.array.byteLength;
+          if (g.index) bytes += g.index.array.byteLength;
+        }
+        return {
+          triangles: r.triangles, calls: r.calls, programs: gl.info.programs?.length ?? null,
+          textures: gl.info.memory.textures, geometries: gl.info.memory.geometries,
+          meshes, instances, materials: mats.size, lights, pointLights: point, geometryMB: +(bytes / 1048576).toFixed(1),
+        };
+      });
+      console.log(`     ${JSON.stringify(stats[s.name])}`);
+    }
     console.log(`ok   ${s.name} (${s.biome ?? s.name}) → ${file}`);
   }
+  if (wantStats) fs.writeFileSync(path.join(out, "stats.json"), JSON.stringify(stats, null, 2));
 } finally {
   await browser.close();
 }

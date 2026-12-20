@@ -7,6 +7,7 @@ import { useUi } from "../state/ui";
 import { CharacterModel } from "./CharacterModel";
 import { CHARACTER_SCALE } from "./assets";
 import { getSpruceGeometry } from "./models";
+import { worldClient } from "../world/worldClient";
 import { cloneProp, getPropParts, urls } from "./assets";
 
 /** Общие геометрии/материалы — переиспользуются, чтобы не плодить draw calls и память */
@@ -194,7 +195,8 @@ function Campfire({ it }: { it: Interactable }) {
         <circleGeometry args={[2.2, 20]} />
         <meshBasicMaterial color="#ff9a3a" transparent opacity={0.12} depthWrite={false} />
       </mesh>
-      <pointLight ref={light} position={[0, 1.2, 0]} color="#ff9a4a" distance={9} decay={1.6} />
+      {/* open world: the fire's light comes from the LightPool (WorldScene) */}
+      {!worldClient.index && <pointLight ref={light} position={[0, 1.2, 0]} color="#ff9a4a" distance={9} decay={1.6} />}
     </group>
   );
 }

@@ -5,7 +5,7 @@ import { useUi } from "../state/ui";
 import { ItemIcon } from "./itemVisual";
 import { ITEMS, FORMS } from "@twilka/shared";
 import { useTranslation } from "react-i18next";
-import i18n, { cn, reasonText } from "../i18n";
+import i18n, { cdesc, cn, reasonText } from "../i18n";
 
 function Rewards({ q }: { q: QuestDef }) {
   const r = q.rewards;
@@ -60,7 +60,7 @@ export function QuestPanel() {
             <b>{cn(q.name)}</b>
             <small>{{ ready: "complete", available: "new", active: "in progress", locked: "locked", done: "turned in" }[state]}</small>
           </div>
-          <p>{q.description}</p>
+          <p>{cdesc(`quest.${q.id}`, q.description)}</p>
           <Objectives q={q} progress={ch.quests.active[q.id]} />
           <Rewards q={q} />
           {reason && <small className="quest__reason">{reasonText(reason)}</small>}

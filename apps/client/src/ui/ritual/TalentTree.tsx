@@ -13,7 +13,7 @@ import {
 import { glyphKindOf, KindBadge, NodeGlyph, Pipe, pipePath, Plaque, StateBadge, TagChip, elementTint, comboText, appliesText, kindLabel, type GlyphState, type PipeState } from "./glyphs";
 import { useBoxes } from "./measure";
 import { SkillIcon } from "./icons";
-import { cn, reasonText, rt } from "../../i18n";
+import { cdesc, cn, reasonText, rt } from "../../i18n";
 
 type Learned = Record<string, number>;
 
@@ -181,7 +181,7 @@ export function TalentTree({ def, saved, level, legacy, focus, onApply, onDirtyC
                 ✕
               </button>
             </div>
-            <p className="rt-sheet__desc">{nodeSk ? nodeSk.description : node.description}</p>
+            <p className="rt-sheet__desc">{cdesc(`talent.${node.id}`, nodeSk ? nodeSk.description : node.description)}</p>
             {comboText(nodeSk) && <p className="rt-sheet__combo">⛓ {comboText(nodeSk)}</p>}
             {(node.copies ?? 1) > 1 && <p className="rt-sheet__note">{rt("tree.copies", { count: node.copies })}</p>}
             {node.requires?.length ? <p className="rt-sheet__note">{rt("tree.needs", { names: node.requires.map((r) => cn(def.talents.find((t) => t.id === r)?.name ?? r)).join(", ") })}</p> : null}

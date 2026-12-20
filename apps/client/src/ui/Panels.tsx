@@ -37,7 +37,7 @@ import { PartyPanel } from "./Party";
 import { QuestPanel } from "./Quests";
 import { RitualWindow } from "./ritual/RitualWindow";
 import { useTranslation } from "react-i18next";
-import { cn } from "../i18n";
+import { cdesc, cn } from "../i18n";
 
 function close() {
   useUi.setState({ panel: null });
@@ -339,7 +339,7 @@ function InventoryBody() {
             .filter((x) => x.have > 0)
             .map((x) => (
               <div key={x.tag} className={x.active ? "on" : ""}>
-                {x.active ? "✦" : "◇"} {x.text} <small>({x.have}/{x.need})</small>
+                {x.active ? "✦" : "◇"} {cn(x.text)} <small>({x.have}/{x.need})</small>
               </div>
             ))}
         </div>
@@ -453,7 +453,7 @@ function AltarBody() {
           <span className="altar-face">🐐</span>
           <div className="altar-info">
             <b>{t("panels.ritual_of", { form: cn(FORMS[f].name) })}</b>
-            <span className="wc-muted">{FORMS[f].description}</span>
+            <span className="wc-muted">{cdesc(`form.${f}`, FORMS[f].description)}</span>
           </div>
           <WcButton size="sm" variant="gold" onClick={() => net.ritual(f)}>
             {t("panels.perform")}

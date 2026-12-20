@@ -5,6 +5,7 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import en from "./locales/en.json";
 import ru from "./locales/ru.json";
 import contentRu from "./locales/content.ru.json";
+import descRu from "./locales/desc.ru.json";
 
 /**
  * UI strings: locales/<lng>.json, English is canonical (and the fallback). Language: ?lng=, the saved choice
@@ -109,3 +110,10 @@ export function toastParams(params?: Record<string, string | number>): Record<st
 
 /** Ritual window strings (ritual.* in the locales). */
 export const rt = (key: string, opts?: Record<string, unknown>): string => String(i18n.t(`ritual.${key}`, opts as never));
+
+/** Content descriptions by id (form.<ID>, talent.<id>, skill.<id>, quest.<id>[.done], set.<TAG>): locales/desc.<lng>.json;
+ *  missing → the English text from the data. Ids, not English text, so editing the English keeps old translations visible. */
+const DESC: Record<string, Record<string, string>> = { ru: descRu };
+export function cdesc(key: string, en: string | undefined | null): string {
+  return DESC[i18n.resolvedLanguage ?? "en"]?.[key] ?? en ?? "";
+}
