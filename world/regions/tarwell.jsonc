@@ -22,7 +22,7 @@
   "steps": [
     // --- Terrain ---
     // Rock outcrop (+3.5 m, cliff M) closing the ring's north-east; south face on z = 14 above the well yard
-    { "cliff": { "level": 1, "jag": 0, "shape": { "polygon": [[25, 14], [66, 14], [66, -4], [25, -4]] } } },
+    { "cliff": { "level": 1, "modular": true, "openings": [[42, 14, 8]], "shape": { "polygon": [[25, 14], [66, 14], [66, -4], [25, -4]] } } },
     // Old Bore notch: ground behind the entrance stays at the lower level (docs/CAVES.md: x ±2.5, 0…4 m deep)
     { "flatten": { "shape": { "polygon": [[39.5, 14.5], [44.5, 14.5], [44.5, 9.5], [39.5, 9.5]] }, "height": -3.5, "edge": 0.5 } },
     // Terrace inside the palisade (cuts the edge hill at 40, 50)

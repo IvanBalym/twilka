@@ -30,7 +30,7 @@
     { "hill": { "at": [30, -2], "radius": 14, "height": 3 } },
     { "hill": { "at": [44, -70], "radius": 14, "height": 3 } },
     // Rock outcrop in the east (unreachable plateau with forest on top, WC3-style)
-    { "cliff": { "level": 1, "jag": 0.6, "shape": { "polygon": [[40, -26], [54, -22], [62, -34], [56, -48], [42, -46], [36, -36]] } } },
+    { "cliff": { "level": 1, "modular": true, "shape": { "polygon": [[40, -26], [54, -22], [62, -34], [56, -48], [42, -46], [36, -36]] } } },
     { "scatter": { "set": "cliff_edge_rocks", "shape": { "circle": [48, -34, 15] }, "count": 6 } },
 
     // Broken derrick in the middle of the forest (landmark)

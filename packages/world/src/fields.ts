@@ -1,5 +1,6 @@
 import { clamp, compileShape, fbm, inBox, lerp, maskOf, sampleSpline, smooth, polylineDist, type CompiledShape, type Vec } from "./geom";
 import type { Library, RegionRecipe, Step, WorldDef } from "./library";
+import { buildContour, layout, wallSegments, type CliffPlacement, type CliffSize } from "./cliffs";
 
 /**
  * Модель мира как набор функций от координат (x, z) в метрах.
@@ -7,8 +8,18 @@ import type { Library, RegionRecipe, Step, WorldDef } from "./library";
  */
 
 interface Paint { b: number; shape: CompiledShape; edge: number }
-interface Cliff { level: number; shape: CompiledShape; jag: number; seed: number }
-interface Ramp { a: Vec; b: Vec; half: number; hA: number; hB: number; dx: number; dz: number; len: number }
+interface Cliff {
+  level: number; shape: CompiledShape; jag: number; seed: number;
+  /** modular (v2) cliff: wall models along the contour, terrain step +0.6…+1.8 m behind it */
+  modular?: { poly: Vec[]; size: CliffSize; openings: [number, number, number][]; region: string };
+}
+/** terrain step of a modular cliff: from BAND0 to BAND1 m behind the contour (twilka-assets docs/CLIFFS.md) */
+const BAND0 = 0.6, BAND1 = 1.8;
+interface Ramp {
+  a: Vec; b: Vec; half: number; hA: number; hB: number; dx: number; dz: number; len: number;
+  /** cut by a modular cliff: flat for `flat` m at a, then linear to b; heights fixed */
+  flat?: number; fixed?: boolean;
+}
 interface Hill { x: number; z: number; r: number; h: number; profile: string }
 interface Flatten { shape: CompiledShape; h: number; edge: number }
 interface Water { shape: CompiledShape; level: number; raw: unknown }
@@ -16,6 +27,8 @@ export interface PathDef { id: string; pts: Vec[]; half: number; material: strin
 export interface Keepout { x: number; z: number; r: number }
 
 export interface RegionInfo { id: string; name: string; shape: CompiledShape; levelBand?: [number, number]; music?: string; raw: RegionRecipe["region"] }
+
+const rectPoly = ([x0, z0, x1, z1]: number[]): Vec[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
 export class WorldModel {
   readonly def: WorldDef;
@@ -25,6 +38,10 @@ export class WorldModel {
   readonly materialIds: string[];
   readonly paints: Paint[] = [];
   readonly cliffs: Cliff[] = [];
+  /** modular cliff models and the wall segments they cover */
+  readonly cliffModels: (CliffPlacement & { id: string; region: string })[] = [];
+  readonly cliffWalls: { a: Vec; b: Vec; bbox: [number, number, number, number] }[] = [];
+  readonly warnings: string[] = [];
   readonly ramps: Ramp[] = [];
   readonly hills: Hill[] = [];
   readonly flattens: Flatten[] = [];
@@ -53,8 +70,10 @@ export class WorldModel {
       if (r.region.biome) this.addStep({ paint_biome: { biome: r.region.biome, shape: r.region.shape, edge: r.region.edge ?? 16 } }, r.region.id);
       for (const s of r.steps) this.addStep(s, r.region.id);
     }
+    this.buildModularCliffs();
     // высоты концов пандусов считаем после того, как известны все утёсы
     for (const rp of this.ramps) {
+      if (rp.fixed) continue;
       rp.hA = this.cliffLevel(rp.a[0], rp.a[1]) * def.cliffStep;
       rp.hB = this.cliffLevel(rp.b[0], rp.b[1]) * def.cliffStep;
     }
@@ -73,9 +92,13 @@ export class WorldModel {
       case "paint_biome":
         this.paints.push({ b: this.biomeIndex(v.biome), shape: compileShape(v.shape), edge: v.edge ?? 8 });
         break;
-      case "cliff":
-        this.cliffs.push({ level: v.level, shape: compileShape(v.shape), jag: v.jag ?? 0.5, seed: this.cliffs.length * 17 + 3 });
+      case "cliff": {
+        const poly: Vec[] | null = v.shape?.polygon ?? (v.shape?.rect ? rectPoly(v.shape.rect) : null);
+        if (v.modular && !poly) throw new Error(`cliff (${region}): modular needs a polygon or rect shape`);
+        const modular = v.modular ? { poly: poly!, size: (v.size ?? "M") as CliffSize, openings: v.openings ?? [], region } : undefined;
+        this.cliffs.push({ level: v.level, shape: compileShape(v.shape), jag: modular ? 0 : v.jag ?? 0.5, seed: this.cliffs.length * 17 + 3, modular });
         break;
+      }
       case "ramp": {
         const dx = v.to[0] - v.from[0];
         const dz = v.to[1] - v.from[1];
@@ -124,6 +147,36 @@ export class WorldModel {
     }
   }
 
+  /** Contours of modular cliffs: ramp notches, trimmed ramps, wall models */
+  private buildModularCliffs() {
+    const step = this.def.cliffStep;
+    this.cliffs.forEach((c, ci) => {
+      if (!c.modular) return;
+      const m = c.modular;
+      const drop = m.size === "L" ? 2 : 1;
+      const warn = (s: string) => this.warnings.push(`${m.region}: ${s}`);
+      const res = buildContour(m.poly, this.ramps.filter((r) => !r.fixed), m.openings, this.def.bounds, warn);
+      const free = this.ramps.filter((r) => !r.fixed);
+      for (const t of res.ramps) {
+        const r = free[t.index];
+        const [a, b] = [t.a, t.b];
+        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+        Object.assign(r, { a, b, dx: dx / l, dz: dz / l, len: l, flat: 2, fixed: true, hA: c.level * step, hB: (c.level - drop) * step });
+      }
+      c.shape = compileShape({ polygon: res.polygon });
+      layout(res.bl, res.kinds, m.size, c.seed, warn).forEach((p, k) => this.cliffModels.push({ ...p, id: `cliff${ci}_${k}`, region: m.region }));
+      for (const [a, b] of wallSegments(res))
+        this.cliffWalls.push({ a, b, bbox: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] });
+    });
+  }
+
+  /** Distance to the nearest modular cliff wall segment */
+  cliffWallDist(x: number, z: number) {
+    let d = Infinity;
+    for (const w of this.cliffWalls) if (inBox(w.bbox, x, z, Math.min(d, 6))) d = Math.min(d, polylineDist([w.a, w.b], x, z));
+    return d;
+  }
+
   // ---------------- рельеф ----------------
 
   cliffLevel(x: number, z: number) {
@@ -136,17 +189,33 @@ export class WorldModel {
     return lvl;
   }
 
-  /** Высота от утёсов и пандусов (ступенчатая) */
-  cliffHeight(x: number, z: number) {
+  /** Height from cliffs and ramps; `stepped` — whole levels (flatten heights are relative to them) */
+  cliffHeight(x: number, z: number, stepped = false) {
     for (const r of this.ramps) {
       const px = x - r.a[0];
       const pz = z - r.a[1];
       const t = (px * r.dx + pz * r.dz) / r.len;
       if (t < -0.02 || t > 1.02) continue;
       const u = Math.abs(-px * r.dz + pz * r.dx);
-      if (u <= r.half) return lerp(r.hA, r.hB, smooth(clamp(t)));
+      if (u > r.half) continue;
+      if (r.flat == null) return lerp(r.hA, r.hB, smooth(clamp(t)));
+      return lerp(r.hA, r.hB, clamp((t * r.len - r.flat) / (r.len - r.flat)));
     }
-    return this.cliffLevel(x, z) * this.def.cliffStep;
+    if (stepped) return this.cliffLevel(x, z) * this.def.cliffStep;
+    // continuous: modular cliffs rise over the band behind the contour
+    let h = 0;
+    for (const c of this.cliffs) {
+      if (!inBox(c.shape.bbox, x, z, 3)) continue;
+      if (c.modular) {
+        const d = -c.shape.sdf(x, z);
+        if (d <= BAND0) continue;
+        h = lerp(h, c.level * this.def.cliffStep, d >= BAND1 ? 1 : smooth((d - BAND0) / (BAND1 - BAND0)));
+      } else {
+        const jag = c.jag ? (fbm(x * 0.18, z * 0.18, c.seed) - 0.5) * 2 * c.jag * 2 : 0;
+        if (c.shape.sdf(x, z) + jag < 0) h = c.level * this.def.cliffStep;
+      }
+    }
+    return h;
   }
 
   height(x: number, z: number) {
@@ -162,7 +231,7 @@ export class WorldModel {
     for (const f of this.flattens) {
       if (!inBox(f.shape.bbox, x, z, f.edge)) continue;
       const m = maskOf(f.shape.sdf(x, z), f.edge);
-      if (m > 0) h = lerp(h, f.h + this.cliffHeight(x, z), m);
+      if (m > 0) h = lerp(h, f.h + this.cliffHeight(x, z, true), m);
     }
     return h;
   }

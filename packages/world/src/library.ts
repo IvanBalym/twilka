@@ -112,7 +112,17 @@ export interface Library {
 
 export type Step =
   | { paint_biome: { biome: string; shape: Shape; edge?: number } }
-  | { cliff: { level: number; shape: Shape; jag?: number } }
+  | {
+      cliff: {
+        level: number; shape: Shape; jag?: number;
+        /** v2 wall models along the contour (polygon/rect only); jag is ignored */
+        modular?: boolean;
+        /** M — 3.5 m (one level), L — 7 m (two levels) */
+        size?: "M" | "L";
+        /** [x, z, width]: gaps in the wall for cave/crypt entrances (entrance width 8 m) */
+        openings?: [number, number, number][];
+      };
+    }
   | { ramp: { from: Vec; to: Vec; width: number } }
   | { hill: { at: Vec; radius: number; height: number; profile?: "dome" | "plateau" | "cone" } }
   | { flatten: { shape: Shape; height: number; edge?: number } }

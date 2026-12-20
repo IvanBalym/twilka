@@ -15,10 +15,10 @@
   "steps": [
     // --- Relief ---
     // Tier I (+3.5 m) and the ramp on the main road
-    { "cliff": { "level": 1, "jag": 0.8, "shape": { "polygon": [[-80, -84], [-30, -88], [-8, -86], [12, -88], [40, -92], [80, -88], [80, -144], [-80, -144]] } } },
+    { "cliff": { "level": 1, "modular": true, "shape": { "polygon": [[-80, -84], [-30, -88], [40, -92], [80, -88], [80, -144], [-80, -144]] } } },
     { "ramp": { "from": [1, -79], "to": [0, -96], "width": 8 } },
     // Tier II (+7 m): the hill over the crypt
-    { "cliff": { "level": 2, "jag": 0.4, "shape": { "polygon": [[-24, -120], [24, -120], [28, -144], [-28, -144]] } } },
+    { "cliff": { "level": 2, "modular": true, "openings": [[0, -120, 8]], "shape": { "polygon": [[-26, -120], [24, -120], [28, -144], [-30, -144]] } } },
     { "ramp": { "from": [-16, -112], "to": [-16, -127], "width": 6 } },
     // Notch behind the crypt facade stays at tier I (flatten height is relative to the cliff level)
     { "flatten": { "shape": { "polygon": [[-4.5, -119], [4.5, -119], [4.5, -125], [-4.5, -125]] }, "height": -3.5, "edge": 0.5 } },
@@ -39,6 +39,7 @@
     { "place": { "model": "ruin_wall_03", "at": [42, -108.2], "rot": 5 } },
     // Grave walks: along the lower terrace both ways; the west one climbs the tier II ramp to the chapel portal
     { "path": { "id": "grave_walk_west", "width": 3, "material": "dirt", "spline": [[-3, -94.5], [-12, -94.5], [-18, -97], [-17.5, -106], [-16, -112], [-16, -127], [-9, -127], [0, -127.5]] } },
+    { "path": { "id": "grave_walk_west_lower", "width": 3, "material": "dirt", "spline": [[-15, -95.5], [-30, -95.3], [-46, -95]] } },
     { "path": { "id": "grave_walk_east", "width": 3, "material": "dirt", "spline": [[3, -94.5], [20, -94.2], [36, -94.8], [47, -95]] } },
     // Grave rows (fronts face south, toward the approach); grave lanterns lit by the widows
     // lower terrace (0 m)

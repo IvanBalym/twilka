@@ -16,6 +16,8 @@ export interface Doodad {
   y: number;
   rot: number;
   s: number;
+  /** extra stretch along local X (modular cliff walls) */
+  sx?: number;
   solid: boolean;
   r: number;
   src: "recipe" | "gen" | "edit";
@@ -77,7 +79,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
   const N = nx * nz;
   const nb = model.biomeIds.length;
   const nm = model.materialIds.length;
-  const warnings: string[] = [];
+  const warnings: string[] = [...model.warnings];
   const X = (i: number) => minX + i * res;
   const Z = (j: number) => minZ + j * res;
 
@@ -162,6 +164,10 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
     return out;
   };
 
+  // modular cliffs: wall models along the contours; collision comes from the wall segments (nav, step 7)
+  for (const m of model.cliffModels)
+    addDoodad({ id: m.id, c: m.c, x: m.x, z: m.z, rot: m.rot, s: 1, ...(Math.abs(m.sx - 1) > 1e-3 ? { sx: m.sx } : {}), solid: false, src: "recipe" });
+
   let stepIdx = 0;
   for (const { step, region } of model.objectSteps) {
     stepIdx++;
@@ -234,6 +240,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
     if (x < minX + 1 || x > maxX - 1 || z < minZ + 1 || z > maxZ - 1) return false;
     if (sample(water, x, z) > 0.03) return false;
     if (model.keepoutDist(x, z) < r) return false;
+    if (model.cliffWallDist(x, z) < r + 0.8) return false;
     const pd = sample(pathDist, x, z);
     if (solid ? pd < r + 0.4 : pd < -1.2) return false;
     if (solid && solidHash.overlaps(x, z, r * 0.9)) return false;
@@ -298,6 +305,11 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
   // препятствия «раздуваем» на радиус героя: навигация — для центра юнита
   const UNIT_R = 0.45;
   for (const d of doodads) if (d.solid) blockCircle(d.x, d.z, d.r + UNIT_R);
+  // modular cliff walls: the face sticks out up to 0.7 m in front of the contour
+  if (model.cliffWalls.length)
+    for (let j = 0; j < ch; j++)
+      for (let i = 0; i < cw; i++)
+        if (model.cliffWallDist(minX + (i + 0.5) * res, minZ + (j + 0.5) * res) < 0.6 + UNIT_R) nav[j * cw + i] = 0;
   for (const b of objects.buildings) blockCircle(b.x, b.z, Math.max(b.w, b.d) * 0.55 + UNIT_R);
   for (const it of objects.interactables) if (["campfire", "stash", "altar", "merchant", "npc"].includes(it.type)) blockCircle(it.x, it.z, (it.type === "npc" ? 0.4 : 0.8) + UNIT_R);
   // чаща: правила с blocks делают местность сплошной стеной

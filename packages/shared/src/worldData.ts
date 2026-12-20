@@ -85,7 +85,7 @@ export interface WorldChunkJson {
   n: number;
   palette: string[];
   biomes: number[];
-  doodads: { id: string; c: string; x: number; y: number; z: number; r: number; s: number; ns?: 1 }[];
+  doodads: { id: string; c: string; x: number; y: number; z: number; r: number; s: number; sx?: number; ns?: 1 }[];
 }
 
 export interface WorldChunk extends WorldChunkJson {
