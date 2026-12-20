@@ -59,6 +59,11 @@
       { "set": "rocks", "density": 0.18, "where": { "nearPath": [0.6, 3] } },
       { "set": "grass_tufts", "density": 0.5, "where": { "nearPath": [-1.5, 3] } }
     ],
+    // ground decals by biome (twilka/docs/WORLD_EDITOR.md): grid `spacing` m, chance density × biome weight × where
+    "decals": [
+      { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_02"], "density": 0.2, "spacing": 7, "where": { "nearPath": [-1, 5] } },
+      { "ids": ["decal_roots_01", "decal_roots_02"], "density": 0.35, "spacing": 8, "where": { "nearPath": [1, 4] } }
+    ],
     "ambience": { "sky": "#7fa08a", "fog": { "color": "#5a7a65", "near": 28, "far": 80 }, "ambient": 0.6, "sun": 1.05 },
     "mobs": { "pool": ["skeleton_minion"], "levelBand": [1, 2] }
   },
@@ -66,6 +71,7 @@
     "id": "cursed_forest", "name": "Проклятый лес", "vegetationTint": "#4f9a9a", "extends": "forest", "color": "#2a4a3a",
     "ground": [{ "material": "grass_dead", "weight": 25 }, { "material": "mud", "weight": 10 }],
     "doodads": [{ "set": "dead_trees", "density": 0.22, "where": { "awayFromPath": 1.5 } }],
+    "decals": [{ "ids": ["decal_tar_stain_01", "decal_tar_stain_03"], "density": 0.06, "spacing": 10, "scale": [0.8, 1.3] }],
     "particles": [{ "type": "fireflies", "density": 0.35 }, { "type": "ground_fog", "density": 0.4 }],
     "ambience": { "sky": "#6f8f7a", "fog": { "color": "#4a6a55", "near": 24, "far": 68 }, "ambient": 0.55, "sun": 1.0, "music": "forest_dark" },
     "mobs": { "pool": ["skeleton_minion", "skeleton_minion", "skeleton_mage"], "levelBand": [1, 5] }
@@ -74,7 +80,7 @@
     "id": "crypt_approach", "name": "Подход к склепу", "vegetationTint": "#7a6a58", "extends": "cursed_forest", "color": "#4a4458",
     // ground replaced (not inherited): the chain wild → forest → cursed_forest added up to 10 materials, over the
     // 8-per-chunk limit; leaves are decals here now (decal_leaves_scatter on the terraces)
-    "replace": ["doodads", "ground"],
+    "replace": ["doodads", "ground", "decals"],
     "ground": [
       { "material": "grass_dead", "weight": 30 }, { "material": "gravel", "weight": 30 }, { "material": "rock_dark", "weight": 15 },
       { "material": "grass_dark", "weight": 15 }, { "material": "mud", "weight": 10 },
@@ -88,6 +94,10 @@
       { "set": "crypt_ruins", "density": 0.18, "where": { "nearPath": [0.8, 7] } },
       { "set": "cliff_edge_rocks", "density": 0.45, "where": { "nearCliff": 1.5 }, "maxSlope": 90 },
       { "set": "grass_tufts", "density": 0.25, "where": { "nearPath": [-1, 4] } }
+    ],
+    "decals": [
+      { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_03"], "density": 0.25, "spacing": 7 },
+      { "ids": ["decal_cracks_01", "decal_cracks_02"], "density": 0.12, "spacing": 7, "where": { "nearPath": [-2, 3] } }
     ],
     "particles": [{ "type": "ground_fog", "density": 0.8 }, { "type": "embers", "density": 0.1 }],
     "ambience": { "sky": "#4a4a5a", "fog": { "color": "#3a3848", "near": 18, "far": 55 }, "ambient": 0.45, "sun": 0.8, "music": "crypt_approach" },
@@ -117,6 +127,11 @@
     "doodads": [
       { "set": "crypt_ruins", "density": 0.3, "where": { "nearCliff": 2 } },
       { "set": "cliff_edge_rocks", "density": 0.35, "where": { "nearCliff": 1.5 }, "maxSlope": 90 }
+    ],
+    // hall floors only (rock tops are at +3.5 m)
+    "decals": [
+      { "ids": ["decal_cracks_01", "decal_cracks_02"], "density": 0.3, "spacing": 5, "scale": [0.9, 1.5], "where": { "heightBelow": 1 } },
+      { "ids": ["decal_blood_ooze_01"], "density": 0.04, "spacing": 6, "where": { "heightBelow": 1 } }
     ],
     "particles": [{ "type": "ground_fog", "density": 0.6 }, { "type": "embers", "density": 0.05 }],
     "ambience": { "sky": "#0b0a10", "fog": { "color": "#120e18", "near": 14, "far": 34 }, "ambient": 0.28, "sun": 0.3, "sunColor": "#b09878",

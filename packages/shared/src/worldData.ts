@@ -72,7 +72,11 @@ export interface WorldIndex {
   /** ground decals: r — rotation (rad), s — scale */
   decals?: { id: string; x: number; z: number; r: number; s: number }[];
   /** decal textures used by this world (file is relative to assets/models/) */
-  decalDefs?: Record<string, { size: [number, number]; mode: "cutout" | "blend"; tint: "vegetation" | null; file: string }>;
+  decalDefs?: Record<string, {
+    size: [number, number]; mode: "cutout" | "blend"; tint: "vegetation" | null; file: string;
+    /** grey mask × color (sRGB hex) × strength */
+    emissive?: { file: string; color: string; strength: number };
+  }>;
   waters: { level: number; shape: WorldShape }[];
 }
 

@@ -626,7 +626,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "56dcd59caadc"
+     "value": "7092c22d678a"
     }
    ],
    "layers": [
@@ -1348,151 +1348,6 @@
       {
        "id": 3053,
        "name": "",
-       "type": "decals",
-       "x": 528,
-       "y": 960,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "polyline": [
-        {
-         "x": 0,
-         "y": 0
-        },
-        {
-         "x": -112,
-         "y": 16
-        },
-        {
-         "x": -184,
-         "y": -80
-        },
-        {
-         "x": -192,
-         "y": -224
-        },
-        {
-         "x": -64,
-         "y": -320
-        }
-       ],
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 53
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_roots_01\",\"decal_roots_02\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 8
-        },
-        {
-         "name": "scale",
-         "type": "string",
-         "value": "[0.8,1.2]"
-        },
-        {
-         "name": "width",
-         "type": "int",
-         "value": 8
-        }
-       ]
-      },
-      {
-       "id": 3054,
-       "name": "",
-       "type": "decals",
-       "x": 688,
-       "y": 1040,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "polyline": [
-        {
-         "x": 0,
-         "y": 0
-        },
-        {
-         "x": 144,
-         "y": -64
-        },
-        {
-         "x": 192,
-         "y": -192
-        },
-        {
-         "x": 128,
-         "y": -320
-        }
-       ],
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 54
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_roots_01\",\"decal_roots_02\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 6
-        },
-        {
-         "name": "scale",
-         "type": "string",
-         "value": "[0.8,1.2]"
-        },
-        {
-         "name": "width",
-         "type": "int",
-         "value": 8
-        }
-       ]
-      },
-      {
-       "id": 3055,
-       "name": "",
-       "type": "decals",
-       "x": 312,
-       "y": 696,
-       "width": 144,
-       "height": 144,
-       "rotation": 0,
-       "visible": true,
-       "ellipse": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 55
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_leaves_scatter_01\",\"decal_leaves_scatter_02\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 6
-        }
-       ]
-      },
-      {
-       "id": 3056,
-       "name": "",
        "type": "clearing",
        "x": 416,
        "y": 1040,
@@ -1505,7 +1360,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 56
+         "value": 53
         },
         {
          "name": "radius",
@@ -2472,7 +2327,7 @@
        ]
       },
       {
-       "id": 3057,
+       "id": 3054,
        "name": "bld_tent_02",
        "type": "place",
        "x": 448,
@@ -2486,7 +2341,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 57
+         "value": 54
         },
         {
          "name": "model",
@@ -2501,7 +2356,7 @@
        ]
       },
       {
-       "id": 3058,
+       "id": 3055,
        "name": "prop_trophy_rack_01",
        "type": "place",
        "x": 480,
@@ -2515,7 +2370,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 58
+         "value": 55
         },
         {
          "name": "model",
@@ -2530,7 +2385,7 @@
        ]
       },
       {
-       "id": 3059,
+       "id": 3056,
        "name": "prop_banner_02",
        "type": "place",
        "x": 496,
@@ -2544,7 +2399,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 59
+         "value": 56
         },
         {
          "name": "model",
@@ -2559,7 +2414,7 @@
        ]
       },
       {
-       "id": 3060,
+       "id": 3057,
        "name": "prop_crate_02",
        "type": "place",
        "x": 440,
@@ -2573,7 +2428,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 60
+         "value": 57
         },
         {
          "name": "model",
@@ -2588,7 +2443,7 @@
        ]
       },
       {
-       "id": 3061,
+       "id": 3058,
        "name": "prop_signpost_01",
        "type": "place",
        "x": 512,
@@ -2602,7 +2457,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 61
+         "value": 58
         },
         {
          "name": "model",
@@ -2617,11 +2472,98 @@
        ]
       },
       {
-       "id": 3062,
+       "id": 3059,
        "name": "skeleton_minion",
        "type": "spawn",
        "x": 576,
        "y": 992,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 59
+        },
+        {
+         "name": "mob",
+         "type": "string",
+         "value": "skeleton_minion"
+        },
+        {
+         "name": "level",
+         "type": "string",
+         "value": "[1,2]"
+        }
+       ]
+      },
+      {
+       "id": 3060,
+       "name": "skeleton_minion",
+       "type": "spawn",
+       "x": 480,
+       "y": 928,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 60
+        },
+        {
+         "name": "mob",
+         "type": "string",
+         "value": "skeleton_minion"
+        },
+        {
+         "name": "level",
+         "type": "string",
+         "value": "[1,2]"
+        }
+       ]
+      },
+      {
+       "id": 3061,
+       "name": "skeleton_mage",
+       "type": "spawn",
+       "x": 528,
+       "y": 896,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 61
+        },
+        {
+         "name": "mob",
+         "type": "string",
+         "value": "skeleton_mage"
+        },
+        {
+         "name": "level",
+         "type": "string",
+         "value": "[3,3]"
+        }
+       ]
+      },
+      {
+       "id": 3062,
+       "name": "skeleton_minion",
+       "type": "spawn",
+       "x": 336,
+       "y": 1056,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2641,99 +2583,12 @@
         {
          "name": "level",
          "type": "string",
-         "value": "[1,2]"
-        }
-       ]
-      },
-      {
-       "id": 3063,
-       "name": "skeleton_minion",
-       "type": "spawn",
-       "x": 480,
-       "y": 928,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 63
-        },
-        {
-         "name": "mob",
-         "type": "string",
-         "value": "skeleton_minion"
-        },
-        {
-         "name": "level",
-         "type": "string",
-         "value": "[1,2]"
-        }
-       ]
-      },
-      {
-       "id": 3064,
-       "name": "skeleton_mage",
-       "type": "spawn",
-       "x": 528,
-       "y": 896,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 64
-        },
-        {
-         "name": "mob",
-         "type": "string",
-         "value": "skeleton_mage"
-        },
-        {
-         "name": "level",
-         "type": "string",
-         "value": "[3,3]"
-        }
-       ]
-      },
-      {
-       "id": 3065,
-       "name": "skeleton_minion",
-       "type": "spawn",
-       "x": 336,
-       "y": 1056,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 65
-        },
-        {
-         "name": "mob",
-         "type": "string",
-         "value": "skeleton_minion"
-        },
-        {
-         "name": "level",
-         "type": "string",
          "value": "[2,3]"
         }
        ]
       },
       {
-       "id": 3066,
+       "id": 3063,
        "name": "skeleton_minion",
        "type": "spawn",
        "x": 304,
@@ -2747,7 +2602,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 66
+         "value": 63
         },
         {
          "name": "mob",
@@ -2788,7 +2643,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "4e07c97aa459"
+     "value": "53c585b77a6f"
     }
    ],
    "layers": [
@@ -3502,62 +3357,6 @@
       {
        "id": 4143,
        "name": "",
-       "type": "decals",
-       "x": 256,
-       "y": 224,
-       "width": 208,
-       "height": 160,
-       "rotation": 0,
-       "visible": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 143
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_leaves_scatter_01\",\"decal_leaves_scatter_03\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 8
-        }
-       ]
-      },
-      {
-       "id": 4144,
-       "name": "",
-       "type": "decals",
-       "x": 736,
-       "y": 224,
-       "width": 272,
-       "height": 160,
-       "rotation": 0,
-       "visible": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 144
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_leaves_scatter_01\",\"decal_leaves_scatter_03\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 9
-        }
-       ]
-      },
-      {
-       "id": 4145,
-       "name": "",
        "type": "clearing",
        "x": 568,
        "y": 176,
@@ -3570,7 +3369,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 145
+         "value": 143
         },
         {
          "name": "radius",
@@ -3580,7 +3379,7 @@
        ]
       },
       {
-       "id": 4154,
+       "id": 4152,
        "name": "",
        "type": "camera_region",
        "x": 528,
@@ -3594,7 +3393,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 154
+         "value": 152
         },
         {
          "name": "distance",
@@ -7202,7 +7001,7 @@
        ]
       },
       {
-       "id": 4146,
+       "id": 4144,
        "name": "crypt_entrance_01",
        "type": "place",
        "x": 640,
@@ -7216,7 +7015,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 146
+         "value": 144
         },
         {
          "name": "model",
@@ -7231,7 +7030,7 @@
        ]
       },
       {
-       "id": 4147,
+       "id": 4145,
        "name": "crypt_door",
        "type": "interactable",
        "x": 640,
@@ -7245,7 +7044,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 147
+         "value": 145
         },
         {
          "name": "id",
@@ -7290,7 +7089,7 @@
        ]
       },
       {
-       "id": 4148,
+       "id": 4146,
        "name": "crypt_return",
        "type": "player_spawn",
        "x": 640,
@@ -7304,7 +7103,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 148
+         "value": 146
         },
         {
          "name": "id",
@@ -7314,7 +7113,7 @@
        ]
       },
       {
-       "id": 4149,
+       "id": 4147,
        "name": "",
        "type": "light",
        "x": 612,
@@ -7328,7 +7127,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 149
+         "value": 147
         },
         {
          "name": "y",
@@ -7358,7 +7157,7 @@
        ]
       },
       {
-       "id": 4150,
+       "id": 4148,
        "name": "",
        "type": "light",
        "x": 668,
@@ -7372,7 +7171,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 150
+         "value": 148
         },
         {
          "name": "y",
@@ -7402,7 +7201,7 @@
        ]
       },
       {
-       "id": 4151,
+       "id": 4149,
        "name": "skeleton_warrior",
        "type": "spawn",
        "x": 600,
@@ -7416,7 +7215,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 151
+         "value": 149
         },
         {
          "name": "mob",
@@ -7431,7 +7230,7 @@
        ]
       },
       {
-       "id": 4152,
+       "id": 4150,
        "name": "skeleton_warrior",
        "type": "spawn",
        "x": 680,
@@ -7445,7 +7244,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 152
+         "value": 150
         },
         {
          "name": "mob",

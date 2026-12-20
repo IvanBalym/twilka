@@ -83,9 +83,6 @@
     { "place": { "model": "veg_stump_S_01", "at": [-23, -38] } },
 
     // Roots across the trails and leaves around the camp
-    { "decals": { "ids": ["decal_roots_01", "decal_roots_02"], "shape": { "spline": [[-14, -24], [-28, -22], [-37, -34], [-38, -52], [-22, -64]], "width": 8 }, "count": 8, "scale": [0.8, 1.2] } },
-    { "decals": { "ids": ["decal_roots_01", "decal_roots_02"], "shape": { "spline": [[6, -14], [24, -22], [30, -38], [22, -54]], "width": 8 }, "count": 6, "scale": [0.8, 1.2] } },
-    { "decals": { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_02"], "shape": { "circle": [-32, -48, 9] }, "count": 6 } },
 
     // --- Tallymen post at the main road fork: tent, trophy rack, contract signpost ---
     { "clearing": { "at": [-22, -8], "radius": 6 } },

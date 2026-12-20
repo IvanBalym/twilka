@@ -48,7 +48,7 @@ npm run world -- stats                         # тяжёлые чанки: де
 | `path` | `{ "spline": [[x,z], …], "width": 6, "material": "dirt_road" }` — красит землю, прорезает лес |
 | `clearing` | `{ "at": [x, z], "radius": 6 }` |
 | `decal` | `{ "id": "decal_tar_stain_01", "at": [x, z], "rot": 30, "scale": 1.2 }` — ground decal (`world/decals.jsonc`) |
-| `decals` | `{ "ids": ["decal_roots_01", …], "shape": {…}, "count": 6, "scale": [0.8, 1.2] }` — scattered decals |
+| `decals` | `{ "ids": ["decal_roots_01", …], "shape": {…}, "count": 6, "scale": [0.8, 1.2] }` — scattered decals (local detail; general cover is `decals` in biomes.jsonc) |
 | `place` | `{ "model": "Tree_1_A", "at": [x, z], "rot": 30, "scale": 1.2 }`; optional `"solid": false` (walk-through, e.g. a gate frame) , `"radius"` (collision radius, m, instead of catalog radius × scale) and `"float": true` (pivot on the water surface: sunk/floating models) |
 | `scatter` | `{ "set": "crypt_ruins", "shape": …, "count": 8 }` |
 | `interactable` | `{ "id", "type", "name", "action", "at", "radius", … }` — костёр, торговец, вход в подземелье |

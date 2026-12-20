@@ -63,9 +63,6 @@
     { "spawn": { "mob": "skeleton_warrior", "at": [-4, -7], "count": 3, "radius": 2.5, "level": [7, 7], "respawnMs": null } },
     { "place": { "model": "ruin_rubble_01", "at": [-7.5, -2], "rot": -15 } },
 
-    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-10, 1, 10, 16] }, "count": 6 } },
-    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-6, 22, 6, 36] }, "count": 3 } },
-    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "circle": [0, -24, 9] }, "count": 5, "scale": [1, 1.6] } },
     // --- Round hall of the Bone Lord: ring of columns, shrine at the back ---
     { "place": { "model": "ruin_column_01", "at": [-8, -21], "rot": 0 } },
     { "place": { "model": "ruin_column_03", "at": [8, -21], "rot": 45 } },
