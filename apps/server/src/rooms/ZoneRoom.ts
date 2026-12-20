@@ -142,6 +142,9 @@ import {
   type Character,
 } from "../character";
 
+/** dev only (tools/shots): accept any client position, so the capture script can put the hero anywhere */
+const DEV_TELEPORT = process.env.DEV_TELEPORT === "1";
+
 interface Buff {
   stat: StatId;
   value: number;
@@ -646,7 +649,7 @@ export class ZoneRoom extends Room {
       const maxDist = allowed * this.zone.speedMult(p.x, p.z) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
       const d = Math.hypot(mx - p.x, mz - p.z);
       // a hero inside an obstacle may step out of it (NavGrid.move lets the client do the same)
-      if (d <= maxDist && (this.zone.isFree(mx, mz) || !this.zone.isFree(p.x, p.z))) {
+      if ((DEV_TELEPORT || d <= maxDist) && (this.zone.isFree(mx, mz) || !this.zone.isFree(p.x, p.z))) {
         if (d > 0.01) p.rot = Math.atan2(mx - p.x, mz - p.z);
         p.x = mx;
         p.z = mz;

@@ -1,0 +1,16 @@
+# tools/shots — headless game frames
+
+Screenshots of the running game at fixed world points, for the frame check in twilka-assets
+(`style_check.py -- frame <png> --biome <id>`: median/p95 L* and glow share against the biome's `frame_target`).
+
+```bash
+cd tools/shots && npm install            # puppeteer-core only; uses the installed Chrome (CHROME=... to override)
+DEV_TELEPORT=1 npm start                 # repo root: server that accepts any client position (dev only!)
+npm run dev:client                       # repo root
+node tools/shots/shots.mjs --url http://localhost:5173 --out /tmp/shots [--only village,forest] [--hud]
+```
+
+- Shots (name, biome, world point) are the `SHOTS` list in `shots.mjs`. A point on a blocked cell is skipped.
+- The HUD is hidden (3D canvas only); `--hud` keeps it. Default size 390×844 (phone portrait).
+- Headless Chrome renders WebGL with SwiftShader: colours match a GPU, speed does not.
+- `DEV_TELEPORT=1` turns off the server's move-speed check. Never set it in production.

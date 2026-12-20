@@ -1,0 +1,8 @@
+{
+  "name": "twilka-shots",
+  "private": true,
+  "type": "module",
+  "description": "Headless game screenshots for frame checks (not a workspace package).",
+  "scripts": { "shots": "node shots.mjs" },
+  "devDependencies": { "puppeteer-core": "^23.11.1" }
+}
