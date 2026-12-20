@@ -4,6 +4,7 @@ import { net } from "../net/connection";
 import { useUi } from "../state/ui";
 import { ItemIcon } from "./itemVisual";
 import { ITEMS, FORMS } from "@twilka/shared";
+import { useTranslation } from "react-i18next";
 
 function Rewards({ q }: { q: QuestDef }) {
   const r = q.rewards;
@@ -41,6 +42,7 @@ function Objectives({ q, progress }: { q: QuestDef; progress?: number[] }) {
 
 /** Окно NPC: его задания — взять, сдать, отказаться */
 export function QuestPanel() {
+  const { t } = useTranslation();
   const ch = useUi((s) => s.character)!;
   const npc = useUi((s) => s.questNpc);
   if (!npc) return null;
@@ -50,7 +52,7 @@ export function QuestPanel() {
   list.sort((a, b) => order[a.state] - order[b.state]);
   return (
     <div className="quest-panel">
-      {!list.length && <p className="ritual-hint">No quests right now.</p>}
+      {!list.length && <p className="ritual-hint">{t("quests.none")}</p>}
       {list.map(({ q, state, reason }) => (
         <div key={q.id} className={`quest quest--${state}`}>
           <div className="quest__head">
@@ -64,17 +66,17 @@ export function QuestPanel() {
           <div className="quest__btns">
             {state === "available" && (
               <WcButton size="sm" variant="gold" onClick={() => net.questAccept(q.id)}>
-                Accept
+                {t("quests.accept")}
               </WcButton>
             )}
             {state === "ready" && (
               <WcButton size="sm" variant="gold" onClick={() => net.questTurnIn(q.id)}>
-                Turn in
+                {t("quests.turn_in")}
               </WcButton>
             )}
             {state === "active" && (
               <WcButton size="sm" variant="stone" onClick={() => net.questAbandon(q.id)}>
-                Abandon
+                {t("quests.abandon")}
               </WcButton>
             )}
           </div>
@@ -86,6 +88,7 @@ export function QuestPanel() {
 
 /** Трекер активных заданий в HUD */
 export function QuestTracker() {
+  const { t } = useTranslation();
   const ch = useUi((s) => s.character);
   if (!ch) return null;
   const ids = Object.keys(ch.quests.active).filter((id) => QUESTS[id]);
@@ -100,7 +103,7 @@ export function QuestTracker() {
           <div key={id} className={`quest-tracker__q${ready ? " ready" : ""}`}>
             <b>{ready ? "✓ " : ""}{q.name}</b>
             {ready ? (
-              <small>Return to the quest giver</small>
+              <small>{t("quests.return")}</small>
             ) : (
               q.objectives.map((o, i) => (
                 <small key={i}>

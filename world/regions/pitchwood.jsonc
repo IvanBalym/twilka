@@ -65,7 +65,7 @@
 
     // --- Loggers' camp by the west trail: campfire checkpoint, tents, log piles, stumps ---
     { "clearing": { "at": [-32, -48], "radius": 10 } },
-    { "interactable": { "id": "p_loggers_fire", "type": "campfire", "name": "Костёр лесорубов", "action": "Отдохнуть у костра", "at": [-32, -48], "radius": 2.4 } },
+    { "interactable": { "id": "p_loggers_fire", "type": "campfire", "name": "Loggers' campfire", "action": "Rest by the fire", "at": [-32, -48], "radius": 2.4 } },
     { "light": { "at": [-32, -48], "y": 1.2, "color": "#ff9a4a", "intensity": 5, "radius": 9, "flicker": true } },
     { "place": { "model": "bld_tent_01", "at": [-37, -53], "rot": 40 } },
     { "place": { "model": "bld_tent_02", "at": [-27, -54], "rot": -30 } },

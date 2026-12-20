@@ -5,6 +5,7 @@ import { net } from "../net/connection";
 import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
 import { world } from "../state/world";
+import { useTranslation } from "react-i18next";
 
 const formName = (f: string) => FORMS[f as FormType]?.name ?? f;
 const zoneName = (z: string | null) => (z == null ? "offline" : z === "world" ? "in the world" : "in a dungeon");
@@ -37,6 +38,7 @@ export function PartyFrames() {
 
 /** Окно «Группа»: состав, приглашение тех, кто рядом, выход */
 export function PartyPanel() {
+  const { t } = useTranslation();
   const party = useUi((s) => s.party);
   const ch = useUi((s) => s.character);
   const playerIds = useUi((s) => s.playerIds);
@@ -68,7 +70,7 @@ export function PartyPanel() {
               </span>
               {isLeader && m.userId !== ch.userId && (
                 <WcButton size="sm" variant="stone" onClick={() => net.partyKick(m.userId)}>
-                  Kick
+                  {t("party.kick")}
                 </WcButton>
               )}
             </div>
@@ -76,8 +78,8 @@ export function PartyPanel() {
         </section>
       )}
       <section>
-        <div className="wc-label">Nearby</div>
-        {nearby.length === 0 && <p className="party-empty">Nobody nearby. Players of this channel gather by the village campfire.</p>}
+        <div className="wc-label">{t("party.nearby")}</div>
+        {nearby.length === 0 && <p className="party-empty">{t("party.nobody")}</p>}
         {nearby.map((e) => (
           <div key={e.id} className="party-row">
             <WcLevel level={e.lv} />
@@ -94,7 +96,7 @@ export function PartyPanel() {
                   net.partyInvite(e.id);
                 }}
               >
-                Invite
+                {t("party.invite")}
               </WcButton>
             )}
           </div>
@@ -103,7 +105,7 @@ export function PartyPanel() {
       <p className="party-hint">A party enters a dungeon as one instance (up to {PARTY_MAX}). More players means tougher bosses and more minions. Kill exp is shared with allies nearby.</p>
       {inParty && (
         <WcButton variant="danger" onClick={() => net.partyLeave()}>
-          Leave party
+          {t("party.leave")}
         </WcButton>
       )}
     </div>
@@ -112,6 +114,7 @@ export function PartyPanel() {
 
 /** Карточка входящего приглашения с таймером */
 export function PartyInvitePrompt() {
+  const { t } = useTranslation();
   const inv = useUi((s) => s.partyInvite);
   const [, force] = useState(0);
   useEffect(() => {
@@ -127,14 +130,14 @@ export function PartyInvitePrompt() {
   return (
     <div className="party-invite">
       <div className="party-invite__text">
-        <b>{inv.fromName}</b> invites you to a party <small>{left} s</small>
+        <b>{inv.fromName}</b> {t("party.invites_you")} <small>{left} s</small>
       </div>
       <div className="party-invite__btns">
         <WcButton size="sm" variant="gold" onClick={() => net.partyRespond(inv.inviteId, true)}>
-          Accept
+          {t("party.accept")}
         </WcButton>
         <WcButton size="sm" variant="stone" onClick={() => net.partyRespond(inv.inviteId, false)}>
-          Decline
+          {t("party.decline")}
         </WcButton>
       </div>
     </div>

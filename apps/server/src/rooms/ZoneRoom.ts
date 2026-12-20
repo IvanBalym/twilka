@@ -372,7 +372,7 @@ export class ZoneRoom extends Room {
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Ritual saved", "good");
+      this.toast(c, "Ritual saved", "good", "ritual_saved");
     });
     this.onMessage(MSG.SET_DECK, (c, m: SetDeckMsg) => {
       const p = this.players.get(c.sessionId);
@@ -381,7 +381,7 @@ export class ZoneRoom extends Room {
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Deck saved", "good");
+      this.toast(c, "Deck saved", "good", "deck_saved");
     });
     this.onMessage(MSG.INV_MOVE, (c, m: InvMoveMsg) => {
       const p = this.players.get(c.sessionId);
@@ -428,7 +428,7 @@ export class ZoneRoom extends Room {
       this.refreshDerived(p);
       this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Talents applied", "good");
+      this.toast(c, "Talents applied", "good", "talents_applied");
     });
     this.onMessage(MSG.TALENT_RESET, (c) => {
       const p = this.players.get(c.sessionId);
@@ -437,26 +437,26 @@ export class ZoneRoom extends Room {
       this.refreshDerived(p);
       this.rebuildTimeline(p);
       p.dirty = true;
-      this.toast(c, "Talents reset", "info");
+      this.toast(c, "Talents reset", "info", "talents_reset");
     });
     this.onMessage(MSG.ALTAR_RITUAL, (c, m: FormSwitchMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
-      if (!this.nearAltar(p)) return this.toast(c, "The ritual is performed at the Altar of Reflections", "warn");
-      if (!ritualForms(p.ch).includes(m.form)) return this.toast(c, "You need a trophy for the ritual", "warn");
+      if (!this.nearAltar(p)) return this.toast(c, "The ritual is performed at the Altar of Reflections", "warn", "ritual_at_altar");
+      if (!ritualForms(p.ch).includes(m.form)) return this.toast(c, "You need a trophy for the ritual", "warn", "need_trophy");
       unlockForm(p.ch, m.form);
       this.onFormChanged(p);
-      this.toast(c, `Ritual complete: you are ${getForm(m.form).name}. You can change back here`, "good");
+      this.toast(c, `Ritual complete: you are ${getForm(m.form).name}. You can change back here`, "good", "ritual_complete", { form: getForm(m.form).name });
     });
 
     this.onMessage(MSG.FORM_SWITCH, (c, m: FormSwitchMsg) => {
       const p = this.players.get(c.sessionId);
       if (!p || !m) return;
-      if (!this.nearAltar(p)) return this.toast(c, "You can change form only at the Altar of Reflections", "warn");
+      if (!this.nearAltar(p)) return this.toast(c, "You can change form only at the Altar of Reflections", "warn", "form_only_at_altar");
       const res = switchForm(p.ch, m.form);
       if (!res.ok) return this.toast(c, res.reason, "warn");
       this.onFormChanged(p);
-      this.toast(c, `Form: ${viewOf(p.ch).form.name}`, "good");
+      this.toast(c, `Form: ${viewOf(p.ch).form.name}`, "good", "form", { form: viewOf(p.ch).form.name });
     });
 
     // ---- группа ----
@@ -465,7 +465,7 @@ export class ZoneRoom extends Room {
       const t = m && this.players.get(m.targetId);
       if (!p || !t) return;
       const res = parties.invite(p.ch.userId, t.ch.userId);
-      this.toast(c, res.ok ? `Invite sent: ${t.ch.name}` : res.reason, res.ok ? "info" : "warn");
+      this.toast(c, res.ok ? `Invite sent: ${t.ch.name}` : res.reason, res.ok ? "info" : "warn", res.ok ? "invite_sent" : undefined, { name: t.ch.name });
     });
     this.onMessage(MSG.PARTY_RESPOND, (c, m: PartyRespondMsg) => {
       const p = this.players.get(c.sessionId);
@@ -614,8 +614,9 @@ export class ZoneRoom extends Room {
 
   // ---------------- Сообщения ----------------
 
-  private toast(c: Client, text: string, kind: ToastMsg["kind"] = "info") {
-    c.send(MSG.TOAST, { text, kind } satisfies ToastMsg);
+  /** text — English fallback; key/params — client locale toast.<key> (apps/client/src/i18n) */
+  private toast(c: Client, text: string, kind: ToastMsg["kind"] = "info", key?: string, params?: Record<string, string | number>) {
+    c.send(MSG.TOAST, { text, kind, ...(key ? { key, params } : {}) } satisfies ToastMsg);
   }
 
   private onInput(c: Client, m: InputMsg) {
@@ -676,16 +677,16 @@ export class ZoneRoom extends Room {
     if (!p || !m) return;
     const it = this.zone.interactables.find((i) => i.id === m.id);
     if (!it) return;
-    if (dist2(p.x, p.z, it.x, it.z) > (it.radius + 1) ** 2) return this.toast(c, "Too far", "warn");
+    if (dist2(p.x, p.z, it.x, it.z) > (it.radius + 1) ** 2) return this.toast(c, "Too far", "warn", "too_far");
     const now = Date.now();
     switch (it.type) {
       case "campfire":
-        if (now - p.lastCombatAt < OUT_OF_COMBAT_MS) return this.toast(c, "Can't rest in combat", "warn");
+        if (now - p.lastCombatAt < OUT_OF_COMBAT_MS) return this.toast(c, "Can't rest in combat", "warn", "no_rest_in_combat");
         p.hp = p.derived.maxHp;
         p.mp = p.derived.maxMp;
         // точка возрождения — рядом с этим костром
         p.ch.checkpoint = { zoneId: this.zone.id, ...this.zone.nearestFree(it.x + 1.5, it.z + 1.5) };
-        this.toast(c, "Rested. Respawn point saved", "good");
+        this.toast(c, "Rested. Respawn point saved", "good", "rested");
         break;
       case "portal":
       case "dungeon_entrance": {
@@ -735,17 +736,17 @@ export class ZoneRoom extends Room {
   private onQuestAccept(c: Client, m: QuestMsg) {
     const p = this.players.get(c.sessionId);
     if (!p || !m) return;
-    if (!this.nearGiver(p, m.id)) return this.toast(c, "Walk up to the quest giver", "warn");
+    if (!this.nearGiver(p, m.id)) return this.toast(c, "Walk up to the quest giver", "warn", "walk_to_giver");
     const res = acceptQuest(p.ch.quests, m.id, this.questCtx(p));
     if (!res.ok) return this.toast(c, res.reason, "warn");
-    this.toast(c, `New quest: “${QUESTS[m.id].name}”`, "good");
+    this.toast(c, `New quest: “${QUESTS[m.id].name}”`, "good", "new_quest", { name: QUESTS[m.id].name });
     p.dirty = true;
   }
 
   private onQuestTurnIn(c: Client, m: QuestMsg) {
     const p = this.players.get(c.sessionId);
     if (!p || !m) return;
-    if (!this.nearGiver(p, m.id)) return this.toast(c, "Turn in to the one who gave the quest", "warn");
+    if (!this.nearGiver(p, m.id)) return this.toast(c, "Turn in to the one who gave the quest", "warn", "turn_in_to_giver");
     const res = turnInQuest(p.ch.quests, m.id);
     if (!res.ok) return this.toast(c, res.reason, "warn");
     const r = res.quest.rewards;
@@ -769,8 +770,8 @@ export class ZoneRoom extends Room {
       for (const lv of ups) this.events.push({ type: "levelup", t: p.id, lv });
     }
     this.refreshDerived(p);
-    this.toast(c, res.quest.completeText ?? `Quest “${res.quest.name}” complete`, "good");
-    if (r.profession) this.toast(c, `New profession: ${getForm(r.profession).name}!`, "good");
+    this.toast(c, res.quest.completeText ?? `Quest “${res.quest.name}” complete`, "good", res.quest.completeText ? undefined : "quest_complete", { name: res.quest.name });
+    if (r.profession) this.toast(c, `New profession: ${getForm(r.profession).name}!`, "good", "new_profession", { form: getForm(r.profession).name });
     p.dirty = true;
   }
 
@@ -780,7 +781,7 @@ export class ZoneRoom extends Room {
     const inst = formItems(p.ch).find((i) => i.id === m.itemId);
     if (!inst) return;
     const def = ITEMS[inst.itemId];
-    if (!def?.use) return this.toast(c, "This item can't be used", "warn");
+    if (!def?.use) return this.toast(c, "This item can't be used", "warn", "cant_use");
     const now = Date.now();
     if (now - p.lastPotionAt < 1000) return;
     p.lastPotionAt = now;
@@ -803,28 +804,28 @@ export class ZoneRoom extends Room {
     const p = this.players.get(c.sessionId);
     if (!p || !m) return;
     const merchant = this.nearMerchant(p);
-    if (!merchant || !merchant.shop?.includes(m.itemId)) return this.toast(c, "The trader is too far", "warn");
+    if (!merchant || !merchant.shop?.includes(m.itemId)) return this.toast(c, "The trader is too far", "warn", "trader_too_far");
     const def = ITEMS[m.itemId];
     const price = def?.price ?? 0;
     if (!def || price <= 0) return;
-    if (p.ch.gold < price) return this.toast(c, "Not enough gold", "warn");
+    if (p.ch.gold < price) return this.toast(c, "Not enough gold", "warn", "not_enough_gold");
     const res = addItem(p.ch, m.itemId, 1);
     if (!res.ok) return this.toast(c, res.reason, "warn");
     p.ch.gold -= price;
     this.refreshDerived(p);
     p.dirty = true;
-    this.toast(c, `Bought: ${def.name}`, "good");
+    this.toast(c, `Bought: ${def.name}`, "good", "bought", { name: def.name });
   }
 
   /** Продажа: любой предмет из рюкзака или активного поля текущей формы, любому торговцу рядом */
   private onShopSell(c: Client, m: ShopSellMsg) {
     const p = this.players.get(c.sessionId);
     if (!p || !m || p.hp <= 0) return;
-    if (!this.nearMerchant(p)) return this.toast(c, "The trader is too far", "warn");
+    if (!this.nearMerchant(p)) return this.toast(c, "The trader is too far", "warn", "trader_too_far");
     const inst = formItems(p.ch).find((i) => i.id === m.instId);
     const def = inst && ITEMS[inst.itemId];
     if (!inst || !def) return;
-    if (isKeyItem(def)) return this.toast(c, "The trader won't touch this", "warn");
+    if (isKeyItem(def)) return this.toast(c, "The trader won't touch this", "warn", "trader_refuses");
     const qty = Math.max(1, Math.min(inst.qty, Math.floor(m.qty ?? inst.qty)));
     const gold = sellPriceEach(inst) * qty;
     inst.qty -= qty;
@@ -832,7 +833,7 @@ export class ZoneRoom extends Room {
     p.ch.gold += gold;
     this.refreshDerived(p);
     p.dirty = true;
-    this.toast(c, `Sold: ${def.name}${qty > 1 ? ` ×${qty}` : ""} · +${gold} gold`, "good");
+    this.toast(c, `Sold: ${def.name}${qty > 1 ? ` ×${qty}` : ""} · +${gold} gold`, "good", "sold", { name: `${def.name}${qty > 1 ? ` ×${qty}` : ""}`, gold });
   }
 
   /** Выбросить предмет под ноги: лежит как обычный лут, подобрать может любой (выбросивший — отойдя) */
@@ -842,7 +843,7 @@ export class ZoneRoom extends Room {
     const inst = formItems(p.ch).find((i) => i.id === m.instId);
     const def = inst && ITEMS[inst.itemId];
     if (!inst || !def) return;
-    if (isKeyItem(def)) return this.toast(c, "You can't part with this", "warn");
+    if (isKeyItem(def)) return this.toast(c, "You can't part with this", "warn", "cant_part");
     removeItem(p.ch, inst.id);
     const id = this.nextId("l");
     const tier = tierOf(inst);
