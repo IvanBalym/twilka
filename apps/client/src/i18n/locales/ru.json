@@ -1,0 +1,28 @@
+{
+  "start": {
+    "title": "BLACKWICK",
+    "subtitle": "Смола и Паразиты",
+    "play": "Играть",
+    "select_language": "Выберите язык",
+    "connecting": "Подключение к миру..."
+  },
+  "ui": {
+    "loading": "Загрузка...",
+    "travelling": "Перемещение...",
+    "rest_at_campfire": "Отдохнуть у костра",
+    "trade": "Торговать",
+    "open_chest": "Открыть сундук",
+    "talk": "Поговорить",
+    "enter_forest": "Войти в лес",
+    "to_village": "В деревню",
+    "enter_crypt": "Войти в склеп",
+    "leave_crypt": "Выйти из склепа",
+    "touch_altar": "Коснуться алтаря"
+  },
+  "professions": {
+    "roughneck": "Работяга",
+    "breaker": "Страж",
+    "distiller": "Адепт",
+    "sloughed": "Отрекшийся"
+  }
+}

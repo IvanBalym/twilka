@@ -1,0 +1,28 @@
+{
+  "start": {
+    "title": "BLACKWICK",
+    "subtitle": "Petroleum & Parasites",
+    "play": "Play",
+    "select_language": "Select Language",
+    "connecting": "Connecting to the world..."
+  },
+  "ui": {
+    "loading": "Loading...",
+    "travelling": "Travelling...",
+    "rest_at_campfire": "Rest by the fire",
+    "trade": "Trade",
+    "open_chest": "Open the chest",
+    "talk": "Talk",
+    "enter_forest": "Enter the forest",
+    "to_village": "To the village",
+    "enter_crypt": "Enter the crypt",
+    "leave_crypt": "Leave the crypt",
+    "touch_altar": "Touch the altar"
+  },
+  "professions": {
+    "roughneck": "Roughneck",
+    "breaker": "Breaker",
+    "distiller": "Distiller",
+    "sloughed": "Sloughed"
+  }
+}
