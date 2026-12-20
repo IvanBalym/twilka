@@ -27,6 +27,8 @@
 }
 .bh-portrait::before { content: ""; position: absolute; inset: 3px; box-shadow: inset 0 0 0 1.5px #8a6a2a, inset 0 0 12px rgba(0, 0, 0, 0.7); z-index: 1; pointer-events: none; }
 .bh-portrait__art { display: block; }
+.bh-portrait__img { width: 100%; height: 100%; }
+.bh-portrait__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .bh-portrait__lv {
   position: absolute;
   right: -2px;
