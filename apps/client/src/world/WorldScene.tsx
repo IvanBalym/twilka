@@ -35,6 +35,7 @@ export function WorldScene() {
     const x = me ? me.x : world.self.x;
     const z = me ? me.z : world.self.z;
     void worldClient.ensureAround(x, z);
+    updateCull(camera);
     updateSight(camera, gl, x, worldClient.heightAt(x, z), z, clock.elapsedTime * 1000);
   });
 
@@ -217,28 +218,66 @@ interface Inst {
 
 const spruceMat = addSight(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), true);
 
+// ---------------------------------------------------------------- per-instance frustum culling
+// One instanced mesh per (chunk, model part) is culled by three as a whole, so a chunk with a single tree on screen
+// drew all its trees. Instead every part packs the instances inside the view frustum to the front of its buffer
+// (count = visible) whenever the camera moved; a part with none visible is hidden (no draw call).
+const cull = { frustum: new THREE.Frustum(), version: 0 };
+const cullM = new THREE.Matrix4();
+const lastCam = new THREE.Vector3(Infinity, 0, 0);
+const lastQ = new THREE.Quaternion();
+/** WorldScene calls this each frame; the frustum version changes only when the camera moved or turned */
+function updateCull(camera: THREE.Camera) {
+  if (camera.position.distanceToSquared(lastCam) < 0.04 && camera.quaternion.angleTo(lastQ) < 0.003) return;
+  lastCam.copy(camera.position);
+  lastQ.copy(camera.quaternion);
+  camera.updateMatrixWorld();
+  cullM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  cull.frustum.setFromProjectionMatrix(cullM);
+  cull.version++;
+}
+
 function InstancedPart({ geometry, material, items }: { geometry: THREE.BufferGeometry; material: THREE.Material; items: Inst[] }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
+  const seen = useRef(-1);
+  // per instance: matrix, bounding sphere (world), colour
+  const data = useMemo(() => {
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const bs = geometry.boundingSphere!;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
-    items.forEach((it, i) => {
+    const tinted = !!(material.userData?.tintable && material.userData?.preset === "foliage");
+    const c = new THREE.Color();
+    return items.map((it) => {
       q.setFromEuler(e.set(0, it.rot, 0));
+      const sc = it.s * Math.max(it.sx ?? 1, 1);
       m.compose(p.set(it.x, it.y, it.z), q, s.set(it.s * (it.sx ?? 1), it.s, it.s));
-      mesh.setMatrixAt(i, m);
+      const sphere = bs.clone().applyMatrix4(m);
+      sphere.radius = Math.max(sphere.radius, bs.radius * sc);
+      return { matrix: m.clone(), sphere, color: tinted ? (it.tint ? c.set(it.tint).clone() : new THREE.Color(0xffffff)) : null };
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    // цветом биома красится только листва (ткань и флаги tintable тоже, но своим цветом — позже)
-    if (material.userData?.tintable && material.userData?.preset === "foliage") {
-      const c = new THREE.Color();
-      items.forEach((it, i) => mesh.setColorAt(i, it.tint ? c.set(it.tint) : c.set(0xffffff)));
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [items, material, geometry]);
+  useEffect(() => {
+    seen.current = -1; // re-pack on the next frame
+  }, [data]);
+  useFrame(() => {
+    const mesh = ref.current;
+    if (!mesh || seen.current === cull.version) return;
+    seen.current = cull.version;
+    let n = 0;
+    for (const d of data) {
+      if (!cull.frustum.intersectsSphere(d.sphere)) continue;
+      mesh.setMatrixAt(n, d.matrix);
+      if (d.color) mesh.setColorAt(n, d.color);
+      n++;
     }
-    mesh.computeBoundingSphere();
-  }, [items, material]);
+    mesh.count = n;
+    mesh.visible = n > 0;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  });
   if (!items.length) return null;
-  return <instancedMesh ref={ref} args={[geometry, material, items.length]} />;
+  // own culling above: three's whole-mesh test would use a stale bounding sphere
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} frustumCulled={false} />;
 }
 
 /** Декор чанка: модели из props.glb и env/*.glb; на дальних чанках (lod 2) — LOD1 моделей */
@@ -274,9 +313,6 @@ function ChunkDoodads({ chunk, index, lod }: { chunk: WorldChunk; index: WorldIn
 // ---------------------------------------------------------------- постройки, интерактивы, свет
 
 function Placed({ index }: { index: WorldIndex }) {
-  const fires = index.interactables.filter((i) => i.type === "campfire");
-  // свет костров рисует сам Campfire — лишние точечные источники не дублируем
-  const lights = index.lights.filter((l) => !fires.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < 1.5));
   return (
     <>
       {index.buildings.map((b, i) => (
@@ -291,8 +327,56 @@ function Placed({ index }: { index: WorldIndex }) {
           </group>
         ))}
       </Suspense>
-      {lights.map((l, i) => (
-        <pointLight key={i} position={[l.x, l.y, l.z]} color={l.color} intensity={l.intensity} distance={l.radius} decay={1.6} />
+      <LightPool index={index} />
+    </>
+  );
+}
+
+const POOL = 4; // budget: ≤ 4 point lights (docs/ROADMAP performance); every Lambert pixel loops over all of them
+
+/**
+ * A fixed pool of point lights follows the lights nearest the hero (world lights + campfires, which flicker).
+ * The light count never changes, so shaders don't recompile; far lights simply aren't lit.
+ */
+function LightPool({ index }: { index: WorldIndex }) {
+  const all = useMemo(() => {
+    const fires = index.interactables.filter((i) => i.type === "campfire");
+    const out = index.lights
+      .filter((l) => !fires.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < 1.5))
+      .map((l) => ({ x: l.x, y: l.y, z: l.z, color: new THREE.Color(l.color), intensity: l.intensity, radius: l.radius, fire: false }));
+    for (const f of fires) out.push({ x: f.x, y: ((f as { y?: number }).y ?? 0) + 1.2, z: f.z, color: new THREE.Color("#ff9a4a"), intensity: 6, radius: 9, fire: true });
+    return out;
+  }, [index]);
+  const refs = useRef<(THREE.PointLight | null)[]>([]);
+  useFrame(({ clock }) => {
+    const me = world.players.get(world.selfId);
+    const x = me ? me.x : world.self.x;
+    const z = me ? me.z : world.self.z;
+    // nearest by distance to the light's reach edge (a big lamp further away can matter more than a small one)
+    const best = all
+      .map((l) => ({ l, d: Math.hypot(l.x - x, l.z - z) - l.radius }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, POOL);
+    const t = clock.elapsedTime;
+    const f = 1 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.06;
+    for (let i = 0; i < POOL; i++) {
+      const p = refs.current[i];
+      if (!p) continue;
+      const e = best[i];
+      if (!e || e.d > 30) {
+        p.intensity = 0;
+        continue;
+      }
+      p.position.set(e.l.x, e.l.y, e.l.z);
+      p.color.copy(e.l.color);
+      p.distance = e.l.radius;
+      p.intensity = e.l.intensity * (e.l.fire ? f : 1);
+    }
+  });
+  return (
+    <>
+      {Array.from({ length: POOL }, (_, i) => (
+        <pointLight key={i} ref={(el) => (refs.current[i] = el)} intensity={0} decay={1.6} />
       ))}
     </>
   );
