@@ -327,8 +327,10 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
             ["items", "ITEMS"],
             ["unlearned", "UNLEARNED"],
           ] as [Filter, string][]
-        ).map(([f, label]) => (
-          <button key={f} type="button" className={`rt-filter${filter === f ? " on" : ""}`} onClick={() => setFilter(f)} disabled={!groups[f].length && f !== "all"}>
+        )
+          .filter(([f]) => f === "all" || f === filter || groups[f].length > 0)
+          .map(([f, label]) => (
+          <button key={f} type="button" className={`rt-filter${filter === f ? " on" : ""}`} onClick={() => setFilter(f)}>
             {label} <small>({groups[f].length})</small>
           </button>
         ))}

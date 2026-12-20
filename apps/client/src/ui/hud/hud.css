@@ -138,28 +138,55 @@
   right: 12px;
   top: 47%;
   z-index: 12;
-  min-width: 120px;
-  padding: 8px 12px 8px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  align-items: flex-end;
+  gap: 7px;
   cursor: pointer;
-  overflow: hidden;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #3a3e46, #22252a 60%, #181a1e);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px #000, 0 0 0 3px #8a6a2a, 0 0 0 4px #000, 0 6px 14px rgba(0, 0, 0, 0.7);
   animation: bh-interact-in 200ms var(--ease-in) both;
   transition: transform 70ms ease-out;
+  -webkit-tap-highlight-color: transparent;
 }
-.bh-interact::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255, 230, 160, 0.35) 50%, transparent 60%); transform: translateX(-120%); animation: bh-glint 3s ease-in-out 0.6s infinite; pointer-events: none; }
-@keyframes bh-interact-in { from { opacity: 0; transform: translateX(24px); } }
+/* square stone button with a gold double rim (interactive), the same family as .bh-sq */
+.bh-interact__btn {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 38%, #4a3f2c, #22201b 60%, #121110);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.55), 0 0 0 1px #000, 0 0 0 3px #a17a30, 0 0 0 4px #000,
+    0 0 12px rgba(255, 196, 90, 0.35), 0 4px 8px rgba(0, 0, 0, 0.6);
+  animation: bh-interact-pulse 2.4s ease-in-out infinite;
+}
+.bh-interact__btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255, 230, 160, 0.4) 50%, transparent 60%); transform: translateX(-120%); animation: bh-glint 3s ease-in-out 0.6s infinite; pointer-events: none; }
+.bh-interact__btn .bh-icon { filter: drop-shadow(0 1px 1px #000); }
+/* action caption: up to two short lines under the button, right-aligned (keeps the screen centre — the hero — clear) */
+.bh-interact__label {
+  width: fit-content;
+  max-width: 112px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-align: right;
+  padding: 3px 7px 4px;
+  border-radius: 3px;
+  font: 700 11px/1.1 var(--wc-font-title);
+  letter-spacing: 0.05em;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 2px #000;
+  background: rgba(10, 9, 8, 0.78);
+  box-shadow: 0 0 0 1px rgba(161, 122, 48, 0.45);
+}
+@keyframes bh-interact-in { from { opacity: 0; transform: translateX(16px); } }
+@keyframes bh-interact-pulse { 50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.55), 0 0 0 1px #000, 0 0 0 3px #d0a248, 0 0 0 4px #000, 0 0 18px rgba(255, 196, 90, 0.55), 0 4px 8px rgba(0, 0, 0, 0.6); } }
 @keyframes bh-glint { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
-.bh-interact:active { transform: scale(0.95); }
-.bh-interact b { font: 700 14px/1.1 var(--wc-font-title); color: var(--gold-hi); letter-spacing: 0.03em; text-shadow: 0 1px 2px #000; white-space: nowrap; }
-.bh-interact small { font: 400 11px/1.1 var(--wc-font-body); color: #b8ae9a; white-space: nowrap; }
+.bh-interact:active .bh-interact__btn { transform: scale(0.94); }
 .bh-interact--used { animation: bh-interact-out 0.4s var(--ease) forwards; }
-@keyframes bh-interact-out { 0% { box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--gold-hi), 0 0 18px rgba(255, 220, 140, 0.8); } 100% { opacity: 0; transform: translateX(16px); } }
+@keyframes bh-interact-out { 0% { filter: brightness(1.6); } 100% { opacity: 0; transform: translateX(12px); } }
 
 /* ---------------------------------------------------------------- зелье и бой */
 .bh-actions { position: fixed; right: 12px; bottom: var(--bottom); z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }

@@ -177,6 +177,8 @@ export function Hud() {
           key={nearby.id}
           type="button"
           className={`bh-interact${used === nearby.id ? " bh-interact--used" : ""}`}
+          aria-label={`${actionText(nearby.action)} · ${interactName(nearby.id, nearby.name)}`}
+          title={interactName(nearby.id, nearby.name)}
           onClick={() => {
             press("light");
             setUsed(nearby.id);
@@ -184,9 +186,10 @@ export function Hud() {
             setTimeout(() => setUsed(null), 400);
           }}
         >
-          <HudIcon name={interactIcon(nearby.type)} size={40} />
-          <b>[ {actionText(nearby.action).toUpperCase()} ]</b>
-          <small>{interactName(nearby.id, nearby.name)}</small>
+          <span className="bh-interact__btn">
+            <HudIcon name={interactIcon(nearby.type)} size={34} />
+          </span>
+          <span className="bh-interact__label">{actionText(nearby.action).toUpperCase()}</span>
         </button>
       )}
 
