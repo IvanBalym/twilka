@@ -10,7 +10,7 @@ import { FORMS, MOBS, ZONES, generateProps, getObstacles, type FormType, type Ge
  * VITE_ASSETS_URL позволяет отдавать их с CDN/отдельного репозитория без пересборки клиента.
  */
 export const ASSETS_URL = ((import.meta.env.VITE_ASSETS_URL as string | undefined) || "/assets/models").replace(/\/$/, "");
-const VERSION = "v4";
+const VERSION = "v5";
 
 /** Группы окружения (build_assets.py → ENV_GROUPS) */
 export const ENV_GROUPS = ["veg", "rock", "cliff", "cave", "bld", "prop"] as const;
@@ -169,9 +169,76 @@ export function toLambert(m: THREE.Material, vertexColors = false): THREE.Materi
       vertexColors,
     });
     out.userData = { ...src.userData };   // extras glTF: tintable (листва красится цветом биома)
+    applyModelTexture(out as THREE.MeshLambertMaterial);
     lambertByUuid.set(key, out);
   }
   return out;
+}
+
+// ---------------------------------------------------------------- model textures (extras.tiling / triplanar)
+
+const texLoader = new THREE.TextureLoader();
+const modelTex = new Map<string, THREE.Texture>();
+/** Detail map from twilka-assets `world_export.py -- modeltex`: mean 0.5 per channel, applied as albedo × 2 × texel,
+ *  so baseColorFactor stays the average colour. */
+function getModelTex(id: string) {
+  let t = modelTex.get(id);
+  if (!t) {
+    t = texLoader.load(urls.file(`modeltex/${id}.png`));
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.flipY = false; // glTF UV convention
+    t.anisotropy = 4;
+    modelTex.set(id, t);
+  }
+  return t;
+}
+
+/**
+ * extras.tiling "<dir>/<id>": texture on the model UVs (UV in tiles).
+ * extras.triplanar "<id>": world-space projection, 1 / tile_m repeats per metre (works with instancing and stretch).
+ */
+function applyModelTexture(m: THREE.MeshLambertMaterial) {
+  const ud = m.userData as { tiling?: string; triplanar?: string; tile_m?: number };
+  if (ud.tiling && !m.map) {
+    m.map = getModelTex(ud.tiling.split("/").pop()!);
+    m.color.multiplyScalar(2);
+    return;
+  }
+  if (!ud.triplanar) return;
+  const tex = getModelTex(ud.triplanar);
+  const scale = 1 / (ud.tile_m ?? 4);
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.tpMap = { value: tex };
+    shader.uniforms.tpScale = { value: scale };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vTpPos;\nvarying vec3 vTpN;")
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        vec4 tpP = vec4(transformed, 1.0);
+        vec3 tpN = objectNormal;
+        #ifdef USE_INSTANCING
+          tpP = instanceMatrix * tpP;
+          tpN = mat3(instanceMatrix) * tpN;
+        #endif
+        vTpPos = (modelMatrix * tpP).xyz;
+        vTpN = normalize(mat3(modelMatrix) * tpN);`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform sampler2D tpMap;\nuniform float tpScale;\nvarying vec3 vTpPos;\nvarying vec3 vTpN;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        vec3 tpW = pow(abs(normalize(vTpN)), vec3(4.0));
+        tpW /= tpW.x + tpW.y + tpW.z;
+        vec3 tpC = texture2D(tpMap, vTpPos.zy * tpScale).rgb * tpW.x
+                 + texture2D(tpMap, vTpPos.xz * tpScale).rgb * tpW.y
+                 + texture2D(tpMap, vTpPos.xy * tpScale).rgb * tpW.z;
+        diffuseColor.rgb *= tpC * 2.0;`,
+      );
+  };
+  m.customProgramCacheKey = () => "twilka-triplanar";
 }
 
 /** Части модели декора: ищем prop_<id> (или prop_<id>__lod1) по всем файлам моделей.

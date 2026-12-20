@@ -313,7 +313,8 @@ def copy_mesh_node(j, binc, ni, b, cache, mat_map):
             mesh = json.loads(json.dumps(j["meshes"][n["mesh"]]))
             for pr in mesh["primitives"]:
                 mat = j["materials"][pr["material"]] if "material" in pr else {}
-                textured = "baseColorTexture" in mat.get("pbrMetallicRoughness", {})
+                # UV stay for an embedded texture and for extras.tiling (game-side tiling texture, UV in tiles)
+                textured = "baseColorTexture" in mat.get("pbrMetallicRoughness", {}) or "tiling" in mat.get("extras", {})
                 attrs = {}
                 for k, v in pr["attributes"].items():
                     if k == "TEXCOORD_0" and not textured:
@@ -336,6 +337,8 @@ def copy_mesh_node(j, binc, ni, b, cache, mat_map):
 
 def build_env(assets, out):
     catalog = read_jsonc(os.path.join(assets, "export", "world", "catalog.jsonc"))
+    mt_path = os.path.join(assets, "export", "world", "modeltex.jsonc")
+    modeltex = {r["id"]: r for r in read_jsonc(mt_path)} if os.path.exists(mt_path) else {}
     groups = {}
     for e in catalog:
         if e["model"] != e["id"]:
@@ -372,6 +375,12 @@ def build_env(assets, out):
             mat_map = {}
             for mi, m in enumerate(j.get("materials", [])):
                 m = json.loads(json.dumps(m))
+                ex = m.get("extras", {})
+                tid = ex.get("triplanar") or os.path.basename(ex.get("tiling", ""))
+                if tid:                              # tile size for the game shader (export/world/modeltex.jsonc)
+                    if tid not in modeltex:
+                        raise SystemExit(f"{e['id']}: нет текстуры {tid} в modeltex.jsonc — world_export.py -- modeltex")
+                    ex["tile_m"] = modeltex[tid]["tile_m"]
                 bct = m.get("pbrMetallicRoughness", {}).get("baseColorTexture")
                 if bct is not None:
                     bct["index"] = tex_map[bct["index"]]
@@ -433,7 +442,17 @@ def build_env(assets, out):
             if f.endswith(".png"):
                 shutil.copyfile(os.path.join(dsrc, f), os.path.join(ddst, f))
                 nd += 1
-    print(f"  env: {total // 1024}K всего; ground: {n} текстур; decal: {nd}")
+    # model textures (world_export.py -- modeltex): detail maps for extras.tiling / extras.triplanar
+    msrc = os.path.join(assets, "export", "world", "modeltex")
+    mdst = os.path.join(out, "modeltex")
+    nm = 0
+    if os.path.isdir(msrc):
+        os.makedirs(mdst, exist_ok=True)
+        for f in sorted(os.listdir(msrc)):
+            if f.endswith(".png"):
+                shutil.copyfile(os.path.join(msrc, f), os.path.join(mdst, f))
+                nm += 1
+    print(f"  env: {total // 1024}K всего; ground: {n} текстур; decal: {nd}; modeltex: {nm}")
 
 
 def _lin(h):
