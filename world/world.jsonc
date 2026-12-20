@@ -1,5 +1,6 @@
-// Открытый мир: общие параметры и дороги, которые идут через несколько регионов.
-// Координаты в метрах; −Z — север (верх экрана). Границы кратны chunkSize.
+// Open world: shared parameters and roads that cross several regions.
+// Coordinates in metres; −Z is north (top of the screen). Bounds are multiples of chunkSize.
+// Blackwick map grid (twilka-assets docs/WORLD_MAP.md): (0, 0) is the centre of F13; this area covers F12–F13.
 {
   "name": "Twilka",
   "seed": 42,
@@ -9,16 +10,16 @@
   "cliffStep": 3.5,
   "defaultBiome": "forest",
   "baseNoise": { "amplitude": 0.4, "scale": 0.035 },
-  // порядок важен: последующие регионы перекрашивают предыдущие
+  // order matters: later regions repaint earlier ones
   "regions": ["edge", "pitchwood", "lantern_hill", "tarwell"],
   "steps": [
-    // Главная дорога: деревня → лес → два пандуса → склеп
+    // Main road: village → forest → ramp → Ossuary door
     { "path": { "id": "main_road", "width": 6, "material": "dirt_road",
-      "spline": [[0, 36], [0, 24], [1, 12], [-4, 2], [-12, -10], [-14, -24], [-6, -38], [6, -50], [8, -62], [2, -74], [0, -90], [2, -104], [0, -118], [0, -128]] } },
-    // Восточная тропа (петля)
+      "spline": [[0, 36], [0, 24], [1, 12], [-4, 2], [-12, -10], [-14, -24], [-6, -38], [6, -50], [8, -62], [2, -74], [0, -90], [2, -104], [0, -114]] } },
+    // East trail (loop)
     { "path": { "id": "east_trail", "width": 4, "material": "dirt",
       "spline": [[-12, -10], [6, -14], [24, -22], [30, -38], [22, -54], [8, -62]] } },
-    // Западная тропа мимо озера
+    // West trail past the lake
     { "path": { "id": "west_trail", "width": 4, "material": "dirt",
       "spline": [[-14, -24], [-28, -22], [-37, -34], [-38, -52], [-22, -64], [2, -74]] } }
   ]

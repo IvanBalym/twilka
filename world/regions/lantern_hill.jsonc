@@ -1,22 +1,52 @@
-// Lantern Hill — кладбище фонарей и вход в Ossuary (docs/WORLD_MAP.md): два яруса утёсов с пандусами, руины, вход в подземелье.
+// Lantern Hill — workers' graveyard and the Ossuary entrance (twilka-assets docs/WORLD_MAP.md, F12). Levels 5–6 here.
+// Two cliff tiers. The crypt facade (crypt_entrance_01, front faces +Z) is set into the south contour of tier II,
+// with a notch behind it kept at tier I height (docs/CAVES.md). The ramp to tier II is off to the west.
+// rot is in degrees.
 {
-  "region": { "id": "lantern_hill", "name": "Lantern Hill", "shape": { "polygon": [[-80, -82], [80, -86], [80, -144], [-80, -144]] }, "biome": "crypt_approach", "edge": 18, "levelBand": [5, 6], "music": "crypt_approach" },
+  "region": {
+    "id": "lantern_hill",
+    "name": "Lantern Hill",
+    "shape": { "polygon": [[-80, -82], [80, -86], [80, -144], [-80, -144]] },
+    "biome": "crypt_approach",
+    "edge": 18,
+    "levelBand": [5, 6],
+    "music": "crypt_approach"
+  },
   "steps": [
-    // первый ярус (+3.5 м) и пандус на дороге
+    // --- Relief ---
+    // Tier I (+3.5 m) and the ramp on the main road
     { "cliff": { "level": 1, "jag": 0.8, "shape": { "polygon": [[-80, -84], [-30, -88], [-8, -86], [12, -88], [40, -92], [80, -88], [80, -144], [-80, -144]] } } },
     { "ramp": { "from": [1, -79], "to": [0, -96], "width": 8 } },
-    // второй ярус (+7 м) у склепа
-    { "cliff": { "level": 2, "jag": 0.6, "shape": { "polygon": [[-30, -114], [30, -116], [34, -144], [-34, -144]] } } },
-    { "ramp": { "from": [1, -106], "to": [0, -123], "width": 7 } },
+    // Tier II (+7 m): the hill over the crypt
+    { "cliff": { "level": 2, "jag": 0.4, "shape": { "polygon": [[-24, -120], [24, -120], [28, -144], [-28, -144]] } } },
+    { "ramp": { "from": [-16, -112], "to": [-16, -127], "width": 6 } },
+    // Notch behind the crypt facade stays at tier I (flatten height is relative to the cliff level)
+    { "flatten": { "shape": { "polygon": [[-4.5, -119], [4.5, -119], [4.5, -125], [-4.5, -125]] }, "height": -3.5, "edge": 0.5 } },
 
-    { "clearing": { "at": [0, -131], "radius": 8 } },
-    { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "name": "Склеп", "action": "Войти в склеп", "at": [0, -136], "radius": 3, "targetZone": "dungeon", "targetSpawn": "default" } },
-    { "player_spawn": { "id": "crypt_return", "at": [0, -127] } },
-    { "light": { "at": [-4, -135], "y": 2.2, "color": "#ff8a3a", "intensity": 4, "radius": 7, "flicker": true } },
-    { "light": { "at": [4, -135], "y": 2.2, "color": "#ff8a3a", "intensity": 4, "radius": 7, "flicker": true } },
-    { "scatter": { "set": "crypt_ruins", "shape": { "circle": [0, -124, 12] }, "count": 8 } },
-    { "camera_region": { "shape": { "circle": [0, -130, 10] }, "distance": 21, "pitch": 48 } },
+    // --- Lantern graveyard ---
+    { "scatter": { "set": "lantern_graves", "shape": { "polygon": [[-50, -96], [-22, -96], [-22, -116], [-45, -116]] }, "count": 12 } },
+    { "scatter": { "set": "lantern_graves", "shape": { "polygon": [[10, -96], [50, -96], [45, -116], [10, -116]] }, "count": 12 } },
+    // Ruins along the path
+    { "place": { "model": "ruin_column_01", "at": [-6, -104], "rot": 12 } },
+    { "place": { "model": "ruin_column_02", "at": [7, -107], "rot": -23 } },
+    { "place": { "model": "ruin_wall_01", "at": [-26, -118], "rot": 30 } },
 
-    { "spawns_from_biome": { "count": 3, "minSpacing": 10, "level": [5, 6] } }
+    // --- Ossuary entrance ---
+    { "clearing": { "at": [0, -113], "radius": 9 } },
+    { "place": { "model": "crypt_entrance_01", "at": [0, -121], "rot": 0 } },
+    { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "name": "Склеп", "action": "Войти в склеп", "at": [0, -117.5], "radius": 3.5, "targetZone": "dungeon", "targetSpawn": "default" } },
+    { "player_spawn": { "id": "crypt_return", "at": [0, -111] } },
+    // Entrance light: spirit_cyan, matches the crypt braziers (style.json → emissive)
+    { "light": { "at": [-3.5, -116.5], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 7, "flicker": true } },
+    { "light": { "at": [3.5, -116.5], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 7, "flicker": true } },
+
+    // --- Enemies ---
+    // Entrance guards (elite)
+    { "spawn": { "mob": "skeleton_warrior", "at": [-5, -113], "level": [6, 6] } },
+    { "spawn": { "mob": "skeleton_warrior", "at": [5, -113], "level": [6, 6] } },
+    // Wandering shades
+    { "spawns_from_biome": { "count": 3, "minSpacing": 10, "level": [5, 6] } },
+
+    { "camera_region": { "shape": { "circle": [0, -116, 14] }, "distance": 22, "pitch": 45 } }
   ]
 }

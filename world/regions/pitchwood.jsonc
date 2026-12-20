@@ -1,23 +1,50 @@
-// Pitchwood — ельник в ливне со смоляными карманами (docs/WORLD_MAP.md): ельник с мёртвыми деревьями, озеро на западе, скальный останец на востоке.
+// Pitchwood — tar spruce forest in the rain with seep pockets (twilka-assets docs/WORLD_MAP.md).
+// Lake (Stillpond) in the west, rock outcrop in the east, broken derrick as the central landmark. Levels 1–5.
+// rot is in degrees.
 {
-  "region": { "id": "pitchwood", "name": "Pitchwood", "shape": { "polygon": [[-80, 18], [80, 14], [80, -86], [-80, -82]] }, "biome": "cursed_forest", "edge": 24, "levelBand": [1, 5] },
+  "region": {
+    "id": "pitchwood",
+    "name": "Pitchwood",
+    "shape": { "polygon": [[-80, 18], [80, 14], [80, -86], [-80, -82]] },
+    "biome": "cursed_forest",
+    "edge": 24,
+    "levelBand": [1, 5]
+  },
   "steps": [
-    // озеро: котловина + вода (края мелкие, центр глубокий)
+    // --- Stillpond (west): basin + water, shallow edges, deep centre ---
     { "paint_biome": { "biome": "lakeside", "shape": { "circle": [-52, -20, 24] }, "edge": 14 } },
     { "hill": { "at": [-54, -18], "radius": 18, "height": -1.8 } },
     { "water": { "shape": { "polygon": [[-66, -8], [-52, -2], [-41, -10], [-41, -26], [-50, -34], [-64, -30], [-70, -18]] }, "level": -0.55 } },
+    { "scatter": { "set": "lilypads", "shape": { "circle": [-52, -20, 15] }, "count": 8 } },
 
-    // рельеф
+    // --- Relief and landmarks ---
     { "hill": { "at": [30, -2], "radius": 14, "height": 3 } },
     { "hill": { "at": [44, -70], "radius": 14, "height": 3 } },
-    // скальный останец (недоступное плато с лесом наверху, как в WC3)
+    // Rock outcrop in the east (unreachable plateau with forest on top, WC3-style)
     { "cliff": { "level": 1, "jag": 0.6, "shape": { "polygon": [[40, -26], [54, -22], [62, -34], [56, -48], [42, -46], [36, -36]] } } },
+    { "scatter": { "set": "cliff_edge_rocks", "shape": { "circle": [48, -34, 15] }, "count": 6 } },
 
+    // Broken derrick in the middle of the forest (landmark)
+    { "clearing": { "at": [-14, -24], "radius": 10 } },
+    { "place": { "model": "prop_derrick_broken_01", "at": [-14, -24], "rot": 45, "scale": 1.1 } },
+    { "scatter": { "set": "derrick_ruins", "shape": { "circle": [-14, -24, 8] }, "count": 3 } },
+
+    // Seep pockets in small glades along the east trail and to the west
     { "clearing": { "at": [24, -22], "radius": 6 } },
-    { "clearing": { "at": [-38, -44], "radius": 6 } },
+    { "scatter": { "set": "tar_seeps", "shape": { "circle": [24, -22, 6] }, "count": 3 } },
     { "clearing": { "at": [8, -62], "radius": 7 } },
-    { "clearing": { "at": [-14, -24], "radius": 6 } },
+    { "scatter": { "set": "tar_seeps", "shape": { "circle": [8, -62, 7] }, "count": 3 } },
+    { "clearing": { "at": [-38, -44], "radius": 6 } },
 
-    { "spawns_from_biome": { "count": 16, "minSpacing": 9, "levelBy": "north" } }
+    // --- Enemies ---
+    // Patrols around the derrick
+    { "spawn": { "mob": "skeleton_minion", "at": [-8, -20], "level": [1, 2] } },
+    { "spawn": { "mob": "skeleton_minion", "at": [-20, -28], "level": [1, 2] } },
+    { "spawn": { "mob": "skeleton_mage", "at": [-14, -32], "level": [3, 3] } },
+    // Ambush by the lake
+    { "spawn": { "mob": "skeleton_minion", "at": [-38, -12], "level": [2, 3] } },
+    { "spawn": { "mob": "skeleton_minion", "at": [-42, -28], "level": [2, 3] } },
+    // Spread by biome, levels grow to the north
+    { "spawns_from_biome": { "count": 12, "minSpacing": 12, "levelBy": "north" } }
   ]
 }
