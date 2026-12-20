@@ -1,0 +1,18 @@
+// Декали на земле (twilka-assets). СГЕНЕРИРОВАНО: tools/world_export.py -- decals, руками не править.
+// size_m — размер при scale 1, м; mode — cutout (порог альфы 0.5) или blend; tint "vegetation" — × оттенок
+// растительности биома; file — от assets/ (build_assets.py --env копирует export/world/decal → assets/decal).
+[
+  {"id": "decal_tar_stain_01", "size_m": [2.0, 2.0], "mode": "blend", "file": "decal/decal_tar_stain_01.png"},
+  {"id": "decal_tar_stain_02", "size_m": [2.0, 2.0], "mode": "blend", "file": "decal/decal_tar_stain_02.png"},
+  {"id": "decal_tar_stain_03", "size_m": [2.0, 2.0], "mode": "blend", "file": "decal/decal_tar_stain_03.png"},
+  {"id": "decal_cracks_01", "size_m": [1.5, 1.5], "mode": "blend", "file": "decal/decal_cracks_01.png"},
+  {"id": "decal_cracks_02", "size_m": [1.5, 1.5], "mode": "blend", "file": "decal/decal_cracks_02.png"},
+  {"id": "decal_roots_01", "size_m": [3.0, 3.0], "mode": "cutout", "file": "decal/decal_roots_01.png"},
+  {"id": "decal_roots_02", "size_m": [3.0, 3.0], "mode": "cutout", "file": "decal/decal_roots_02.png"},
+  {"id": "decal_leaves_scatter_01", "size_m": [2.0, 2.0], "mode": "cutout", "tint": "vegetation", "file": "decal/decal_leaves_scatter_01.png"},
+  {"id": "decal_leaves_scatter_02", "size_m": [2.0, 2.0], "mode": "cutout", "tint": "vegetation", "file": "decal/decal_leaves_scatter_02.png"},
+  {"id": "decal_leaves_scatter_03", "size_m": [2.0, 2.0], "mode": "cutout", "tint": "vegetation", "file": "decal/decal_leaves_scatter_03.png"},
+  {"id": "decal_scorch_01", "size_m": [3.0, 3.0], "mode": "blend", "file": "decal/decal_scorch_01.png"},
+  {"id": "decal_blood_ooze_01", "size_m": [2.0, 2.0], "mode": "blend", "file": "decal/decal_blood_ooze_01.png"},
+  {"id": "decal_blood_ooze_02", "size_m": [2.0, 2.0], "mode": "blend", "file": "decal/decal_blood_ooze_02.png"}
+]

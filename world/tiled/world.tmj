@@ -626,7 +626,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "99fd4246c24c"
+     "value": "9da5dd177533"
     }
    ],
    "layers": [
@@ -1068,11 +1068,11 @@
       {
        "id": 3016,
        "name": "",
-       "type": "clearing",
-       "x": 784,
-       "y": 928,
-       "width": 96,
-       "height": 96,
+       "type": "decals",
+       "x": 472,
+       "y": 904,
+       "width": 112,
+       "height": 112,
        "rotation": 0,
        "visible": true,
        "ellipse": true,
@@ -1083,18 +1083,57 @@
          "value": 16
         },
         {
-         "name": "radius",
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_tar_stain_01\",\"decal_tar_stain_02\",\"decal_tar_stain_03\"]"
+        },
+        {
+         "name": "count",
          "type": "int",
-         "value": 6
+         "value": 5
+        },
+        {
+         "name": "scale",
+         "type": "string",
+         "value": "[1,1.8]"
+        }
+       ]
+      },
+      {
+       "id": 3017,
+       "name": "",
+       "type": "decals",
+       "x": 792,
+       "y": 936,
+       "width": 80,
+       "height": 80,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 17
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_tar_stain_01\",\"decal_tar_stain_02\",\"decal_tar_stain_03\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 3
         }
        ]
       },
       {
        "id": 3018,
-       "name": "tar_seeps",
-       "type": "scatter",
-       "x": 784,
-       "y": 928,
+       "name": "",
+       "type": "decals",
+       "x": 656,
+       "y": 608,
        "width": 96,
        "height": 96,
        "rotation": 0,
@@ -1107,9 +1146,9 @@
          "value": 18
         },
         {
-         "name": "set",
+         "name": "ids",
          "type": "string",
-         "value": "tar_seeps"
+         "value": "[\"decal_tar_stain_01\",\"decal_tar_stain_02\",\"decal_tar_stain_03\"]"
         },
         {
          "name": "count",
@@ -1122,10 +1161,10 @@
        "id": 3019,
        "name": "",
        "type": "clearing",
-       "x": 648,
-       "y": 600,
-       "width": 112,
-       "height": 112,
+       "x": 784,
+       "y": 928,
+       "width": 96,
+       "height": 96,
        "rotation": 0,
        "visible": true,
        "ellipse": true,
@@ -1138,7 +1177,7 @@
         {
          "name": "radius",
          "type": "int",
-         "value": 7
+         "value": 6
         }
        ]
       },
@@ -1146,10 +1185,10 @@
        "id": 3021,
        "name": "tar_seeps",
        "type": "scatter",
-       "x": 648,
-       "y": 600,
-       "width": 112,
-       "height": 112,
+       "x": 784,
+       "y": 928,
+       "width": 96,
+       "height": 96,
        "rotation": 0,
        "visible": true,
        "ellipse": true,
@@ -1175,10 +1214,10 @@
        "id": 3022,
        "name": "",
        "type": "clearing",
-       "x": 720,
-       "y": 744,
-       "width": 144,
-       "height": 144,
+       "x": 648,
+       "y": 600,
+       "width": 112,
+       "height": 112,
        "rotation": 0,
        "visible": true,
        "ellipse": true,
@@ -1191,12 +1230,99 @@
         {
          "name": "radius",
          "type": "int",
+         "value": 7
+        }
+       ]
+      },
+      {
+       "id": 3024,
+       "name": "tar_seeps",
+       "type": "scatter",
+       "x": 648,
+       "y": 600,
+       "width": 112,
+       "height": 112,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 24
+        },
+        {
+         "name": "set",
+         "type": "string",
+         "value": "tar_seeps"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 3025,
+       "name": "",
+       "type": "clearing",
+       "x": 720,
+       "y": 744,
+       "width": 144,
+       "height": 144,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 25
+        },
+        {
+         "name": "radius",
+         "type": "int",
          "value": 9
         }
        ]
       },
       {
-       "id": 3031,
+       "id": 3033,
+       "name": "",
+       "type": "decals",
+       "x": 744,
+       "y": 768,
+       "width": 96,
+       "height": 96,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 33
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_tar_stain_01\",\"decal_tar_stain_02\",\"decal_tar_stain_03\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 6
+        },
+        {
+         "name": "scale",
+         "type": "string",
+         "value": "[0.9,1.6]"
+        }
+       ]
+      },
+      {
+       "id": 3036,
        "name": "",
        "type": "clearing",
        "x": 304,
@@ -1210,7 +1336,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 31
+         "value": 36
         },
         {
          "name": "radius",
@@ -1220,7 +1346,152 @@
        ]
       },
       {
-       "id": 3048,
+       "id": 3053,
+       "name": "",
+       "type": "decals",
+       "x": 528,
+       "y": 960,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "polyline": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": -112,
+         "y": 16
+        },
+        {
+         "x": -184,
+         "y": -80
+        },
+        {
+         "x": -192,
+         "y": -224
+        },
+        {
+         "x": -64,
+         "y": -320
+        }
+       ],
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 53
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_roots_01\",\"decal_roots_02\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 8
+        },
+        {
+         "name": "scale",
+         "type": "string",
+         "value": "[0.8,1.2]"
+        },
+        {
+         "name": "width",
+         "type": "int",
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": 3054,
+       "name": "",
+       "type": "decals",
+       "x": 688,
+       "y": 1040,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "polyline": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 144,
+         "y": -64
+        },
+        {
+         "x": 192,
+         "y": -192
+        },
+        {
+         "x": 128,
+         "y": -320
+        }
+       ],
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 54
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_roots_01\",\"decal_roots_02\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 6
+        },
+        {
+         "name": "scale",
+         "type": "string",
+         "value": "[0.8,1.2]"
+        },
+        {
+         "name": "width",
+         "type": "int",
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": 3055,
+       "name": "",
+       "type": "decals",
+       "x": 312,
+       "y": 696,
+       "width": 144,
+       "height": 144,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 55
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_leaves_scatter_01\",\"decal_leaves_scatter_02\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 3056,
        "name": "",
        "type": "clearing",
        "x": 416,
@@ -1234,7 +1505,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 48
+         "value": 56
         },
         {
          "name": "radius",
@@ -1408,40 +1679,11 @@
        ]
       },
       {
-       "id": 3017,
+       "id": 3020,
        "name": "prop_seep_pocket_L_01",
        "type": "place",
        "x": 840,
        "y": 984,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 17
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "prop_seep_pocket_L_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 30
-        }
-       ]
-      },
-      {
-       "id": 3020,
-       "name": "prop_seep_pocket_L_01",
-       "type": "place",
-       "x": 720,
-       "y": 648,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1461,21 +1703,16 @@
         {
          "name": "rot",
          "type": "int",
-         "value": -40
-        },
-        {
-         "name": "scale",
-         "type": "float",
-         "value": 1.2
+         "value": 30
         }
        ]
       },
       {
        "id": 3023,
-       "name": "prop_derrick_01",
+       "name": "prop_seep_pocket_L_01",
        "type": "place",
-       "x": 808,
-       "y": 816,
+       "x": 720,
+       "y": 648,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1490,78 +1727,25 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_derrick_01"
+         "value": "prop_seep_pocket_L_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 15
-        }
-       ]
-      },
-      {
-       "id": 3024,
-       "name": "prop_oil_rig_03",
-       "type": "place",
-       "x": 832,
-       "y": 768,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 24
+         "value": -40
         },
         {
-         "name": "model",
-         "type": "string",
-         "value": "prop_oil_rig_03"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": -20
-        }
-       ]
-      },
-      {
-       "id": 3025,
-       "name": "prop_barrel_stack_01",
-       "type": "place",
-       "x": 760,
-       "y": 864,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 25
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "prop_barrel_stack_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 40
+         "name": "scale",
+         "type": "float",
+         "value": 1.2
         }
        ]
       },
       {
        "id": 3026,
-       "name": "prop_pipe_straight_01",
+       "name": "prop_derrick_01",
        "type": "place",
-       "x": 780,
+       "x": 808,
        "y": 816,
        "width": 0,
        "height": 0,
@@ -1577,21 +1761,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_pipe_straight_01"
+         "value": "prop_derrick_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 0
+         "value": 15
         }
        ]
       },
       {
        "id": 3027,
-       "name": "prop_pipe_support_01",
+       "name": "prop_oil_rig_03",
        "type": "place",
-       "x": 752,
-       "y": 816,
+       "x": 832,
+       "y": 768,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1606,21 +1790,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_pipe_support_01"
+         "value": "prop_oil_rig_03"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 0
+         "value": -20
         }
        ]
       },
       {
        "id": 3028,
-       "name": "prop_pipe_burst_01",
+       "name": "prop_barrel_stack_01",
        "type": "place",
-       "x": 724,
-       "y": 816,
+       "x": 760,
+       "y": 864,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1635,21 +1819,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_pipe_burst_01"
+         "value": "prop_barrel_stack_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 0
+         "value": 40
         }
        ]
       },
       {
        "id": 3029,
-       "name": "prop_seep_pocket_S_01",
+       "name": "prop_pipe_straight_01",
        "type": "place",
-       "x": 704,
-       "y": 804,
+       "x": 780,
+       "y": 816,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1664,21 +1848,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_seep_pocket_S_01"
+         "value": "prop_pipe_straight_01"
         },
         {
-         "name": "scale",
-         "type": "float",
-         "value": 1.3
+         "name": "rot",
+         "type": "int",
+         "value": 0
         }
        ]
       },
       {
        "id": 3030,
-       "name": "prop_derrick_01",
+       "name": "prop_pipe_support_01",
        "type": "place",
-       "x": 992,
-       "y": 592,
+       "x": 752,
+       "y": 816,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1693,6 +1877,127 @@
         {
          "name": "model",
          "type": "string",
+         "value": "prop_pipe_support_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 3031,
+       "name": "prop_pipe_burst_01",
+       "type": "place",
+       "x": 724,
+       "y": 816,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 31
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_pipe_burst_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 3032,
+       "name": "prop_seep_pocket_S_01",
+       "type": "place",
+       "x": 704,
+       "y": 804,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 32
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_seep_pocket_S_01"
+        },
+        {
+         "name": "scale",
+         "type": "float",
+         "value": 1.3
+        }
+       ]
+      },
+      {
+       "id": 3034,
+       "name": "decal_tar_stain_02",
+       "type": "decal",
+       "x": 712,
+       "y": 808,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 34
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "decal_tar_stain_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        },
+        {
+         "name": "scale",
+         "type": "float",
+         "value": 1.8
+        }
+       ]
+      },
+      {
+       "id": 3035,
+       "name": "prop_derrick_01",
+       "type": "place",
+       "x": 992,
+       "y": 592,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 35
+        },
+        {
+         "name": "model",
+         "type": "string",
          "value": "prop_derrick_01"
         },
         {
@@ -1703,7 +2008,7 @@
        ]
       },
       {
-       "id": 3032,
+       "id": 3037,
        "name": "p_loggers_fire",
        "type": "interactable",
        "x": 384,
@@ -1717,7 +2022,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 32
+         "value": 37
         },
         {
          "name": "id",
@@ -1747,7 +2052,7 @@
        ]
       },
       {
-       "id": 3033,
+       "id": 3038,
        "name": "",
        "type": "light",
        "x": 384,
@@ -1761,7 +2066,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 33
+         "value": 38
         },
         {
          "name": "y",
@@ -1791,156 +2096,11 @@
        ]
       },
       {
-       "id": 3034,
+       "id": 3039,
        "name": "bld_tent_01",
        "type": "place",
        "x": 344,
        "y": 728,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 34
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "bld_tent_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 40
-        }
-       ]
-      },
-      {
-       "id": 3035,
-       "name": "bld_tent_02",
-       "type": "place",
-       "x": 424,
-       "y": 720,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 35
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "bld_tent_02"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": -30
-        }
-       ]
-      },
-      {
-       "id": 3036,
-       "name": "bld_shed_S_01",
-       "type": "place",
-       "x": 328,
-       "y": 808,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 36
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "bld_shed_S_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 100
-        }
-       ]
-      },
-      {
-       "id": 3037,
-       "name": "veg_log_L_01",
-       "type": "place",
-       "x": 440,
-       "y": 808,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 37
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "veg_log_L_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 80
-        }
-       ]
-      },
-      {
-       "id": 3038,
-       "name": "veg_log_L_01",
-       "type": "place",
-       "x": 448,
-       "y": 798.4,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 38
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "veg_log_L_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 84
-        }
-       ]
-      },
-      {
-       "id": 3039,
-       "name": "veg_log_M_01",
-       "type": "place",
-       "x": 443.2,
-       "y": 803.2,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1955,21 +2115,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "veg_log_M_01"
+         "value": "bld_tent_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 78
+         "value": 40
         }
        ]
       },
       {
        "id": 3040,
-       "name": "prop_cart_01",
+       "name": "bld_tent_02",
        "type": "place",
-       "x": 416,
-       "y": 832,
+       "x": 424,
+       "y": 720,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -1984,21 +2144,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_cart_01"
+         "value": "bld_tent_02"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 10
+         "value": -30
         }
        ]
       },
       {
        "id": 3041,
-       "name": "prop_crate_01",
+       "name": "bld_shed_S_01",
        "type": "place",
-       "x": 352,
-       "y": 776,
+       "x": 328,
+       "y": 808,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2013,21 +2173,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_crate_01"
+         "value": "bld_shed_S_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 20
+         "value": 100
         }
        ]
       },
       {
        "id": 3042,
-       "name": "prop_sack_01",
+       "name": "veg_log_L_01",
        "type": "place",
-       "x": 360,
-       "y": 788,
+       "x": 440,
+       "y": 808,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2042,16 +2202,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_sack_01"
+         "value": "veg_log_L_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 80
         }
        ]
       },
       {
        "id": 3043,
-       "name": "veg_stump_M_01",
+       "name": "veg_log_L_01",
        "type": "place",
-       "x": 312,
-       "y": 752,
+       "x": 448,
+       "y": 798.4,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2066,16 +2231,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "veg_stump_M_01"
+         "value": "veg_log_L_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 84
         }
        ]
       },
       {
        "id": 3044,
-       "name": "veg_stump_S_01",
+       "name": "veg_log_M_01",
        "type": "place",
-       "x": 464,
-       "y": 752,
+       "x": 443.2,
+       "y": 803.2,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2090,16 +2260,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "veg_stump_S_01"
+         "value": "veg_log_M_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 78
         }
        ]
       },
       {
        "id": 3045,
-       "name": "veg_stump_M_01",
+       "name": "prop_cart_01",
        "type": "place",
-       "x": 400,
-       "y": 688,
+       "x": 416,
+       "y": 832,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2114,16 +2289,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "veg_stump_M_01"
+         "value": "prop_cart_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
         }
        ]
       },
       {
        "id": 3046,
-       "name": "veg_stump_S_01",
+       "name": "prop_crate_01",
        "type": "place",
-       "x": 320,
-       "y": 704,
+       "x": 352,
+       "y": 776,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2138,16 +2318,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "veg_stump_S_01"
+         "value": "prop_crate_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 20
         }
        ]
       },
       {
        "id": 3047,
-       "name": "veg_stump_S_01",
+       "name": "prop_sack_01",
        "type": "place",
-       "x": 456,
-       "y": 848,
+       "x": 360,
+       "y": 788,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2162,16 +2347,40 @@
         {
          "name": "model",
          "type": "string",
-         "value": "veg_stump_S_01"
+         "value": "prop_sack_01"
+        }
+       ]
+      },
+      {
+       "id": 3048,
+       "name": "veg_stump_M_01",
+       "type": "place",
+       "x": 312,
+       "y": 752,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 48
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "veg_stump_M_01"
         }
        ]
       },
       {
        "id": 3049,
-       "name": "bld_tent_02",
+       "name": "veg_stump_S_01",
        "type": "place",
-       "x": 448,
-       "y": 1104,
+       "x": 464,
+       "y": 752,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2186,21 +2395,16 @@
         {
          "name": "model",
          "type": "string",
-         "value": "bld_tent_02"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 70
+         "value": "veg_stump_S_01"
         }
        ]
       },
       {
        "id": 3050,
-       "name": "prop_trophy_rack_01",
+       "name": "veg_stump_M_01",
        "type": "place",
-       "x": 480,
-       "y": 1064,
+       "x": 400,
+       "y": 688,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2215,21 +2419,16 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_trophy_rack_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 60
+         "value": "veg_stump_M_01"
         }
        ]
       },
       {
        "id": 3051,
-       "name": "prop_banner_02",
+       "name": "veg_stump_S_01",
        "type": "place",
-       "x": 496,
-       "y": 1104,
+       "x": 320,
+       "y": 704,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2244,21 +2443,16 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_banner_02"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 90
+         "value": "veg_stump_S_01"
         }
        ]
       },
       {
        "id": 3052,
-       "name": "prop_crate_02",
+       "name": "veg_stump_S_01",
        "type": "place",
-       "x": 440,
-       "y": 1072,
+       "x": 456,
+       "y": 848,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -2273,6 +2467,117 @@
         {
          "name": "model",
          "type": "string",
+         "value": "veg_stump_S_01"
+        }
+       ]
+      },
+      {
+       "id": 3057,
+       "name": "bld_tent_02",
+       "type": "place",
+       "x": 448,
+       "y": 1104,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 57
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "bld_tent_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 70
+        }
+       ]
+      },
+      {
+       "id": 3058,
+       "name": "prop_trophy_rack_01",
+       "type": "place",
+       "x": 480,
+       "y": 1064,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 58
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_trophy_rack_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 60
+        }
+       ]
+      },
+      {
+       "id": 3059,
+       "name": "prop_banner_02",
+       "type": "place",
+       "x": 496,
+       "y": 1104,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 59
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_banner_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 3060,
+       "name": "prop_crate_02",
+       "type": "place",
+       "x": 440,
+       "y": 1072,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 60
+        },
+        {
+         "name": "model",
+         "type": "string",
          "value": "prop_crate_02"
         },
         {
@@ -2283,7 +2588,7 @@
        ]
       },
       {
-       "id": 3053,
+       "id": 3061,
        "name": "prop_signpost_01",
        "type": "place",
        "x": 512,
@@ -2297,7 +2602,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 53
+         "value": 61
         },
         {
          "name": "model",
@@ -2312,7 +2617,7 @@
        ]
       },
       {
-       "id": 3054,
+       "id": 3062,
        "name": "skeleton_minion",
        "type": "spawn",
        "x": 576,
@@ -2326,7 +2631,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 54
+         "value": 62
         },
         {
          "name": "mob",
@@ -2341,7 +2646,7 @@
        ]
       },
       {
-       "id": 3055,
+       "id": 3063,
        "name": "skeleton_minion",
        "type": "spawn",
        "x": 480,
@@ -2355,7 +2660,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 55
+         "value": 63
         },
         {
          "name": "mob",
@@ -2370,7 +2675,7 @@
        ]
       },
       {
-       "id": 3056,
+       "id": 3064,
        "name": "skeleton_mage",
        "type": "spawn",
        "x": 528,
@@ -2384,7 +2689,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 56
+         "value": 64
         },
         {
          "name": "mob",
@@ -2399,7 +2704,7 @@
        ]
       },
       {
-       "id": 3057,
+       "id": 3065,
        "name": "skeleton_minion",
        "type": "spawn",
        "x": 336,
@@ -2413,7 +2718,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 57
+         "value": 65
         },
         {
          "name": "mob",
@@ -2428,7 +2733,7 @@
        ]
       },
       {
-       "id": 3058,
+       "id": 3066,
        "name": "skeleton_minion",
        "type": "spawn",
        "x": 304,
@@ -2442,7 +2747,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 58
+         "value": 66
         },
         {
          "name": "mob",
@@ -2483,7 +2788,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "c4a8d9c99a3b"
+     "value": "53654224ac68"
     }
    ],
    "layers": [
@@ -2502,7 +2807,7 @@
        "id": 4999,
        "name": "Lantern Hill",
        "type": "region",
-       "x": 0,
+       "x": -160,
        "y": 496,
        "width": 0,
        "height": 0,
@@ -2514,16 +2819,16 @@
          "y": 0
         },
         {
-         "x": 1280,
+         "x": 1600,
          "y": -32
         },
         {
-         "x": 1280,
-         "y": -496
+         "x": 1600,
+         "y": -656
         },
         {
          "x": 0,
-         "y": -496
+         "y": -656
         }
        ],
        "properties": [
@@ -3097,6 +3402,118 @@
       {
        "id": 4140,
        "name": "",
+       "type": "decals",
+       "x": 600,
+       "y": 216,
+       "width": 80,
+       "height": 40,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 140
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_cracks_01\",\"decal_cracks_02\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4141,
+       "name": "",
+       "type": "decals",
+       "x": 608,
+       "y": 48,
+       "width": 64,
+       "height": 72,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 141
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_cracks_01\",\"decal_cracks_02\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": 4142,
+       "name": "",
+       "type": "decals",
+       "x": 256,
+       "y": 224,
+       "width": 208,
+       "height": 160,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 142
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_leaves_scatter_01\",\"decal_leaves_scatter_03\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": 4143,
+       "name": "",
+       "type": "decals",
+       "x": 736,
+       "y": 224,
+       "width": 272,
+       "height": 160,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 143
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_leaves_scatter_01\",\"decal_leaves_scatter_03\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 9
+        }
+       ]
+      },
+      {
+       "id": 4144,
+       "name": "",
        "type": "clearing",
        "x": 568,
        "y": 176,
@@ -3109,7 +3526,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 140
+         "value": 144
         },
         {
          "name": "radius",
@@ -3119,7 +3536,7 @@
        ]
       },
       {
-       "id": 4149,
+       "id": 4153,
        "name": "",
        "type": "camera_region",
        "x": 528,
@@ -3133,7 +3550,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 149
+         "value": 153
         },
         {
          "name": "distance",
@@ -6741,7 +7158,7 @@
        ]
       },
       {
-       "id": 4141,
+       "id": 4145,
        "name": "crypt_entrance_01",
        "type": "place",
        "x": 640,
@@ -6755,7 +7172,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 141
+         "value": 145
         },
         {
          "name": "model",
@@ -6770,7 +7187,7 @@
        ]
       },
       {
-       "id": 4142,
+       "id": 4146,
        "name": "crypt_door",
        "type": "interactable",
        "x": 640,
@@ -6784,7 +7201,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 142
+         "value": 146
         },
         {
          "name": "id",
@@ -6795,6 +7212,11 @@
          "name": "type",
          "type": "string",
          "value": "dungeon_entrance"
+        },
+        {
+         "name": "body",
+         "type": "bool",
+         "value": false
         },
         {
          "name": "name",
@@ -6824,7 +7246,7 @@
        ]
       },
       {
-       "id": 4143,
+       "id": 4147,
        "name": "crypt_return",
        "type": "player_spawn",
        "x": 640,
@@ -6838,7 +7260,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 143
+         "value": 147
         },
         {
          "name": "id",
@@ -6848,7 +7270,7 @@
        ]
       },
       {
-       "id": 4144,
+       "id": 4148,
        "name": "",
        "type": "light",
        "x": 612,
@@ -6862,7 +7284,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 144
+         "value": 148
         },
         {
          "name": "y",
@@ -6892,7 +7314,7 @@
        ]
       },
       {
-       "id": 4145,
+       "id": 4149,
        "name": "",
        "type": "light",
        "x": 668,
@@ -6906,7 +7328,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 145
+         "value": 149
         },
         {
          "name": "y",
@@ -6936,7 +7358,7 @@
        ]
       },
       {
-       "id": 4146,
+       "id": 4150,
        "name": "skeleton_warrior",
        "type": "spawn",
        "x": 600,
@@ -6950,7 +7372,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 146
+         "value": 150
         },
         {
          "name": "mob",
@@ -6965,7 +7387,7 @@
        ]
       },
       {
-       "id": 4147,
+       "id": 4151,
        "name": "skeleton_warrior",
        "type": "spawn",
        "x": 680,
@@ -6979,7 +7401,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 147
+         "value": 151
         },
         {
          "name": "mob",
@@ -7020,7 +7442,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "6ca1e054a93d"
+     "value": "af8aa2e6f0c4"
     }
    ],
    "layers": [
@@ -7309,7 +7731,74 @@
        ]
       },
       {
-       "id": 5116,
+       "id": 5073,
+       "name": "",
+       "type": "decals",
+       "x": 872,
+       "y": 1280,
+       "width": 96,
+       "height": 96,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 73
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_tar_stain_01\",\"decal_tar_stain_02\",\"decal_tar_stain_03\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 6
+        },
+        {
+         "name": "scale",
+         "type": "string",
+         "value": "[0.9,1.5]"
+        }
+       ]
+      },
+      {
+       "id": 5074,
+       "name": "",
+       "type": "decals",
+       "x": 956,
+       "y": 1272,
+       "width": 40,
+       "height": 40,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 74
+        },
+        {
+         "name": "ids",
+         "type": "string",
+         "value": "[\"decal_tar_stain_01\",\"decal_tar_stain_02\",\"decal_tar_stain_03\"]"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "scale",
+         "type": "string",
+         "value": "[0.8,1.2]"
+        }
+       ]
+      },
+      {
+       "id": 5121,
        "name": "village_clutter",
        "type": "scatter",
        "x": 464,
@@ -7323,7 +7812,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 116
+         "value": 121
         },
         {
          "name": "set",
@@ -7338,7 +7827,7 @@
        ]
       },
       {
-       "id": 5117,
+       "id": 5122,
        "name": "village_clutter",
        "type": "scatter",
        "x": 800,
@@ -7352,7 +7841,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 117
+         "value": 122
         },
         {
          "name": "set",
@@ -7367,7 +7856,7 @@
        ]
       },
       {
-       "id": 5118,
+       "id": 5123,
        "name": "village_clutter",
        "type": "scatter",
        "x": 848,
@@ -7381,7 +7870,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 118
+         "value": 123
         },
         {
          "name": "set",
@@ -7396,7 +7885,7 @@
        ]
       },
       {
-       "id": 5119,
+       "id": 5124,
        "name": "grass_tufts",
        "type": "scatter",
        "x": 480,
@@ -7410,7 +7899,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 119
+         "value": 124
         },
         {
          "name": "set",
@@ -9436,69 +9925,11 @@
        ]
       },
       {
-       "id": 5073,
-       "name": "prop_pipe_straight_01",
-       "type": "place",
-       "x": 892,
-       "y": 1320,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 73
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "prop_pipe_straight_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 0
-        }
-       ]
-      },
-      {
-       "id": 5074,
-       "name": "prop_pipe_straight_01",
-       "type": "place",
-       "x": 864,
-       "y": 1320,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 74
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "prop_pipe_straight_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 0
-        }
-       ]
-      },
-      {
        "id": 5075,
-       "name": "prop_pipe_straight_01",
-       "type": "place",
-       "x": 836,
-       "y": 1320,
+       "name": "decal_tar_stain_02",
+       "type": "decal",
+       "x": 1016,
+       "y": 1328,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9511,23 +9942,28 @@
          "value": 75
         },
         {
-         "name": "model",
+         "name": "id",
          "type": "string",
-         "value": "prop_pipe_straight_01"
+         "value": "decal_tar_stain_02"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 0
+         "value": 40
+        },
+        {
+         "name": "scale",
+         "type": "float",
+         "value": 1.4
         }
        ]
       },
       {
        "id": 5076,
-       "name": "prop_pipe_elbow_01",
-       "type": "place",
-       "x": 808,
-       "y": 1320,
+       "name": "decal_tar_stain_03",
+       "type": "decal",
+       "x": 812,
+       "y": 1412,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9540,23 +9976,23 @@
          "value": 76
         },
         {
-         "name": "model",
+         "name": "id",
          "type": "string",
-         "value": "prop_pipe_elbow_01"
+         "value": "decal_tar_stain_03"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 180
+         "value": -20
         }
        ]
       },
       {
        "id": 5077,
-       "name": "prop_pipe_straight_01",
-       "type": "place",
-       "x": 808,
-       "y": 1348,
+       "name": "decal_tar_stain_01",
+       "type": "decal",
+       "x": 884,
+       "y": 1368,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9569,14 +10005,19 @@
          "value": 77
         },
         {
-         "name": "model",
+         "name": "id",
          "type": "string",
-         "value": "prop_pipe_straight_01"
+         "value": "decal_tar_stain_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 90
+         "value": 75
+        },
+        {
+         "name": "scale",
+         "type": "float",
+         "value": 0.8
         }
        ]
       },
@@ -9584,8 +10025,8 @@
        "id": 5078,
        "name": "prop_pipe_straight_01",
        "type": "place",
-       "x": 808,
-       "y": 1376,
+       "x": 892,
+       "y": 1320,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9605,16 +10046,16 @@
         {
          "name": "rot",
          "type": "int",
-         "value": 90
+         "value": 0
         }
        ]
       },
       {
        "id": 5079,
-       "name": "prop_pipe_valve_01",
+       "name": "prop_pipe_straight_01",
        "type": "place",
-       "x": 808,
-       "y": 1404,
+       "x": 864,
+       "y": 1320,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9629,21 +10070,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_pipe_valve_01"
+         "value": "prop_pipe_straight_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 90
+         "value": 0
         }
        ]
       },
       {
        "id": 5080,
-       "name": "cave_entrance_oldbore_01",
+       "name": "prop_pipe_straight_01",
        "type": "place",
-       "x": 976,
-       "y": 1264,
+       "x": 836,
+       "y": 1320,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9658,7 +10099,7 @@
         {
          "name": "model",
          "type": "string",
-         "value": "cave_entrance_oldbore_01"
+         "value": "prop_pipe_straight_01"
         },
         {
          "name": "rot",
@@ -9669,10 +10110,10 @@
       },
       {
        "id": 5081,
-       "name": "prop_rail_straight_01",
+       "name": "prop_pipe_elbow_01",
        "type": "place",
-       "x": 976,
-       "y": 1292,
+       "x": 808,
+       "y": 1320,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9687,21 +10128,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_rail_straight_01"
+         "value": "prop_pipe_elbow_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 90
+         "value": 180
         }
        ]
       },
       {
        "id": 5082,
-       "name": "prop_rail_straight_01",
+       "name": "prop_pipe_straight_01",
        "type": "place",
-       "x": 976,
-       "y": 1320,
+       "x": 808,
+       "y": 1348,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9716,7 +10157,7 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_rail_straight_01"
+         "value": "prop_pipe_straight_01"
         },
         {
          "name": "rot",
@@ -9727,10 +10168,10 @@
       },
       {
        "id": 5083,
-       "name": "prop_rail_straight_01",
+       "name": "prop_pipe_straight_01",
        "type": "place",
-       "x": 976,
-       "y": 1348,
+       "x": 808,
+       "y": 1376,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9745,7 +10186,7 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_rail_straight_01"
+         "value": "prop_pipe_straight_01"
         },
         {
          "name": "rot",
@@ -9756,10 +10197,10 @@
       },
       {
        "id": 5084,
-       "name": "prop_minecart_01",
+       "name": "prop_pipe_valve_01",
        "type": "place",
-       "x": 976,
-       "y": 1328,
+       "x": 808,
+       "y": 1404,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9774,7 +10215,7 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_minecart_01"
+         "value": "prop_pipe_valve_01"
         },
         {
          "name": "rot",
@@ -9785,10 +10226,10 @@
       },
       {
        "id": 5085,
-       "name": "prop_crate_01",
+       "name": "cave_entrance_oldbore_01",
        "type": "place",
-       "x": 1000,
-       "y": 1360,
+       "x": 976,
+       "y": 1264,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9803,21 +10244,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_crate_01"
+         "value": "cave_entrance_oldbore_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 15
+         "value": 0
         }
        ]
       },
       {
        "id": 5086,
-       "name": "prop_torch_wall_01",
+       "name": "prop_rail_straight_01",
        "type": "place",
-       "x": 952,
-       "y": 1266.4,
+       "x": 976,
+       "y": 1292,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -9832,6 +10273,151 @@
         {
          "name": "model",
          "type": "string",
+         "value": "prop_rail_straight_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 5087,
+       "name": "prop_rail_straight_01",
+       "type": "place",
+       "x": 976,
+       "y": 1320,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 87
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_rail_straight_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 5088,
+       "name": "prop_rail_straight_01",
+       "type": "place",
+       "x": 976,
+       "y": 1348,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 88
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_rail_straight_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 5089,
+       "name": "prop_minecart_01",
+       "type": "place",
+       "x": 976,
+       "y": 1328,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 89
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_minecart_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 5090,
+       "name": "prop_crate_01",
+       "type": "place",
+       "x": 1000,
+       "y": 1360,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 90
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_crate_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 15
+        }
+       ]
+      },
+      {
+       "id": 5091,
+       "name": "prop_torch_wall_01",
+       "type": "place",
+       "x": 952,
+       "y": 1266.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 91
+        },
+        {
+         "name": "model",
+         "type": "string",
          "value": "prop_torch_wall_01"
         },
         {
@@ -9842,7 +10428,7 @@
        ]
       },
       {
-       "id": 5087,
+       "id": 5092,
        "name": "",
        "type": "light",
        "x": 956,
@@ -9856,7 +10442,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 87
+         "value": 92
         },
         {
          "name": "y",
@@ -9886,156 +10472,11 @@
        ]
       },
       {
-       "id": 5088,
+       "id": 5093,
        "name": "bld_house_M_01",
        "type": "place",
        "x": 760,
        "y": 1504,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 88
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "bld_house_M_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": -90
-        }
-       ]
-      },
-      {
-       "id": 5089,
-       "name": "prop_banner_01",
-       "type": "place",
-       "x": 720,
-       "y": 1536,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 89
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "prop_banner_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 0
-        }
-       ]
-      },
-      {
-       "id": 5090,
-       "name": "prop_banner_01",
-       "type": "place",
-       "x": 720,
-       "y": 1472,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 90
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "prop_banner_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 0
-        }
-       ]
-      },
-      {
-       "id": 5091,
-       "name": "bld_watchtower_01",
-       "type": "place",
-       "x": 816,
-       "y": 1584,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 91
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "bld_watchtower_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": -30
-        }
-       ]
-      },
-      {
-       "id": 5092,
-       "name": "bld_shed_S_01",
-       "type": "place",
-       "x": 880,
-       "y": 1472,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 92
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "bld_shed_S_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": -90
-        }
-       ]
-      },
-      {
-       "id": 5093,
-       "name": "bld_tavern_L_01",
-       "type": "place",
-       "x": 504,
-       "y": 1520,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10050,21 +10491,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "bld_tavern_L_01"
+         "value": "bld_house_M_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 90
+         "value": -90
         }
        ]
       },
       {
        "id": 5094,
-       "name": "prop_barrel_02",
+       "name": "prop_banner_01",
        "type": "place",
-       "x": 552,
-       "y": 1464,
+       "x": 720,
+       "y": 1536,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10079,16 +10520,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_barrel_02"
+         "value": "prop_banner_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
         }
        ]
       },
       {
        "id": 5095,
-       "name": "prop_bench_01",
+       "name": "prop_banner_01",
        "type": "place",
-       "x": 552,
-       "y": 1568,
+       "x": 720,
+       "y": 1472,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10103,21 +10549,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "prop_bench_01"
+         "value": "prop_banner_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 90
+         "value": 0
         }
        ]
       },
       {
        "id": 5096,
-       "name": "bld_house_S_01",
+       "name": "bld_watchtower_01",
        "type": "place",
-       "x": 544,
-       "y": 1376,
+       "x": 816,
+       "y": 1584,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10132,21 +10578,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "bld_house_S_01"
+         "value": "bld_watchtower_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 0
+         "value": -30
         }
        ]
       },
       {
        "id": 5097,
-       "name": "bld_house_M_02",
+       "name": "bld_shed_S_01",
        "type": "place",
-       "x": 736,
-       "y": 1376,
+       "x": 880,
+       "y": 1472,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10161,21 +10607,21 @@
         {
          "name": "model",
          "type": "string",
-         "value": "bld_house_M_02"
+         "value": "bld_shed_S_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 0
+         "value": -90
         }
        ]
       },
       {
        "id": 5098,
-       "name": "bld_shed_M_01",
+       "name": "bld_tavern_L_01",
        "type": "place",
-       "x": 488,
-       "y": 1312,
+       "x": 504,
+       "y": 1520,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10190,7 +10636,7 @@
         {
          "name": "model",
          "type": "string",
-         "value": "bld_shed_M_01"
+         "value": "bld_tavern_L_01"
         },
         {
          "name": "rot",
@@ -10201,10 +10647,10 @@
       },
       {
        "id": 5099,
-       "name": "bld_house_M_02",
+       "name": "prop_barrel_02",
        "type": "place",
-       "x": 544,
-       "y": 1616,
+       "x": 552,
+       "y": 1464,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10219,21 +10665,16 @@
         {
          "name": "model",
          "type": "string",
-         "value": "bld_house_M_02"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 180
+         "value": "prop_barrel_02"
         }
        ]
       },
       {
        "id": 5100,
-       "name": "bld_house_L_01",
+       "name": "prop_bench_01",
        "type": "place",
-       "x": 656,
-       "y": 1616,
+       "x": 552,
+       "y": 1568,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10248,12 +10689,12 @@
         {
          "name": "model",
          "type": "string",
-         "value": "bld_house_L_01"
+         "value": "prop_bench_01"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 180
+         "value": 90
         }
        ]
       },
@@ -10261,8 +10702,8 @@
        "id": 5101,
        "name": "bld_house_S_01",
        "type": "place",
-       "x": 752,
-       "y": 1624,
+       "x": 544,
+       "y": 1376,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10282,16 +10723,16 @@
         {
          "name": "rot",
          "type": "int",
-         "value": 160
+         "value": 0
         }
        ]
       },
       {
        "id": 5102,
-       "name": "bld_house_S_01",
+       "name": "bld_house_M_02",
        "type": "place",
-       "x": 944,
-       "y": 1600,
+       "x": 736,
+       "y": 1376,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -10306,6 +10747,151 @@
         {
          "name": "model",
          "type": "string",
+         "value": "bld_house_M_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 5103,
+       "name": "bld_shed_M_01",
+       "type": "place",
+       "x": 488,
+       "y": 1312,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 103
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "bld_shed_M_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 5104,
+       "name": "bld_house_M_02",
+       "type": "place",
+       "x": 544,
+       "y": 1616,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 104
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "bld_house_M_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 180
+        }
+       ]
+      },
+      {
+       "id": 5105,
+       "name": "bld_house_L_01",
+       "type": "place",
+       "x": 656,
+       "y": 1616,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 105
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "bld_house_L_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 180
+        }
+       ]
+      },
+      {
+       "id": 5106,
+       "name": "bld_house_S_01",
+       "type": "place",
+       "x": 752,
+       "y": 1624,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 106
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "bld_house_S_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 160
+        }
+       ]
+      },
+      {
+       "id": 5107,
+       "name": "bld_house_S_01",
+       "type": "place",
+       "x": 944,
+       "y": 1600,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 107
+        },
+        {
+         "name": "model",
+         "type": "string",
          "value": "bld_house_S_01"
         },
         {
@@ -10316,7 +10902,7 @@
        ]
       },
       {
-       "id": 5103,
+       "id": 5108,
        "name": "village",
        "type": "player_spawn",
        "x": 640,
@@ -10330,7 +10916,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 103
+         "value": 108
         },
         {
          "name": "id",
@@ -10340,7 +10926,7 @@
        ]
       },
       {
-       "id": 5104,
+       "id": 5109,
        "name": "v_fire",
        "type": "interactable",
        "x": 640,
@@ -10354,7 +10940,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 104
+         "value": 109
         },
         {
          "name": "id",
@@ -10384,7 +10970,7 @@
        ]
       },
       {
-       "id": 5105,
+       "id": 5110,
        "name": "",
        "type": "light",
        "x": 640,
@@ -10398,7 +10984,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 105
+         "value": 110
         },
         {
          "name": "y",
@@ -10428,7 +11014,7 @@
        ]
       },
       {
-       "id": 5106,
+       "id": 5111,
        "name": "prop_well_01",
        "type": "place",
        "x": 600,
@@ -10442,7 +11028,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 106
+         "value": 111
         },
         {
          "name": "model",
@@ -10457,7 +11043,7 @@
        ]
       },
       {
-       "id": 5107,
+       "id": 5112,
        "name": "v_merchant",
        "type": "interactable",
        "x": 696,
@@ -10471,7 +11057,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 107
+         "value": 112
         },
         {
          "name": "id",
@@ -10506,7 +11092,7 @@
        ]
       },
       {
-       "id": 5108,
+       "id": 5113,
        "name": "bld_market_stall_01",
        "type": "place",
        "x": 704,
@@ -10520,7 +11106,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 108
+         "value": 113
         },
         {
          "name": "model",
@@ -10535,7 +11121,7 @@
        ]
       },
       {
-       "id": 5109,
+       "id": 5114,
        "name": "v_stash",
        "type": "interactable",
        "x": 696,
@@ -10549,7 +11135,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 109
+         "value": 114
         },
         {
          "name": "id",
@@ -10560,6 +11146,11 @@
          "name": "type",
          "type": "string",
          "value": "stash"
+        },
+        {
+         "name": "body",
+         "type": "bool",
+         "value": false
         },
         {
          "name": "name",
@@ -10579,7 +11170,7 @@
        ]
       },
       {
-       "id": 5110,
+       "id": 5115,
        "name": "prop_chest_02",
        "type": "place",
        "x": 704,
@@ -10593,7 +11184,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 110
+         "value": 115
         },
         {
          "name": "model",
@@ -10608,7 +11199,7 @@
        ]
       },
       {
-       "id": 5111,
+       "id": 5116,
        "name": "Ranger",
        "type": "interactable",
        "x": 720,
@@ -10622,7 +11213,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 111
+         "value": 116
         },
         {
          "name": "id",
@@ -10657,7 +11248,7 @@
        ]
       },
       {
-       "id": 5112,
+       "id": 5117,
        "name": "Knight",
        "type": "interactable",
        "x": 664,
@@ -10671,7 +11262,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 112
+         "value": 117
         },
         {
          "name": "id",
@@ -10706,7 +11297,7 @@
        ]
       },
       {
-       "id": 5113,
+       "id": 5118,
        "name": "Mage",
        "type": "interactable",
        "x": 616,
@@ -10720,7 +11311,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 113
+         "value": 118
         },
         {
          "name": "id",
@@ -10755,7 +11346,7 @@
        ]
       },
       {
-       "id": 5114,
+       "id": 5119,
        "name": "v_altar",
        "type": "interactable",
        "x": 592,
@@ -10769,7 +11360,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 114
+         "value": 119
         },
         {
          "name": "id",
@@ -10780,6 +11371,11 @@
          "name": "type",
          "type": "string",
          "value": "altar"
+        },
+        {
+         "name": "body",
+         "type": "bool",
+         "value": false
         },
         {
          "name": "name",
@@ -10799,7 +11395,7 @@
        ]
       },
       {
-       "id": 5115,
+       "id": 5120,
        "name": "ruin_altar_01",
        "type": "place",
        "x": 584,
@@ -10813,7 +11409,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 115
+         "value": 120
         },
         {
          "name": "model",

@@ -44,7 +44,17 @@ export interface WorldIndex {
     id: string;
     name: string;
     color?: string;
-    ambience: { sky?: string; fog?: { color: string; near: number; far: number }; ambient?: number; sun?: number; music?: string };
+    ambience: {
+      sky?: string;
+      fog?: { color: string; near: number; far: number };
+      ambient?: number;
+      sun?: number;
+      /** key light colour (default white) */
+      sunColor?: string;
+      /** sky/ground bounce light (default daylight blue over green, 0.35) — interiors set it dark */
+      hemi?: { sky: string; ground: string; intensity: number };
+      music?: string;
+    };
     particles: { type: string; density: number }[];
     /** множитель цвета листвы (tintable-материалы моделей окружения) */
     vegetationTint: string | null;
@@ -59,6 +69,10 @@ export interface WorldIndex {
   lights: { x: number; y: number; z: number; color: string; intensity: number; radius: number; flicker?: boolean }[];
   emitters: unknown[];
   cameraRegions: { shape: WorldShape; distance: number; pitch: number }[];
+  /** ground decals: r — rotation (rad), s — scale */
+  decals?: { id: string; x: number; z: number; r: number; s: number }[];
+  /** decal textures used by this world (file is relative to assets/models/) */
+  decalDefs?: Record<string, { size: [number, number]; mode: "cutout" | "blend"; tint: "vegetation" | null; file: string }>;
   waters: { level: number; shape: WorldShape }[];
 }
 
@@ -166,14 +180,51 @@ export class NavGrid {
     return this.cell(x, z) === 2 ? SHALLOW_SPEED_MULT : 1;
   }
 
-  /** Шаг со скольжением вдоль стен; длинный шаг дробится, чтобы не «перепрыгнуть» стену */
+  /**
+   * Nearest walkable point (cell centre) within maxR metres, searching rings outward; the point itself if it is free,
+   * null if nothing is free nearby. Used for spawns, respawns and checkpoints so the hero never lands inside a model.
+   */
+  nearestWalkable(x: number, z: number, maxR = 12): { x: number; z: number } | null {
+    if (this.walkable(x, z)) return { x, z };
+    const r = this.res;
+    for (let ring = 1; ring * r <= maxR; ring++) {
+      let best: { x: number; z: number } | null = null;
+      let bd = Infinity;
+      for (let di = -ring; di <= ring; di++)
+        for (let dj = -ring; dj <= ring; dj++) {
+          if (Math.max(Math.abs(di), Math.abs(dj)) !== ring) continue;
+          const px = x + di * r, pz = z + dj * r;
+          if (!this.walkable(px, pz)) continue;
+          const d = di * di + dj * dj;
+          if (d < bd) { bd = d; best = { x: px, z: pz }; }
+        }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  /**
+   * Шаг со скольжением вдоль стен; длинный шаг дробится, чтобы не «перепрыгнуть» стену.
+   * A unit that already stands in a blocked cell (old checkpoint inside a model, knockback, a rebuilt world)
+   * may move as long as it doesn't go deeper (distance to free ground, within 3 m, does not grow) — otherwise it would
+   * be stuck for good; it can't tunnel through walls this way, only slide out of them.
+   */
   move(x: number, z: number, dx: number, dz: number, dist: number): { x: number; z: number } {
     const steps = Math.max(1, Math.ceil(dist / (this.res * 0.8)));
     const s = dist / steps;
     for (let k = 0; k < steps; k++) {
       const nx = x + dx * s;
       const nz = z + dz * s;
-      if (this.walkable(nx, nz)) {
+      if (!this.walkable(x, z)) {
+        const depth = (px: number, pz: number) => {
+          const o = this.nearestWalkable(px, pz, 3);
+          return o ? Math.hypot(o.x - px, o.z - pz) : Infinity;
+        };
+        const d0 = depth(x, z);
+        if (d0 === Infinity || depth(nx, nz) > d0 + 0.05) break;
+        x = nx;
+        z = nz;
+      } else if (this.walkable(nx, nz)) {
         x = nx;
         z = nz;
       } else if (this.walkable(nx, z)) x = nx;

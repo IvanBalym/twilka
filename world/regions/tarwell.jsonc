@@ -108,7 +108,12 @@
     { "place": { "model": "prop_barrel_stack_01", "at": [30, 26], "rot": 70 } },
     { "place": { "model": "prop_barrel_01", "at": [28, 28] } },
     { "place": { "model": "prop_seep_pocket_S_01", "at": [48, 21], "scale": 1.2 } },
-    // decal_tar_stain_01..03 around the derrick and the Bore mouth: the world builder has no decal step yet (TODO step 6)
+    // Tar stains around the derrick, the Bore mouth, the seep and the valve
+    { "decals": { "ids": ["decal_tar_stain_01", "decal_tar_stain_02", "decal_tar_stain_03"], "shape": { "circle": [35, 22, 6] }, "count": 6, "scale": [0.9, 1.5] } },
+    { "decals": { "ids": ["decal_tar_stain_01", "decal_tar_stain_02", "decal_tar_stain_03"], "shape": { "rect": [39.5, 15, 44.5, 20] }, "count": 3, "scale": [0.8, 1.2] } },
+    { "decal": { "id": "decal_tar_stain_02", "at": [47, 22], "rot": 40, "scale": 1.4 } },
+    { "decal": { "id": "decal_tar_stain_03", "at": [21.5, 32.5], "rot": -20 } },
+    { "decal": { "id": "decal_tar_stain_01", "at": [30.5, 27], "rot": 75, "scale": 0.8 } },
     // Pipeline to the Company office: west along z = 21, then south along x = 21
     { "place": { "model": "prop_pipe_straight_01", "at": [31.5, 21], "rot": 0 } },
     { "place": { "model": "prop_pipe_straight_01", "at": [28, 21], "rot": 0 } },
@@ -161,7 +166,7 @@
       "shop": ["health_potion", "mana_potion", "item_rusty_cleaver", "item_oak_staff", "item_iron_plate", "item_cracked_buckler", "item_wormwood"] } },
     { "place": { "model": "bld_market_stall_01", "at": [8, 48], "rot": -115 } },
 
-    { "interactable": { "id": "v_stash", "type": "stash", "name": "Общий сундук", "action": "Открыть сундук", "at": [7, 40], "radius": 2.2 } },
+    { "interactable": { "id": "v_stash", "type": "stash", "body": false, "name": "Общий сундук", "action": "Открыть сундук", "at": [7, 40], "radius": 2.2 } },
     { "place": { "model": "prop_chest_02", "at": [8, 39], "rot": -70 } },
 
     { "interactable": { "id": "v_elder", "type": "npc", "name": "Староста Ефим", "action": "Поговорить", "model": "Ranger", "at": [10, 44], "radius": 2.4 } },
@@ -170,7 +175,7 @@
     { "interactable": { "id": "v_mentor_guardian", "type": "npc", "name": "Наставник Стражей Гаррет", "action": "Поговорить", "model": "Knight", "at": [3, 47], "radius": 2.4 } },
     { "interactable": { "id": "v_mentor_adept", "type": "npc", "name": "Наставница Адептов Мирена", "action": "Поговорить", "model": "Mage", "at": [-3, 47], "radius": 2.4 } },
 
-    { "interactable": { "id": "v_altar", "type": "altar", "name": "Алтарь Отражений", "action": "Алтарь Отражений", "at": [-6, 50], "radius": 2.6 } },
+    { "interactable": { "id": "v_altar", "type": "altar", "body": false, "name": "Алтарь Отражений", "action": "Алтарь Отражений", "at": [-6, 50], "radius": 2.6 } },
     { "place": { "model": "ruin_altar_01", "at": [-7, 52], "rot": 45 } },
 
     // Clutter
