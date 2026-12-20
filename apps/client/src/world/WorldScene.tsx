@@ -10,6 +10,7 @@ import { House, InteractableView } from "../scene/Environment";
 import { setGroundProvider } from "../scene/ground";
 import { createTerrainMaterial, getGroundTextures } from "./groundMaterials";
 import { useWorld, worldClient } from "./worldClient";
+import { Decals } from "./Decals";
 import { BiomeParticles } from "./BiomeParticles";
 
 /**
@@ -44,6 +45,7 @@ export function WorldScene() {
         const chunk = worldClient.field!.chunks.get(c.id);
         return chunk ? <TerrainChunk key={c.id} chunk={chunk} lod={c.lod} index={index} /> : null;
       })}
+      <Decals index={index} chunks={chunks} />
       <Water index={index} />
       <Suspense fallback={null}>
         {chunks.map((c) => {
@@ -281,7 +283,7 @@ function Placed({ index }: { index: WorldIndex }) {
       <Suspense fallback={null}>
         {index.interactables.map((it) => (
           <group key={it.id} position={[0, it.y, 0]}>
-            <InteractableView it={it as unknown as Interactable} />
+            <InteractableView it={it as unknown as Interactable} bare={(it as { body?: boolean }).body === false} />
           </group>
         ))}
       </Suspense>

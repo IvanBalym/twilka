@@ -6,7 +6,7 @@
   "region": {
     "id": "lantern_hill",
     "name": "Lantern Hill",
-    "shape": { "polygon": [[-80, -82], [80, -86], [80, -144], [-80, -144]] },
+    "shape": { "polygon": [[-100, -82], [100, -86], [100, -164], [-100, -164]] },
     "biome": "crypt_approach",
     "edge": 18,
     "levelBand": [5, 6],
@@ -171,10 +171,16 @@
     { "scatter": { "set": "lantern_graves", "shape": { "rect": [14, -136, 22, -142] }, "count": 4 } },
     { "place": { "model": "ruin_wall_01", "at": [-26, -118], "rot": 30 } },
 
+    // Cracks at the crypt door and in the chapel; dead leaves on the terraces
+    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-5, -117, 5, -112] }, "count": 3 } },
+    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-4, -138, 4, -129] }, "count": 4 } },
+    { "decals": { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_03"], "shape": { "rect": [-48, -96, -22, -116] }, "count": 8 } },
+    { "decals": { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_03"], "shape": { "rect": [12, -96, 46, -116] }, "count": 9 } },
+
     // --- Ossuary entrance ---
     { "clearing": { "at": [0, -113], "radius": 9 } },
     { "place": { "model": "crypt_entrance_01", "at": [0, -121], "rot": 0 } },
-    { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "name": "Склеп", "action": "Войти в склеп", "at": [0, -117.5], "radius": 3.5, "targetZone": "dungeon", "targetSpawn": "default" } },
+    { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "body": false, "name": "Склеп", "action": "Войти в склеп", "at": [0, -117.5], "radius": 3.5, "targetZone": "dungeon", "targetSpawn": "default" } },
     { "player_spawn": { "id": "crypt_return", "at": [0, -111] } },
     // Entrance light: spirit_cyan, matches the crypt braziers (style.json → emissive)
     { "light": { "at": [-3.5, -116.5], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 7, "flicker": true } },

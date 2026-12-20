@@ -59,6 +59,8 @@ export interface Baked {
     emitters: any[];
     playerSpawns: { id: string; x: number; z: number }[];
     cameraRegions: any[];
+    /** ground decals: id (world/decals.jsonc), position, rotation (rad), scale */
+    decals: { id: string; x: number; z: number; rot: number; s: number }[];
   };
   warnings: string[];
 }
@@ -133,7 +135,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
     }
 
   // 4) объекты из рецептов
-  const objects: Baked["objects"] = { interactables: [], buildings: [], lights: [], emitters: [], playerSpawns: [], cameraRegions: [] };
+  const objects: Baked["objects"] = { interactables: [], buildings: [], lights: [], emitters: [], playerSpawns: [], cameraRegions: [], decals: [] };
   const doodads: Doodad[] = [];
   const spawns: SpawnOut[] = [];
   const solidHash = new SpatialHash(4);
@@ -187,6 +189,27 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
       case "camera_region":
         objects.cameraRegions.push(v);
         break;
+      case "decal":
+        if (!model.lib.decals[v.id]) warnings.push(`нет декали: ${v.id}`);
+        else objects.decals.push({ id: v.id, x: v.at[0], z: v.at[1], rot: ((v.rot ?? 0) * Math.PI) / 180, s: v.scale ?? 1 });
+        break;
+      case "decals": {
+        // scattered decals: random id from the list, rotation and scale; deterministic per step
+        const ids = (v.ids as string[]).filter((id) => model.lib.decals[id] || (warnings.push(`нет декали: ${id}`), false));
+        if (!ids.length) break;
+        const shape = compileShape(v.shape);
+        const [a, b, c, d] = shape.bbox;
+        const rnd = rngFrom(model.def.seed, 9191, stepIdx);
+        const [s0, s1] = v.scale ?? [0.8, 1.2];
+        let placed = 0;
+        for (let t = 0; t < v.count * 40 && placed < v.count; t++) {
+          const x = a + rnd() * (c - a), z = b + rnd() * (d - b);
+          if (shape.sdf(x, z) > 0) continue;
+          objects.decals.push({ id: ids[Math.floor(rnd() * ids.length)], x, z, rot: rnd() * Math.PI * 2, s: s0 + rnd() * (s1 - s0) });
+          placed++;
+        }
+        break;
+      }
       case "spawn":
         spawns.push({ id: `s${stepIdx}`, mob: v.mob, x: v.at[0], z: v.at[1], level: v.level ?? [1, 1], count: v.count ?? 1, radius: v.radius ?? 0, respawnMs: v.respawnMs === undefined ? 25000 : v.respawnMs, region });
         break;

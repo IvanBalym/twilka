@@ -48,7 +48,7 @@ interface TLayer {
 }
 
 const STEP_TYPES = new Set([
-  "paint_biome", "cliff", "ramp", "hill", "flatten", "water", "path", "clearing", "place", "scatter", "light", "emitter",
+  "paint_biome", "cliff", "ramp", "hill", "flatten", "water", "path", "clearing", "place", "scatter", "light", "emitter", "decal", "decals",
   "interactable", "building", "spawn", "spawns_from_biome", "player_spawn", "camera_region",
 ]);
 /** Step types whose geometry is `at` + `radius` (a Tiled ellipse) */

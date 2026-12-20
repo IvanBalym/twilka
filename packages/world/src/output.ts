@@ -134,6 +134,11 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
     lights: b.objects.lights,
     emitters: b.objects.emitters,
     cameraRegions: b.objects.cameraRegions,
+    decals: b.objects.decals.map((d) => ({ id: d.id, x: Math.round(d.x * 100) / 100, z: Math.round(d.z * 100) / 100, r: Math.round(d.rot * 1000) / 1000, s: Math.round(d.s * 100) / 100 })),
+    decalDefs: Object.fromEntries([...new Set(b.objects.decals.map((d) => d.id))].sort().map((id) => {
+      const dd = lib.decals[id];
+      return [id, { size: dd.size_m, mode: dd.mode, tint: dd.tint ?? null, file: dd.file }];
+    })),
     waters: model.waters.map((w) => ({ level: w.level, shape: w.raw })),
   };
   fs.writeFileSync(path.join(outDir, "index.json"), JSON.stringify(index, null, 1));

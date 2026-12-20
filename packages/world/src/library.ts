@@ -91,7 +91,17 @@ export interface DoodadSet {
   items: { model: string; weight: number; scale?: [number, number] }[];
 }
 
+/** Ground decal (twilka-assets world_export.py -- decals → world/decals.jsonc) */
+export interface DecalDef {
+  id: string;
+  size_m: [number, number];
+  mode: "cutout" | "blend";
+  tint?: "vegetation";
+  file: string;
+}
+
 export interface Library {
+  decals: Record<string, DecalDef>;
   materials: Record<string, MaterialDef>;
   biomes: Record<string, BiomeDef>;
   catalog: Record<string, CatalogEntry>;
@@ -111,6 +121,8 @@ export type Step =
   | { clearing: { at: Vec; radius: number } }
   | { place: { model: string; at: Vec; rot?: number; scale?: number; y?: number; id?: string } }
   | { scatter: { set?: string; model?: string; shape: Shape; count: number; minSpacing?: number; scale?: [number, number] } }
+  | { decal: { id: string; at: Vec; rot?: number; scale?: number } }
+  | { decals: { ids: string[]; shape: Shape; count: number; scale?: [number, number] } }
   | { light: { at: Vec; y?: number; color: string; intensity: number; radius: number; flicker?: boolean } }
   | { emitter: { type: string; shape: Shape; density?: number } }
   | { interactable: Record<string, unknown> & { id: string; type: string; at: Vec } }
@@ -225,6 +237,7 @@ export function resolveBiomes(raw: Record<string, BiomeDef>): Record<string, Bio
 export function loadLibrary(worldDir: string): Library {
   const read = <T>(f: string) => readJsonc<T>(path.join(worldDir, f));
   return {
+    decals: fs.existsSync(path.join(worldDir, "decals.jsonc")) ? asMap(read<DecalDef[]>("decals.jsonc")) : {},
     materials: asMap(read<MaterialDef[]>("materials.jsonc")),
     biomes: resolveBiomes(asMap(read<BiomeDef[]>("biomes.jsonc"))),
     catalog: asMap(read<CatalogEntry[]>("catalog.jsonc")),

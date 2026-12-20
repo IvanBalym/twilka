@@ -72,8 +72,15 @@
   },
   {
     "id": "crypt_approach", "name": "Подход к склепу", "vegetationTint": "#7a6a58", "extends": "cursed_forest", "color": "#4a4458",
-    "replace": ["doodads"],
-    "ground": [{ "material": "gravel", "weight": 30 }, { "material": "rock_dark", "weight": 15 }, { "material": "grass_dead", "weight": 30 }],
+    // ground replaced (not inherited): the chain wild → forest → cursed_forest added up to 10 materials, over the
+    // 8-per-chunk limit; leaves are decals here now (decal_leaves_scatter on the terraces)
+    "replace": ["doodads", "ground"],
+    "ground": [
+      { "material": "grass_dead", "weight": 30 }, { "material": "gravel", "weight": 30 }, { "material": "rock_dark", "weight": 15 },
+      { "material": "grass_dark", "weight": 15 }, { "material": "mud", "weight": 10 },
+      { "material": "rock", "where": { "slopeAbove": 34 } },
+      { "material": "dirt", "where": { "nearPath": 1.2 } }
+    ],
     "cliffMaterial": "rock_dark",
     "doodads": [
       { "set": "dead_trees", "density": 0.45, "where": { "awayFromPath": 1.5 } },
