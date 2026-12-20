@@ -6,6 +6,7 @@
  * Grid: one tile = 3.5 m (cliff step). Object id = (layer index + 1) · 1000 + step index; the `step` property is the
  * index in the recipe's `steps` (or in world.jsonc `steps` for the "world" layer).
  */
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import type { Baked } from "./bake";
@@ -51,7 +52,21 @@ export interface TiledOptions {
   tile: number;
 }
 
-export function exportTiled(b: Baked, recipes: RegionRecipe[], worldSteps: Step[], outDir: string, opt: TiledOptions = { ppm: 8, tile: 3.5 }) {
+/** Short hash of a recipe file: import refuses groups whose recipe changed after the export */
+export function fileHash(file: string) {
+  return crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex").slice(0, 12);
+}
+
+/** Recipe files in export order: group index gi ↔ object ids (gi + 1) · 1000 + step */
+export function tiledGroups(recipes: RegionRecipe[], worldSteps: Step[]) {
+  return [
+    { name: "world", steps: worldSteps, region: undefined as RegionRecipe["region"] | undefined, file: "world.jsonc" },
+    ...recipes.map((r) => ({ name: r.region.id, steps: r.steps, region: r.region as RegionRecipe["region"] | undefined, file: `regions/${r.region.id}.jsonc` })),
+  ];
+}
+
+export function exportTiled(b: Baked, recipes: RegionRecipe[], worldSteps: Step[], worldDir: string, opt: TiledOptions = { ppm: 8, tile: 3.5 }) {
+  const outDir = path.join(worldDir, "tiled");
   const [minX, minZ, maxX, maxZ] = b.model.def.bounds;
   const { ppm, tile } = opt;
   const px = (x: number) => r3((x - minX) * ppm);
@@ -144,10 +159,7 @@ export function exportTiled(b: Baked, recipes: RegionRecipe[], worldSteps: Step[
   };
   const addLayer = (name: string, objects: TObject[], extra: Prop[], color: string) => layers.push(objectLayer(name, objects, extra, color));
 
-  const groups: { name: string; steps: Step[]; region?: RegionRecipe["region"]; file: string }[] = [
-    { name: "world", steps: worldSteps, file: "world.jsonc" },
-    ...recipes.map((r) => ({ name: r.region.id, steps: r.steps, region: r.region, file: `regions/${r.region.id}.jsonc` })),
-  ];
+  const groups = tiledGroups(recipes, worldSteps);
   // Each recipe → group layer "<region>" with sublayers "terrain" (areas, lines) and "objects" (points)
   groups.forEach((g, gi) => {
     const terrain: TObject[] = [];
@@ -168,7 +180,7 @@ export function exportTiled(b: Baked, recipes: RegionRecipe[], worldSteps: Step[
     const color = LAYER_COLORS[gi % LAYER_COLORS.length];
     const groupId = layerId++;
     layers.push({
-      id: groupId, name: g.name, type: "group", x: 0, y: 0, opacity: 1, visible: true, properties: [prop("file", g.file)],
+      id: groupId, name: g.name, type: "group", x: 0, y: 0, opacity: 1, visible: true, properties: [prop("file", g.file), prop("group", gi), prop("hash", fileHash(path.join(worldDir, g.file)))],
       layers: [objectLayer("terrain", terrain, [], color), objectLayer("objects", points, [], color)],
     });
   });

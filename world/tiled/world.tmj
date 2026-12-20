@@ -41,6 +41,16 @@
      "name": "file",
      "type": "string",
      "value": "world.jsonc"
+    },
+    {
+     "name": "group",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "hash",
+     "type": "string",
+     "value": "2eba4759aaa7"
     }
    ],
    "layers": [
@@ -291,6 +301,16 @@
      "name": "file",
      "type": "string",
      "value": "regions/edge.jsonc"
+    },
+    {
+     "name": "group",
+     "type": "int",
+     "value": 1
+    },
+    {
+     "name": "hash",
+     "type": "string",
+     "value": "3617bc55a030"
     }
    ],
    "layers": [
@@ -597,6 +617,16 @@
      "name": "file",
      "type": "string",
      "value": "regions/pitchwood.jsonc"
+    },
+    {
+     "name": "group",
+     "type": "int",
+     "value": 2
+    },
+    {
+     "name": "hash",
+     "type": "string",
+     "value": "99fd4246c24c"
     }
    ],
    "layers": [
@@ -2444,6 +2474,16 @@
      "name": "file",
      "type": "string",
      "value": "regions/lantern_hill.jsonc"
+    },
+    {
+     "name": "group",
+     "type": "int",
+     "value": 3
+    },
+    {
+     "name": "hash",
+     "type": "string",
+     "value": "9e00d1ff6e3b"
     }
    ],
    "layers": [
@@ -3261,6 +3301,16 @@
      "name": "file",
      "type": "string",
      "value": "regions/tarwell.jsonc"
+    },
+    {
+     "name": "group",
+     "type": "int",
+     "value": 4
+    },
+    {
+     "name": "hash",
+     "type": "string",
+     "value": "6ca1e054a93d"
     }
    ],
    "layers": [

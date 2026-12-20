@@ -13,5 +13,21 @@ Open: `flatpak run org.mapeditor.Tiled world/tiled/world.tmj` (or File → Open 
   as tasks. It is kept when the map is re-exported.
 - Scale: 8 px per metre, grid 3.5 m (28 px). px = (x − minX) · 8, py = (z − minZ) · 8; north is up.
 
-Edits to recipe objects (move, rotate via `rot`, delete, add with a step type) come back through
-`npm run world -- tiled-import` (in progress, TODO step 3a). Until then, mark changes in `notes`.
+## Bringing edits back: `npm run world -- tiled-import [--dry] [--force]`
+
+1. Run `npm run world -- tiled` (fresh map), edit in Tiled, save (Ctrl+S, keep `.tmj`).
+2. `npm run world -- tiled-import --dry` lists the changes; without `--dry` it patches the recipes, runs the checks and
+   re-exports the map (step indices shift after deletions; notes are kept).
+
+What it understands:
+- **Move / reshape** any recipe object (points, ellipses, polygons, polylines, region outlines).
+- **Edit properties** (`rot`, `scale`, `model`, `level`, …). Arrays/objects are JSON text in Tiled.
+- **Delete** an object → its step is removed.
+- **Add** an object in a region's group (either sublayer): set its *Class* to the step type (`place`, `spawn`, `light`,
+  `clearing`, `scatter`, …) and add the fields as custom properties. For `place` the object *Name* is the model.
+  Geometry: point → `at`; ellipse → `at` + `radius` for clearing/hill, else `shape.circle`; rectangle → `shape.rect`;
+  polygon → `shape.polygon`; polyline → `path.spline` / `ramp` from-to / `shape.spline` (+ `width`).
+- Copy-paste or drag an object into another region's group → added there (and removed from the old one if moved).
+
+Only the changed steps' lines are rewritten; comments stay. A recipe edited after the export is skipped (hash check) —
+re-export first, or `--force` to apply the map anyway. Changing an object's class is ignored: delete and add instead.
