@@ -6,8 +6,9 @@ import { platform } from "../platform/PlatformService";
 import { useUi } from "../state/ui";
 import { world } from "../state/world";
 import { useTranslation } from "react-i18next";
+import { cn } from "../i18n";
 
-const formName = (f: string) => FORMS[f as FormType]?.name ?? f;
+const formName = (f: string) => cn(FORMS[f as FormType]?.name ?? f);
 const zoneName = (z: string | null) => (z == null ? "offline" : z === "world" ? "in the world" : "in a dungeon");
 
 /** Рамки союзников слева под портретом (себя не показываем — он и так сверху) */

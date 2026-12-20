@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { analyzeSequence, SEQ_OVERFLOW_DELAY, SEQ_SOFT_CAP, SEQUENCE_SLOTS, SKILLS, skillKind, type SkillPoolEntry } from "@twilka/shared";
-import { appliesText, comboText, elementTint, NodeGlyph, skillGlyphKind, TagChip, KIND_INFO } from "./glyphs";
+import { appliesText, comboText, elementTint, kindLabel, NodeGlyph, skillGlyphKind, TagChip } from "./glyphs";
+import { cn, rt } from "../../i18n";
 import { useBoxes, type Box } from "./measure";
 import { SkillStats } from "./TalentTree";
 
@@ -215,7 +216,7 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
         const dy = -a.w * 0.42;
         const top = Math.min(a.cy, b.cy) + dy;
         const my = top - 34;
-        out.push({ key: `m${n}`, d: `M${a.cx} ${a.cy + dy} Q${(a.cx + b.cx) / 2} ${my} ${b.cx} ${b.cy + dy}`, kind: l.kind, label: l.kind === "fizzle" ? "FIZZLES" : l.kind === "mod" ? "MOD" : "PRIMED", mid: { x: (a.cx + b.cx) / 2, y: top - 17 } });
+        out.push({ key: `m${n}`, d: `M${a.cx} ${a.cy + dy} Q${(a.cx + b.cx) / 2} ${my} ${b.cx} ${b.cy + dy}`, kind: l.kind, label: l.kind === "fizzle" ? rt("seq.fizzles") : l.kind === "mod" ? rt("seq.mod") : rt("seq.primed"), mid: { x: (a.cx + b.cx) / 2, y: top - 17 } });
       }
     });
     return out;
@@ -242,12 +243,12 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
       <div className="rt-seq__scroll" ref={scrollRef}>
       <div className="rt-subhead">
         <span>
-          {formName.toUpperCase()} SEQUENCE · <b>{slots.length}</b> SLOT{slots.length === 1 ? "" : "S"}
+          {rt("seq.head", { form: cn(formName).toUpperCase() })} · <b>{slots.length}</b> {rt("seq.slots", { count: slots.length })}
         </span>
         <span className={`rt-subhead__delay${overflow ? " hot" : ""}`}>
-          DELAY {delayPct}%{overflow ? ` (+${overflow * Math.round(SEQ_OVERFLOW_DELAY * 100)}%)` : " (NORMAL)"}
+          {rt("seq.delay")} {delayPct}%{overflow ? ` (+${overflow * Math.round(SEQ_OVERFLOW_DELAY * 100)}%)` : ` (${rt("seq.normal")})`}
         </span>
-        <button type="button" className="rt-valve" disabled={!dirty} onClick={() => setSlots(saved)} aria-label="Undo changes" title="Undo changes">
+        <button type="button" className="rt-valve" disabled={!dirty} onClick={() => setSlots(saved)} aria-label={rt("undo_changes")} title={rt("undo_changes")}>
           <ValveGlyph />
         </button>
       </div>
@@ -291,15 +292,15 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
                 )}
                 <i className="rt-slot__n">{k + 1}</i>
                 {fizz && <i className="rt-slot__steam" />}
-                {miss && <i className="rt-slot__miss" title="Combo condition not met">⛓</i>}
+                {miss && <i className="rt-slot__miss" title={rt("seq.combo_miss")}>⛓</i>}
               </span>
               {id ? (
                 <>
-                  <span className="rt-slot__name">{sk?.name ?? id}</span>
+                  <span className="rt-slot__name">{cn(sk?.name ?? id)}</span>
                   <span className="rt-slot__meta">{slotMeta(id)}</span>
                 </>
               ) : (
-                <span className="rt-slot__meta">{slots.length ? "Drop or tap a skill" : "Empty"}</span>
+                <span className="rt-slot__meta">{slots.length ? rt("seq.drop_or_tap") : rt("seq.empty")}</span>
               )}
             </div>
           );
@@ -313,7 +314,7 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
           ))}
         {cells > SEQ_SOFT_CAP && boxes[`s${SEQ_SOFT_CAP}`] && (
           <span className="rt-overclock" style={{ top: boxes[`s${SEQ_SOFT_CAP}`].y - 18 }}>
-            OVERCLOCK · +{Math.round(SEQ_OVERFLOW_DELAY * 100)}% DELAY PER SLOT
+            {rt("seq.overclock", { pct: Math.round(SEQ_OVERFLOW_DELAY * 100) })}
           </span>
         )}
       </div>
@@ -321,21 +322,23 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
       <div className="rt-filters">
         {(
           [
-            ["all", "ALL"],
-            ["form", formName.toUpperCase()],
-            ["legacy", "LEGACY"],
-            ["items", "ITEMS"],
-            ["unlearned", "UNLEARNED"],
+            ["all", rt("seq.f_all")],
+            ["form", cn(formName).toUpperCase()],
+            ["legacy", rt("tab.legacy")],
+            ["items", rt("seq.f_items")],
+            ["unlearned", rt("seq.f_unlearned")],
           ] as [Filter, string][]
-        ).map(([f, label]) => (
-          <button key={f} type="button" className={`rt-filter${filter === f ? " on" : ""}`} onClick={() => setFilter(f)} disabled={!groups[f].length && f !== "all"}>
+        )
+          .filter(([f]) => f === "all" || f === filter || groups[f].length > 0)
+          .map(([f, label]) => (
+          <button key={f} type="button" className={`rt-filter${filter === f ? " on" : ""}`} onClick={() => setFilter(f)}>
             {label} <small>({groups[f].length})</small>
           </button>
         ))}
       </div>
 
       <div className={`rt-pool${drag?.p.from === "slot" ? " rt-pool--trash" : ""}${drag?.over === "pool" ? " rt-pool--over" : ""}`} data-drop="pool">
-        {drag?.p.from === "slot" && <div className="rt-pool__trash">Drop here to remove from the Sequence</div>}
+        {drag?.p.from === "slot" && <div className="rt-pool__trash">{rt("seq.trash")}</div>}
         {shown.map((p, i) => {
           const sk = SKILLS[p.id];
           if (!sk) return null;
@@ -353,12 +356,12 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
               </span>
               <span className="rt-card__body">
                 <b>
-                  {sk.name}
-                  {p.source === "legacy" && <em className="rt-card__src">LEGACY</em>}
-                  {p.source === "item" && <em className="rt-card__src rt-card__src--item">ITEM</em>}
+                  {cn(sk.name)}
+                  {p.source === "legacy" && <em className="rt-card__src">{rt("tab.legacy")}</em>}
+                  {p.source === "item" && <em className="rt-card__src rt-card__src--item">{rt("seq.item")}</em>}
                 </b>
                 <span className="rt-card__tags">
-                  <span className={`rt-card__kind rt-card__kind--${skillGlyphKind(sk)}`}>{KIND_INFO[skillGlyphKind(sk)].label}</span>
+                  <span className={`rt-card__kind rt-card__kind--${skillGlyphKind(sk)}`}>{kindLabel(skillGlyphKind(sk))}</span>
                   {appliesText(sk) ? <span className="rg-tag rg-tag--to">{appliesText(sk)}</span> : sk.tags?.map((t) => <TagChip key={t} tag={t} />)}
                 </span>
                 <SkillStats id={p.id} />
@@ -370,16 +373,16 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => onLearn(p.id)}
                   >
-                    {p.source === "item" ? "ITEM SYNERGY BROKEN" : "LOCKED · LEARN IN TALENTS →"}
+                    {p.source === "item" ? rt("seq.synergy_broken") : rt("learn_in_talents")}
                   </button>
                 ) : (
-                  <span className="rt-card__foot">{at.length ? `IN SLOT ${at.join(", ")}` : "TAP OR DRAG TO ADD"}</span>
+                  <span className="rt-card__foot">{at.length ? rt("seq.in_slot", { slots: at.join(", ") }) : rt("seq.tap_or_drag")}</span>
                 )}
               </span>
             </div>
           );
         })}
-        {!shown.length && <p className="rt-empty">Nothing here yet.</p>}
+        {!shown.length && <p className="rt-empty">{rt("seq.nothing")}</p>}
       </div>
       </div>
 
@@ -390,17 +393,17 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
               <NodeGlyph kind={skillGlyphKind(selSk)} state="learned" iconId={selSk.id} tint={elementTint(selSk)} size={52} />
               <div className="rt-sheet__title">
                 <b>
-                  SLOT {sel + 1}: {selSk.name} <span>· {KIND_INFO[skillGlyphKind(selSk)].label.toUpperCase()}</span>
+                  {rt("seq.slot_n", { n: sel + 1 })}: {cn(selSk.name)} <span>· {kindLabel(skillGlyphKind(selSk)).toUpperCase()}</span>
                 </b>
                 <SkillStats id={selSk.id} />
               </div>
-              <button type="button" className="rt-sheet__x" onClick={() => setSel(null)} aria-label="Close">
+              <button type="button" className="rt-sheet__x" onClick={() => setSel(null)} aria-label={rt("close")}>
                 ✕
               </button>
             </div>
             <SlotStatus index={sel} slots={slots} analysis={analysis} />
             <div className="rt-sheet__btns">
-              <button type="button" className="rt-btn rt-btn--stone rt-btn--sq" disabled={sel === 0} onClick={() => move(sel, -1)} aria-label="Move earlier">
+              <button type="button" className="rt-btn rt-btn--stone rt-btn--sq" disabled={sel === 0} onClick={() => move(sel, -1)} aria-label={rt("seq.earlier")}>
                 ◀
               </button>
               <button
@@ -411,9 +414,9 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
                   setSel(null);
                 }}
               >
-                REMOVE
+                {rt("seq.remove")}
               </button>
-              <button type="button" className="rt-btn rt-btn--stone rt-btn--sq" disabled={sel >= slots.length - 1} onClick={() => move(sel, 1)} aria-label="Move later">
+              <button type="button" className="rt-btn rt-btn--stone rt-btn--sq" disabled={sel >= slots.length - 1} onClick={() => move(sel, 1)} aria-label={rt("seq.later")}>
                 ▶
               </button>
             </div>
@@ -422,12 +425,12 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
 
         {dirty && !drag && (
           <div className="rt-applybar">
-            <span>Ritual changed</span>
+            <span>{rt("seq.changed")}</span>
             <button type="button" className="rt-btn rt-btn--stone" onClick={() => setSlots(saved)}>
-              CANCEL
+              {rt("cancel")}
             </button>
             <button type="button" className="rt-btn rt-btn--gold" disabled={!slots.length} onClick={() => onSave(slots)}>
-              SAVE RITUAL
+              {rt("seq.save")}
             </button>
           </div>
         )}
@@ -445,24 +448,24 @@ export function SequenceEditor({ formName, saved, pool, onSave, onLearn, onDirty
 function slotMeta(id: string): string {
   const sk = SKILLS[id];
   if (!sk) return "";
-  const kind = KIND_INFO[skillGlyphKind(sk)].label;
+  const kind = kindLabel(skillGlyphKind(sk));
   if (skillKind(sk) === "modifier") return appliesText(sk) ?? kind;
   // вид уже виден по форме глифа — под слотом только теги
-  return (sk.tags ?? []).join(" · ") || kind;
+  return (sk.tags ?? []).map(cn).join(" · ") || kind;
 }
 
 function SlotStatus({ index, slots, analysis }: { index: number; slots: string[]; analysis: ReturnType<typeof analyzeSequence> }) {
   const sk = SKILLS[slots[index]];
   const lines: ReactNode[] = [];
-  const name = (i: number) => SKILLS[slots[i]]?.name ?? slots[i];
+  const name = (i: number) => cn(SKILLS[slots[i]]?.name ?? slots[i]);
   for (const l of analysis.links) {
-    if (l.kind === "combo" && l.to === index) lines.push(<p key={`c${l.from}`} className="rt-status rt-status--combo">⛓ Combo active: follows {name(l.from)} (slot {l.from + 1}).</p>);
-    if (l.kind === "combo" && l.from === index) lines.push(<p key={`cf${l.to}`} className="rt-status rt-status--combo">⛓ Sets up the combo of {name(l.to)} (slot {l.to + 1}).</p>);
-    if ((l.kind === "mod" || l.kind === "prime") && l.from === index) lines.push(<p key={`m${l.to}`} className="rt-status rt-status--mod">⚙ Empowers {name(l.to)} (slot {l.to + 1}).</p>);
-    if ((l.kind === "mod" || l.kind === "prime") && l.to === index) lines.push(<p key={`mt${l.from}`} className="rt-status rt-status--mod">⚙ Empowered by {name(l.from)} (slot {l.from + 1}).</p>);
-    if (l.kind === "fizzle" && l.from === index) lines.push(<p key={`f${l.to}`} className="rt-status rt-status--fizzle">♨ Fizzles: {name(l.to)} (slot {l.to + 1}) doesn&apos;t match.</p>);
+    if (l.kind === "combo" && l.to === index) lines.push(<p key={`c${l.from}`} className="rt-status rt-status--combo">⛓ {rt("st.combo_on", { name: name(l.from), n: l.from + 1 })}</p>);
+    if (l.kind === "combo" && l.from === index) lines.push(<p key={`cf${l.to}`} className="rt-status rt-status--combo">⛓ {rt("st.combo_sets", { name: name(l.to), n: l.to + 1 })}</p>);
+    if ((l.kind === "mod" || l.kind === "prime") && l.from === index) lines.push(<p key={`m${l.to}`} className="rt-status rt-status--mod">⚙ {rt("st.empowers", { name: name(l.to), n: l.to + 1 })}</p>);
+    if ((l.kind === "mod" || l.kind === "prime") && l.to === index) lines.push(<p key={`mt${l.from}`} className="rt-status rt-status--mod">⚙ {rt("st.empowered", { name: name(l.from), n: l.from + 1 })}</p>);
+    if (l.kind === "fizzle" && l.from === index) lines.push(<p key={`f${l.to}`} className="rt-status rt-status--fizzle">♨ {rt("st.fizzles", { name: name(l.to), n: l.to + 1 })}</p>);
   }
-  if (analysis.comboMisses.includes(index)) lines.push(<p key="miss" className="rt-status rt-status--miss">⛓ {comboText(sk)} — put one right before it to trigger the combo.</p>);
+  if (analysis.comboMisses.includes(index)) lines.push(<p key="miss" className="rt-status rt-status--miss">⛓ {rt("st.combo_miss", { text: comboText(sk) })}</p>);
   if (!lines.length) lines.push(<p key="d" className="rt-status">{sk?.description}</p>);
   return <div className="rt-statuses">{lines}</div>;
 }

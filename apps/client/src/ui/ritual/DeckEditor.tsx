@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FORMS, SKILLS, isLearned, type FormType } from "@twilka/shared";
-import { appliesText, elementTint, KIND_INFO, NodeGlyph, skillGlyphKind, TagChip } from "./glyphs";
+import { appliesText, elementTint, kindLabel, NodeGlyph, skillGlyphKind, TagChip } from "./glyphs";
+import { cn, rt } from "../../i18n";
 import { SkillStats } from "./TalentTree";
 
 export interface DeckEditorProps {
@@ -60,17 +61,17 @@ export function DeckEditor({ form, formName, saved, cards, memory, memoryLimit, 
   const locked = def.talents.filter((t) => t.skillId && !isLearned(t, talents) && !cards[t.skillId]).map((t) => t.skillId!);
 
   const small = deck.length < deckMin;
-  const reason = small ? `At least ${deckMin} cards` : null;
+  const reason = small ? rt("deck.at_least", { count: deckMin }) : null;
 
   return (
     <div className="rt-deckx">
       <div className="rt-deckx__scroll">
         <div className="rt-subhead">
           <span>
-            {formName.toUpperCase()} DECK · <b>{deck.length}</b> / {deckLimit}
+            {rt("deck.head", { form: cn(formName).toUpperCase() })} · <b>{deck.length}</b> / {deckLimit}
           </span>
-          <span className={`rt-subhead__delay${small ? " hot" : ""}`}>MIN {deckMin}</span>
-          <button type="button" className="rt-valve" disabled={!dirty} onClick={() => setDeck(saved)} aria-label="Undo changes" title="Undo changes">
+          <span className={`rt-subhead__delay${small ? " hot" : ""}`}>{rt("deck.min", { n: deckMin })}</span>
+          <button type="button" className="rt-valve" disabled={!dirty} onClick={() => setDeck(saved)} aria-label={rt("undo_changes")} title={rt("undo_changes")}>
             <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden>
               <circle cx="20" cy="20" r="15" fill="none" stroke="#8a5a2a" strokeWidth="3" />
               {[0, 60, 120, 180, 240, 300].map((a) => (
@@ -82,8 +83,8 @@ export function DeckEditor({ form, formName, saved, cards, memory, memoryLimit, 
         </div>
 
         <div className="rt-deckx__label">
-          <span>IN DECK</span>
-          <small>Tap a card to take one copy out</small>
+          <span>{rt("deck.in_deck")}</span>
+          <small>{rt("deck.in_deck_hint")}</small>
         </div>
         <div className="rt-deckx__deck">
           {inDeck.map((id) => {
@@ -95,27 +96,27 @@ export function DeckEditor({ form, formName, saved, cards, memory, memoryLimit, 
                 type="button"
                 className={`rt-dtile${sk?.negative ? " rt-dtile--neg" : ""}${bump?.id === id ? " rt-dtile--bump" : ""}`}
                 onClick={() => remove(id)}
-                title={sk?.negative ? "Parasite: can't be taken out" : `Take one ${sk?.name} out`}
+                title={sk?.negative ? rt("deck.parasite_hint") : rt("deck.take_out", { name: cn(sk?.name) })}
               >
                 <span className="rt-dtile__glyph" key={bump?.id === id ? bump.n : 0}>
                   <NodeGlyph kind={skillGlyphKind(sk)} state="learned" iconId={id} tint={sk?.negative ? "#a0204a" : elementTint(sk)} size={46} />
                   <i className="rt-dtile__n">×{n}</i>
                 </span>
-                <span className="rt-dtile__name">{sk?.name ?? id}</span>
-                {sk?.negative ? <span className="rt-dtile__tag">PARASITE</span> : count(id) > owned(id) ? <span className="rt-dtile__tag rt-dtile__tag--mem">MEMORY</span> : null}
+                <span className="rt-dtile__name">{cn(sk?.name ?? id)}</span>
+                {sk?.negative ? <span className="rt-dtile__tag">{rt("deck.parasite")}</span> : count(id) > owned(id) ? <span className="rt-dtile__tag rt-dtile__tag--mem">{rt("deck.memory")}</span> : null}
               </button>
             );
           })}
-          {!inDeck.length && <p className="rt-empty">The deck is empty.</p>}
+          {!inDeck.length && <p className="rt-empty">{rt("deck.empty")}</p>}
         </div>
 
         <div className="rt-deckx__label">
-          <span>COLLECTION</span>
-          <small>Tap to add a copy</small>
+          <span>{rt("deck.collection")}</span>
+          <small>{rt("deck.collection_hint")}</small>
         </div>
         <div className="rt-pool">
           {collection.map((id, i) => (
-            <CardTile key={id} id={id} i={i} foot={`${count(id)} / ${owned(id)} IN DECK`} can={canAdd(id)} onClick={() => add(id)} />
+            <CardTile key={id} id={id} i={i} foot={rt("deck.n_of_in_deck", { n: count(id), of: owned(id) })} can={canAdd(id)} onClick={() => add(id)} />
           ))}
         </div>
 
@@ -123,13 +124,13 @@ export function DeckEditor({ form, formName, saved, cards, memory, memoryLimit, 
           <>
             <div className="rt-deckx__label">
               <span>
-                HUMAN MEMORY · {memoryUsed}/{memoryLimit}
+                {rt("deck.human_memory")} · {memoryUsed}/{memoryLimit}
               </span>
-              <small>{memoryLimit === 0 ? "The parasite has eaten your memories" : "Skills of your human professions"}</small>
+              <small>{memoryLimit === 0 ? rt("deck.memory_eaten") : rt("deck.memory_hint")}</small>
             </div>
             <div className="rt-pool">
               {memoryOnly.map((id, i) => (
-                <CardTile key={id} id={id} i={i} memory foot={`${count(id)} IN DECK`} can={canAdd(id)} onClick={() => add(id)} />
+                <CardTile key={id} id={id} i={i} memory foot={rt("deck.n_in_deck", { n: count(id) })} can={canAdd(id)} onClick={() => add(id)} />
               ))}
             </div>
           </>
@@ -138,12 +139,12 @@ export function DeckEditor({ form, formName, saved, cards, memory, memoryLimit, 
         {locked.length > 0 && (
           <>
             <div className="rt-deckx__label">
-              <span>NOT LEARNED</span>
-              <small>Cards come from the talent tree</small>
+              <span>{rt("deck.not_learned")}</span>
+              <small>{rt("deck.not_learned_hint")}</small>
             </div>
             <div className="rt-pool">
               {locked.map((id, i) => (
-                <CardTile key={id} id={id} i={i} locked foot="LOCKED · LEARN IN TALENTS →" can={false} onClick={() => onLearn(id)} />
+                <CardTile key={id} id={id} i={i} locked foot={rt("learn_in_talents")} can={false} onClick={() => onLearn(id)} />
               ))}
             </div>
           </>
@@ -153,12 +154,12 @@ export function DeckEditor({ form, formName, saved, cards, memory, memoryLimit, 
       <div className="rt-foot">
         {dirty && (
           <div className="rt-applybar">
-            <span>{reason ?? "Deck changed"}</span>
+            <span>{reason ?? rt("deck.changed")}</span>
             <button type="button" className="rt-btn rt-btn--stone" onClick={() => setDeck(saved)}>
-              CANCEL
+              {rt("cancel")}
             </button>
             <button type="button" className="rt-btn rt-btn--gold" disabled={!!reason} onClick={() => onSave(deck)}>
-              SAVE DECK
+              {rt("deck.save")}
             </button>
           </div>
         )}
@@ -183,11 +184,11 @@ function CardTile({ id, i, foot, can, onClick, memory, locked }: { id: string; i
       </span>
       <span className="rt-card__body">
         <b>
-          {sk.name}
-          {memory && <em className="rt-card__src">MEMORY</em>}
+          {cn(sk.name)}
+          {memory && <em className="rt-card__src">{rt("deck.memory")}</em>}
         </b>
         <span className="rt-card__tags">
-          <span className={`rt-card__kind rt-card__kind--${kind}`}>{KIND_INFO[kind].label}</span>
+          <span className={`rt-card__kind rt-card__kind--${kind}`}>{kindLabel(kind)}</span>
           {appliesText(sk) ? <span className="rg-tag rg-tag--to">{appliesText(sk)}</span> : sk.tags?.map((t) => <TagChip key={t} tag={t} />)}
         </span>
         <SkillStats id={id} />

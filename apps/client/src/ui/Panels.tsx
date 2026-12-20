@@ -37,6 +37,7 @@ import { PartyPanel } from "./Party";
 import { QuestPanel } from "./Quests";
 import { RitualWindow } from "./ritual/RitualWindow";
 import { useTranslation } from "react-i18next";
+import { cn } from "../i18n";
 
 function close() {
   useUi.setState({ panel: null });
@@ -63,7 +64,7 @@ function toShapes(items: ItemInstance[], storage: "ACTIVE" | "BACKPACK", activeS
       return {
         id: i.id,
         cells: shapeCells(i.itemId, i.rot || 0).map(([x, y]) => [i.x! + x, i.y! + y] as [number, number]),
-        name: def.name,
+        name: cn(def.name),
         rarity: itemRarity(def),
         qty: i.qty,
         tier: tierOf(i),
@@ -385,7 +386,7 @@ function ShopBuyList() {
             <ItemTooltip content={itemCard({ itemId: id })}>
               <span className="shop-item">
                 <ItemIcon def={def} size={24} />
-                <span>{def.name}</span>
+                <span>{cn(def.name)}</span>
               </span>
             </ItemTooltip>
             <WcButton size="sm" variant={ch.gold >= (def.price || 0) ? "primary" : "stone"} disabled={ch.gold < (def.price || 0)} onClick={() => net.buy(id)}>
@@ -405,7 +406,7 @@ function ShopSellList() {
   const items = ch.items.filter((i) => (i.storage === "BACKPACK" || i.storage === "ACTIVE") && ITEMS[i.itemId] && !isKeyItem(ITEMS[i.itemId]));
   if (!items.length) return <p className="shop-empty">{t("panels.nothing_to_sell")}</p>;
   // рюкзак первым — оттуда продают чаще; внутри — по имени
-  const sorted = [...items].sort((a, b) => (a.storage === b.storage ? ITEMS[a.itemId].name.localeCompare(ITEMS[b.itemId].name) : a.storage === "BACKPACK" ? -1 : 1));
+  const sorted = [...items].sort((a, b) => (a.storage === b.storage ? cn(ITEMS[a.itemId].name).localeCompare(cn(ITEMS[b.itemId].name)) : a.storage === "BACKPACK" ? -1 : 1));
   return (
     <div className="shop">
       {sorted.map((it) => {
@@ -417,7 +418,7 @@ function ShopSellList() {
               <span className="shop-item">
                 <ItemIcon def={def} size={24} />
                 <span>
-                  {def.name}
+                  {cn(def.name)}
                   {tierOf(it) > 1 && ` ${"I".repeat(tierOf(it))}`}
                   {it.qty > 1 && ` ×${it.qty}`}
                   {it.storage === "ACTIVE" && <small className="shop-tag"> equipped</small>}
@@ -451,7 +452,7 @@ function AltarBody() {
         <div key={f} className="altar-ritual wc-slot">
           <span className="altar-face">🐐</span>
           <div className="altar-info">
-            <b>{t("panels.ritual_of", { form: FORMS[f].name })}</b>
+            <b>{t("panels.ritual_of", { form: cn(FORMS[f].name) })}</b>
             <span className="wc-muted">{FORMS[f].description}</span>
           </div>
           <WcButton size="sm" variant="gold" onClick={() => net.ritual(f)}>
@@ -464,7 +465,7 @@ function AltarBody() {
           <div key={f.type} className="altar-form wc-slot">
             <span className="altar-face">{f.type === "SLOUGHED" ? "💀" : f.type === "DISTILLER" ? "🧙" : f.type === "BREAKER" ? "🛡️" : "🧔"}</span>
             <div className="altar-info">
-              <b>{f.name}</b>
+              <b>{cn(f.name)}</b>
               <span className="wc-muted">
                 <WcLevel level={f.level} /> {t("panels.level")}
               </span>
@@ -491,7 +492,7 @@ export function Panels() {
   if (!ch) return null;
   return (
     <>
-      <ChainedModal open={panel === "inventory"} onClose={close} title={t("panels.gear", { form: ch.form.name })} width={520}>
+      <ChainedModal open={panel === "inventory"} onClose={close} title={t("panels.gear", { form: cn(ch.form.name) })} width={520}>
         <InventoryBody />
       </ChainedModal>
       <RitualWindow open={panel === "ritual"} onClose={close} />

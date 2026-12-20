@@ -11,7 +11,7 @@
 | Под портретом | Рамки группы |
 | Верх справа | Зона и канал («Sump Works · Ch. 1»), золото, плашка Overloaded. Ниже три квадратные кнопки: рюкзак, Ритуал (красная, если есть очки; бейдж — очки текущей формы и прошлых профессий), группа. Ещё ниже — квесты на тёмной полосе |
 | Центр сверху | Цель: «ИМЯ · LV N», красная полоска, статусы цели. Под ней — уведомления |
-| Справа посередине | Кнопка интерактива: иконка объекта, «[ OPEN CHEST ]», имя объекта |
+| Справа посередине | Кнопка интерактива: квадрат 52 px с иконкой объекта и золотой рамкой (пульс), под ним подпись действия до двух строк, справа; имя объекта — в aria-label/title |
 | Слева над лентой | Подсказка «Touch to move» в руническом компасе (до первого движения) |
 | Низ слева | Лента Ритуала: «RITUAL ↻», активный слот с плашкой ACTIVE, 2–3 следующих с плашкой вида (Skill / MOD / Combo / Primer / Curse) и именами, внизу «N SLOTS» или «DRAW x / y» у Колоды |
 | Низ справа | Зелье с числом зарядов, под ним большая кнопка FIGHT / PAUSE с плашкой AUTO |
@@ -47,6 +47,13 @@
   `tools/blender/portraits.py` → `raw/ui/portraits/portrait_<Model>.png` (128² RGBA, transparent) →
   `build_assets.py --env` → `assets/models/ui/portraits/`. Drawn over the form's gradient; the old SVG bust is the
   fallback while loading or if the file is missing. New form model → add it to `MODELS` in `portraits.py` and rerun.
-- Strings: `apps/client/src/i18n/locales/{en,ru}.json` (i18next).
+- Strings: `apps/client/src/i18n/locales/{en,ru}.json` (i18next). English is canonical and the fallback.
+  - UI: keys by area (`hud`, `panels`, `ritual`, …). Ritual window: `rt("key")` → `ritual.*`.
+  - Content names (items, skills, talents, branches, tags, mobs, zones, regions, forms, quests, objectives):
+    `cn(englishName)` → `locales/content.<lng>.json`, keyed by the English name. Missing → English.
+    Descriptions are not translated yet.
+  - Reasons from `packages/shared` / server (`res.reason`, plain toasts): `reasonText(text)` matches the English
+    templates in `en.json → reason` (`{{x}}` captures, names inside go through `cn`). A new reason string in
+    shared/server code needs a template there, or it shows in English.
 - `apps/client/src/ui/hud/Bar.tsx` — полоска с отложенным уроном.
 - `apps/client/src/ui/hud/hud.css` — стили и анимации.

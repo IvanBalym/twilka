@@ -4,11 +4,13 @@ import LanguageDetector from "i18next-browser-languagedetector";
 
 import en from "./locales/en.json";
 import ru from "./locales/ru.json";
+import contentRu from "./locales/content.ru.json";
 
 /**
  * UI strings: locales/<lng>.json, English is canonical (and the fallback). Language: ?lng=, the saved choice
  * (start screen switch), Telegram's language_code, then the browser. Game content (items, skills, mobs, zones)
- * is not translated yet; interactable names and actions go by id / action slug with the data text as fallback.
+ * names go through cn() (locales/content.<lng>.json, keyed by the English name); interactable names and actions go
+ * by id / action slug; reasons from shared/server logic through reasonText() (en.json → reason templates).
  */
 export const LANGUAGES = ["en", "ru"] as const;
 
@@ -46,3 +48,64 @@ export function interactName(id: string, name: string) {
 }
 
 export default i18n;
+
+// ---------------------------------------------------------------- reasons from shared/server logic
+// The server and packages/shared return English reasons ("Requires level 5"). The client translates them by
+// matching the English templates in en.json → reason (params captured from {{x}}) and rendering the same key.
+let reasonRx: { key: string; rx: RegExp; names: string[] }[] | null = null;
+function compileReasons() {
+  const out: { key: string; rx: RegExp; names: string[] }[] = [];
+  for (const [key, tpl] of Object.entries(en.reason as Record<string, string>)) {
+    const names: string[] = [];
+    const src = tpl
+      .split(/(\{\{\w+\}\})/)
+      .map((part) => {
+        const m = /^\{\{(\w+)\}\}$/.exec(part);
+        if (m) {
+          names.push(m[1]);
+          return "(.+?)";
+        }
+        return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      })
+      .join("");
+    out.push({ key, rx: new RegExp(`^${src}$`), names });
+  }
+  return out;
+}
+
+/** English reason text → current language (unknown text passes through). "Reason: Item name" works too. */
+export function reasonText(text: string): string {
+  if (!text || i18n.resolvedLanguage === "en") return text;
+  reasonRx ??= compileReasons();
+  for (const r of reasonRx) {
+    const m = r.rx.exec(text);
+    if (m) return i18n.t(`reason.${r.key}`, Object.fromEntries(r.names.map((n, i) => [n, m[i + 1].split(", ").map(cn).join(", ")])));
+  }
+  const cut = text.indexOf(": ");
+  if (cut > 0) {
+    const head = reasonText(text.slice(0, cut));
+    if (head !== text.slice(0, cut)) return `${head}: ${text.slice(cut + 2)}`;
+  }
+  return text;
+}
+
+// ---------------------------------------------------------------- game content names
+// Content data (packages/shared/src/data/*.json, world manifests) is authored in English. Names are translated by
+// their English text: one entry covers a talent and the skill it grants. Missing names fall back to English.
+const CONTENT: Record<string, Record<string, string>> = { ru: contentRu };
+
+/** Content name (item, skill, talent, branch, mob, zone, form, quest) → current language. */
+export function cn(name: string | undefined | null): string {
+  if (!name) return name ?? "";
+  return CONTENT[i18n.resolvedLanguage ?? "en"]?.[name] ?? name;
+}
+
+/** Toast params from the server: string values are content names (item, mob, form …). */
+export function toastParams(params?: Record<string, string | number>): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params ?? {})) out[k] = typeof v === "string" ? cn(v) : v;
+  return out;
+}
+
+/** Ritual window strings (ritual.* in the locales). */
+export const rt = (key: string, opts?: Record<string, unknown>): string => String(i18n.t(`ritual.${key}`, opts as never));
