@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { shapeSdf } from "@twilka/shared";
+import { SIGHT_RANGE, SIGHT_STEP, sightBlocked } from "@twilka/shared";
 import { worldClient } from "./worldClient";
 
 /**
@@ -13,11 +13,8 @@ import { worldClient } from "./worldClient";
  * One set of uniforms (objects shared by every patched program) is updated once per frame by updateSight().
  */
 
-export const SIGHT_RANGE = 26; // m, sight radius; beyond it the world is in sight shadow
 const RAYS = 360;
-const STEP = 0.5; // m along a ray
 const START = 0.7; // m: the hero's own cell never blocks
-const DROP = 2.0; // m: a blocked cell this far below the eye (cliff edge seen from above) doesn't block
 const SHADOW = 0.42; // brightness in sight shadow
 const XRAY_RADIUS = 2.4; // m, see-through circle around the hero (world units at the hero's depth)
 const XRAY_KEEP = 0.12; // share of pixels kept at the circle centre
@@ -147,20 +144,13 @@ function castRays(x: number, y: number, z: number): boolean {
   const field = worldClient.field;
   const index = worldClient.index;
   if (!field || !index || !field.chunkAt(x, z)) return false;
-  const waters = index.waters ?? [];
-  const blocks = (px: number, pz: number) => {
-    if (field.navAt(px, pz) !== 0) return false;
-    const h = field.heightAt(px, pz);
-    if (h < y - DROP) return false; // looking down over an edge
-    for (const w of waters) if (h < w.level && shapeSdf(w.shape, px, pz) < 0) return false; // open water
-    return true;
-  };
+  const blocks = (px: number, pz: number) => sightBlocked(field, index.waters, px, pz, y); // shared with the server
   for (let i = 0; i < RAYS; i++) {
     const a = ((i + 0.5) / RAYS - 0.5) * Math.PI * 2;
     const dx = Math.cos(a);
     const dz = Math.sin(a);
     let d = START;
-    for (; d < SIGHT_RANGE; d += STEP) if (blocks(x + dx * d, z + dz * d)) break;
+    for (; d < SIGHT_RANGE; d += SIGHT_STEP) if (blocks(x + dx * d, z + dz * d)) break;
     losData[i * 4] = Math.min(255, Math.round((Math.min(d, SIGHT_RANGE) / SIGHT_RANGE) * 255));
   }
   losTex.needsUpdate = true;
