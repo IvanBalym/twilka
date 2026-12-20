@@ -299,7 +299,7 @@ function Atmosphere({ index }: { index: WorldIndex }) {
   const amb = useRef<THREE.AmbientLight>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const state = useMemo(() => {
-    const b = index.biomes[0]?.ambience ?? {};
+    const b = (index.biomes.find((x) => x.id === index.defaultBiome) ?? index.biomes[0])?.ambience ?? {};
     return {
       sky: new THREE.Color(b.sky ?? "#9fc5e8"),
       fog: new THREE.Fog(b.fog?.color ?? "#a9c7d8", (b.fog?.near ?? 40) + FOG_OFFSET, (b.fog?.far ?? 110) + FOG_OFFSET),

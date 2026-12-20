@@ -118,6 +118,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
     res: b.res,
     verts: n,
     cliffStep: def.cliffStep,
+    defaultBiome: def.defaultBiome,
     chunks: { x: chunksX, z: chunksZ },
     biomes: model.biomeIds.map((id) => {
       const bd = lib.biomes[id];

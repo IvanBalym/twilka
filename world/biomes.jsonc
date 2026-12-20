@@ -100,5 +100,18 @@
     ],
     "particles": [{ "type": "dragonflies", "density": 0.3 }],
     "ambience": { "fog": { "color": "#6a8a85", "near": 30, "far": 85 } }
+  },
+  {
+    // The Ossuary and other crypt/catacomb interiors (twilka-assets style.json → biomes.catacomb, LUT crypt).
+    // Floors carved into 3.5 m rock (cliff level 1 everywhere, halls at level 0). No biome mobs: spawns are placed.
+    "id": "catacomb", "name": "Катакомбы", "vegetationTint": "#7a6a58", "color": "#2a2630",
+    "ground": [{ "material": "crypt_tiles", "weight": 50 }, { "material": "gravel", "weight": 20 }, { "material": "rock_dark", "weight": 15 }],
+    "cliffMaterial": "rock_dark",
+    "doodads": [
+      { "set": "crypt_ruins", "density": 0.3, "where": { "nearCliff": 2 } },
+      { "set": "cliff_edge_rocks", "density": 0.35, "where": { "nearCliff": 1.5 }, "maxSlope": 90 }
+    ],
+    "particles": [{ "type": "ground_fog", "density": 0.6 }, { "type": "embers", "density": 0.05 }],
+    "ambience": { "sky": "#0b0a10", "fog": { "color": "#120e18", "near": 14, "far": 34 }, "ambient": 0.35, "sun": 0.45, "music": "crypt_approach" }
   }
 ]

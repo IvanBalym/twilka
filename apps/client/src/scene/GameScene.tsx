@@ -13,14 +13,21 @@ import { useWorld, worldClient } from "../world/worldClient";
 /**
  * Canvas живёт всё время игры: при переходе через портал меняется только содержимое зоны,
  * WebGL-контекст, шейдеры и загруженные модели переиспользуются.
- * "world" — открытый мир из чанков; остальные зоны (подземелья) — старые ручные карты.
+ * "world" — открытый мир из чанков; подземелья с `world` в zones.json — тоже чанки (свой мир-инстанс),
+ * остальные — старые ручные карты.
  */
 export function GameScene() {
   const zoneId = useUi((s) => s.zoneId);
   const worldReady = useWorld((s) => s.ready);
-  const isWorld = zoneId === "world";
-  const zone = isWorld ? null : getZone(zoneId);
-  const view = useMemo(() => (isWorld ? (worldReady ? worldClient.view() : null) : zone ? legacyView(zone) : null), [isWorld, worldReady, zone]);
+  const worldId = useWorld((s) => s.id);
+  const zone = zoneId === "world" ? null : getZone(zoneId);
+  // the open world and dungeon floors built by the world builder (zones.json → world) render as chunked worlds
+  const wantWorld = zoneId === "world" ? "world" : zone?.world ?? null;
+  const isWorld = wantWorld != null;
+  const view = useMemo(
+    () => (isWorld ? (worldReady && worldId === wantWorld ? worldClient.view() : null) : zone ? legacyView(zone) : null),
+    [isWorld, worldReady, worldId, wantWorld, zone],
+  );
   return (
     <Canvas
       dpr={[1, 1.5]}

@@ -74,16 +74,21 @@ class LegacyZone implements ZoneGeometry {
 }
 
 export class OpenWorld implements ZoneGeometry {
-  readonly id = "world";
+  readonly id: string;
   readonly name: string;
-  readonly instanced = false;
+  readonly instanced: boolean;
+  readonly expRules?: ZoneDef["expRules"];
   readonly interactables: Interactable[];
   readonly mobSpawns: MobSpawn[];
   readonly field: ChunkField;
   readonly nav: NavGrid;
 
-  constructor(readonly index: WorldIndex, chunks: ReturnType<typeof parseChunk>[]) {
-    this.name = index.name;
+  /** zone: a zones.json entry with `world` (dungeon instance); without it — the open world "world" */
+  constructor(readonly index: WorldIndex, chunks: ReturnType<typeof parseChunk>[], zone?: ZoneDef) {
+    this.id = zone?.id ?? "world";
+    this.name = zone?.name ?? index.name;
+    this.instanced = !!zone?.instanced;
+    this.expRules = zone?.expRules;
     this.field = new ChunkField(index);
     for (const c of chunks) this.field.add(c);
     this.nav = new NavGrid((x, z) => this.field.navAt(x, z), index.res);
@@ -102,7 +107,7 @@ export class OpenWorld implements ZoneGeometry {
     this.mobSpawns = index.spawns.map((s) => ({ mobId: s.mob, x: s.x, z: s.z, count: s.count, radius: s.radius, level: s.level, respawnMs: s.respawnMs }));
   }
 
-  static load(dir: string): OpenWorld {
+  static load(dir: string, zone?: ZoneDef): OpenWorld {
     const index = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8")) as WorldIndex;
     const chunks: ReturnType<typeof parseChunk>[] = [];
     for (let cj = 0; cj < index.chunks.z; cj++)
@@ -111,7 +116,7 @@ export class OpenWorld implements ZoneGeometry {
         const json = JSON.parse(fs.readFileSync(path.join(dir, "chunks", `${id}.json`), "utf8")) as WorldChunkJson;
         chunks.push(parseChunk(json, fs.readFileSync(path.join(dir, "chunks", `${id}.bin`))));
       }
-    return new OpenWorld(index, chunks);
+    return new OpenWorld(index, chunks, zone);
   }
 
   spawnPoint(key?: string) {
@@ -148,6 +153,8 @@ export class OpenWorld implements ZoneGeometry {
 
 const cache = new Map<string, ZoneGeometry>();
 export const WORLD_DIR = process.env.WORLD_DIR || path.resolve(__dirname, "../../client/public/world");
+/** instances built by `npm run world -- build --world <id>` (dungeon floors) */
+export const WORLDS_DIR = process.env.WORLDS_DIR || path.resolve(__dirname, "../../client/public/worlds");
 
 export function getGeometry(zoneId: string): ZoneGeometry | undefined {
   const hit = cache.get(zoneId);
@@ -162,7 +169,15 @@ export function getGeometry(zoneId: string): ZoneGeometry | undefined {
     console.log(`[world] loaded “${g.name}”: ${(g as OpenWorld).field.chunks.size} chunks, ${g.mobSpawns.length} spawns`);
   } else {
     const z = getZone(zoneId);
-    if (z) g = new LegacyZone(z);
+    if (z?.world) {
+      const dir = path.join(WORLDS_DIR, z.world);
+      if (!fs.existsSync(path.join(dir, "index.json"))) {
+        console.error(`[world] no data for ${z.world} in ${WORLDS_DIR} — run: npm run world -- build --world ${z.world}`);
+        return undefined;
+      }
+      g = OpenWorld.load(dir, z);
+      console.log(`[world] loaded zone “${zoneId}” from ${z.world}: ${(g as OpenWorld).field.chunks.size} chunks, ${g.mobSpawns.length} spawns`);
+    } else if (z) g = new LegacyZone(z);
   }
   if (g) cache.set(zoneId, g);
   return g;

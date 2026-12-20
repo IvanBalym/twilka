@@ -586,9 +586,10 @@
   },
   "dungeon": {
     "id": "dungeon",
-    "name": "Crypt of the Bone Lord",
+    "name": "The Ossuary — Floor I",
     "safe": false,
     "instanced": true,
+    "world": "ossuary_1",
     "width": 24,
     "depth": 64,
     "ground": "#2a2630",

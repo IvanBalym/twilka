@@ -3,6 +3,8 @@
  * world — сборка открытого мира из рецептов.
  *
  *   world build                 рецепты → apps/client/public/world + превью + проверки
+ *   world build --all           открытый мир и все инстансы (world/instances/<id>)
+ *   … --world <id>              любая команда для инстанса: world/instances/<id> → apps/client/public/worlds/<id>
  *   world preview [--layer full|biome|height|walk|ground] [--at x,z --radius r] [--ppm 8] [--out file.png]
  *   world validate              только проверки
  *   world inspect --at x,z      что в точке
@@ -45,13 +47,38 @@ function args(argv: string[]) {
   return { out, pos };
 }
 
-function load(root: string, quiet = false): Baked {
-  const worldDir = path.join(root, "world");
+/**
+ * Which world: the open world (`world/`, id "world") or an instance (`world/instances/<id>/`, e.g. a dungeon floor).
+ * Instances have their own world.jsonc, regions/, edits.json, previews/ and tiled/; catalog, sets, biomes and
+ * materials are shared from `world/`. Output: apps/client/public/world or apps/client/public/worlds/<id>.
+ */
+interface Target {
+  id: string;
+  dir: string;
+  libDir: string;
+  outDir: string;
+  previews: string;
+}
+
+function target(root: string, id: string | undefined): Target {
+  const libDir = path.join(root, "world");
+  if (!id || id === "world") return { id: "world", dir: libDir, libDir, outDir: path.join(root, "apps", "client", "public", "world"), previews: path.join(libDir, "previews") };
+  const dir = path.join(libDir, "instances", id);
+  if (!fs.existsSync(path.join(dir, "world.jsonc"))) throw new Error(`Нет мира ${id}: ${path.relative(root, dir)}/world.jsonc`);
+  return { id, dir, libDir, outDir: path.join(root, "apps", "client", "public", "worlds", id), previews: path.join(dir, "previews") };
+}
+
+function instanceIds(root: string) {
+  const d = path.join(root, "world", "instances");
+  return fs.existsSync(d) ? fs.readdirSync(d).filter((n) => fs.existsSync(path.join(d, n, "world.jsonc"))).sort() : [];
+}
+
+function load(t: Target, quiet = false): Baked {
   const t0 = Date.now();
-  const lib = loadLibrary(worldDir);
-  const { def, recipes } = loadWorld(worldDir);
+  const lib = loadLibrary(t.libDir);
+  const { def, recipes } = loadWorld(t.dir);
   const model = new WorldModel(def, lib, recipes);
-  const b = bake(model, loadEdits(worldDir), quiet ? () => {} : (s) => console.log(s));
+  const b = bake(model, loadEdits(t.dir), quiet ? () => {} : (s) => console.log(s));
   if (!quiet) console.log(`  запекание: ${((Date.now() - t0) / 1000).toFixed(1)} с`);
   return b;
 }
@@ -74,13 +101,23 @@ function main() {
   const [cmd = "build", ...rest] = process.argv.slice(2);
   const { out: opt } = args(rest);
   const root = findRoot(process.cwd());
-  const previews = path.join(root, "world", "previews");
+  const t = target(root, opt.world);
+  const previews = t.previews;
   fs.mkdirSync(previews, { recursive: true });
 
+  if (cmd === "build" && opt.all) {
+    // open world + every instance, each in its own process-free pass
+    for (const id of ["world", ...instanceIds(root)]) {
+      process.argv = [process.argv[0], process.argv[1], "build", "--world", id];
+      main();
+    }
+    return;
+  }
+
   if (cmd === "build") {
-    console.log("world build");
-    const b = load(root);
-    const outDir = path.join(root, "apps", "client", "public", "world");
+    console.log(`world build${t.id === "world" ? "" : ` --world ${t.id}`}`);
+    const b = load(t);
+    const outDir = t.outDir;
     const stats = writeOutput(b, outDir);
     for (const layer of ["full", "biome", "height", "walk"] as Layer[]) fs.writeFileSync(path.join(previews, `${layer}.png`), renderPreview(b, layer));
     const issues = validate(b, stats);
@@ -102,7 +139,7 @@ function main() {
   }
 
   if (cmd === "preview") {
-    const b = load(root, true);
+    const b = load(t, true);
     const layer = (opt.layer as Layer) || "full";
     let view = {};
     if (opt.at) {
@@ -117,7 +154,7 @@ function main() {
   }
 
   if (cmd === "validate" || cmd === "stats") {
-    const b = load(root, true);
+    const b = load(t, true);
     const stats = chunkStatsOnly(b);
     if (cmd === "stats") {
       const top = [...stats].sort((a, c) => c.tris - a.tris).slice(0, 10);
@@ -131,20 +168,20 @@ function main() {
   if (cmd === "inspect") {
     if (!opt.at) throw new Error("нужно --at x,z");
     const [x, z] = opt.at.split(",").map(Number);
-    console.log(inspectAt(load(root, true), x, z));
+    console.log(inspectAt(load(t, true), x, z));
     return;
   }
 
   if (cmd === "tiled") {
-    const b = load(root, true);
-    const { recipes, def } = loadWorld(path.join(root, "world"));
-    const r = exportTiled(b, recipes, def.steps || [], path.join(root, "world"), { ppm: Number(opt.ppm || 8), tile: def.cliffStep });
+    const b = load(t, true);
+    const { recipes, def } = loadWorld(t.dir);
+    const r = exportTiled(b, recipes, def.steps || [], t.dir, { ppm: Number(opt.ppm || 8), tile: def.cliffStep });
     console.log(`${path.relative(root, r.file)}: ${r.layers} layers, ${r.objects} objects`);
     return;
   }
 
   if (cmd === "tiled-import") {
-    const worldDir = path.join(root, "world");
+    const worldDir = t.dir;
     const { recipes, def } = loadWorld(worldDir);
     const r = importTiled(worldDir, recipes, def.steps || [], { dry: !!opt.dry, force: !!opt.force });
     console.log(r.changes.length ? `Changes${opt.dry ? " (dry run)" : ""}:` : "No changes in recipe objects.");
@@ -156,13 +193,13 @@ function main() {
     }
     if (r.written.length) {
       console.log(`written: ${r.written.join(", ")}`);
-      const b = load(root, true);
+      const b = load(t, true);
       const issues = validate(b, chunkStatsOnly(b));
       printIssues(issues);
       // step indices may have shifted: refresh the map (notes are kept)
       const again = loadWorld(worldDir);
       exportTiled(b, again.recipes, again.def.steps || [], worldDir, { ppm: Number(opt.ppm || 8), tile: def.cliffStep });
-      console.log("world/tiled/world.tmj re-exported");
+      console.log(`${path.relative(root, path.join(worldDir, "tiled", "world.tmj"))} re-exported`);
       if (issues.some((i) => i.level === "error")) process.exitCode = 1;
     }
     return;

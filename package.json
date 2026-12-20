@@ -10,7 +10,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm run world -- build && npm run build -w @twilka/client",
+    "build": "npm run world -- build --all && npm run build -w @twilka/client",
     "start": "npm run start -w @twilka/server",
     "serve": "npm run build && npm start",
     "dev:server": "npm run dev -w @twilka/server",

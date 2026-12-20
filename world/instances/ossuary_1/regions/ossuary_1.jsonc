@@ -1,0 +1,80 @@
+// The Ossuary, floor I: entrance hall → corridor → column gallery (+ east niche) → bend → round hall of the Bone Lord.
+// Halls are carved out of 3.5 m rock: cliff level 1 everywhere, then level 0 shapes (later cliff steps win).
+// Mobs don't respawn inside the instance (respawnMs null). rot is in degrees; fronts face +Z (south) at 0.
+{
+  "region": {
+    "id": "ossuary_1",
+    "name": "The Ossuary",
+    "shape": { "rect": [-32, -48, 32, 48] },
+    "biome": "catacomb",
+    "edge": 0,
+    "levelBand": [6, 10],
+    "music": "crypt_approach"
+  },
+  "steps": [
+    // --- Rock and carved halls ---
+    { "cliff": { "level": 1, "jag": 0, "shape": "all" } },
+    { "cliff": { "level": 0, "jag": 0.3, "shape": { "rect": [-7, 22, 7, 37] } } },
+    { "cliff": { "level": 0, "jag": 0.2, "shape": { "rect": [-3, 16, 3, 23] } } },
+    { "cliff": { "level": 0, "jag": 0.3, "shape": { "rect": [-11, 0, 11, 17] } } },
+    { "cliff": { "level": 0, "jag": 0.3, "shape": { "rect": [10, 6, 16, 12] } } },
+    { "cliff": { "level": 0, "jag": 0.3, "shape": { "polygon": [[-9, 1], [-3, 1], [-1, -8], [-1, -14], [-7, -14], [-9, -6]] } } },
+    { "cliff": { "level": 0, "jag": 0.4, "shape": { "circle": [0, -24, 11] } } },
+
+    // --- Entrance hall: way out, checkpoint altar ---
+    { "player_spawn": { "id": "default", "at": [0, 28] } },
+    { "interactable": { "id": "d_exit", "type": "portal", "name": "Crypt Exit", "action": "Leave the crypt", "at": [0, 34], "radius": 2.4, "targetZone": "world", "targetSpawn": "crypt_return" } },
+    { "light": { "at": [0, 34], "y": 2, "color": "#78d9e4", "intensity": 4, "radius": 8, "flicker": true } },
+    { "place": { "model": "ruin_column_01", "at": [-3.5, 33], "rot": 0 } },
+    { "place": { "model": "ruin_column_02", "at": [3.5, 33], "rot": 180 } },
+    { "interactable": { "id": "d_fire", "type": "campfire", "name": "Checkpoint Altar", "action": "Touch the altar", "at": [4, 26.5], "radius": 2.2 } },
+    { "place": { "model": "ruin_altar_01", "at": [5.4, 26.5], "rot": -90 } },
+    { "place": { "model": "prop_candles_01", "at": [5.6, 24.8] } },
+    { "light": { "at": [4.5, 26.5], "y": 1.4, "color": "#ffb45a", "intensity": 3, "radius": 7, "flicker": true } },
+    { "place": { "model": "ruin_rubble_01", "at": [-5, 24], "rot": 30 } },
+
+    // --- Corridor ---
+    { "place": { "model": "prop_torch_wall_01", "at": [-2.7, 19.5], "rot": 90 } },
+    { "place": { "model": "prop_torch_wall_01", "at": [2.7, 19.5], "rot": -90 } },
+    { "light": { "at": [0, 19.5], "y": 2.2, "color": "#ff9a4a", "intensity": 3, "radius": 7, "flicker": true } },
+
+    // --- Column gallery: two rows of columns, sarcophagi along the walls, two packs ---
+    { "place": { "model": "ruin_column_01", "at": [-5, 13], "rot": 0 } },
+    { "place": { "model": "ruin_column_03", "at": [5, 13], "rot": 90 } },
+    { "place": { "model": "ruin_column_02", "at": [-5, 8], "rot": 180 } },
+    { "place": { "model": "ruin_column_04", "at": [5, 8], "rot": 0 } },
+    { "place": { "model": "ruin_column_01", "at": [-5, 3], "rot": -90 } },
+    { "place": { "model": "ruin_column_02", "at": [5, 3], "rot": 0 } },
+    { "place": { "model": "grave_stone_04", "at": [-9.3, 12], "rot": 90 } },
+    { "place": { "model": "grave_stone_04", "at": [-9.3, 6], "rot": 90 } },
+    { "place": { "model": "grave_stone_04", "at": [9.3, 15], "rot": -90 } },
+    { "place": { "model": "grave_stone_04", "at": [9.3, 3], "rot": -90 } },
+    { "place": { "model": "prop_candles_02", "at": [-8.8, 9] } },
+    { "place": { "model": "prop_candles_01", "at": [8.8, 13] } },
+    { "light": { "at": [0, 8], "y": 2.5, "color": "#78d9e4", "intensity": 3, "radius": 9, "flicker": true } },
+    { "spawn": { "mob": "skeleton_warrior", "at": [-4, 14], "count": 2, "radius": 2, "level": [6, 6], "respawnMs": null } },
+    { "spawn": { "mob": "skeleton_warrior", "at": [1.5, 5], "count": 2, "radius": 2, "level": [6, 7], "respawnMs": null } },
+    // East niche: the Company's burial ledger and a chest
+    { "place": { "model": "prop_chest_01", "at": [14.5, 9], "rot": -90 } },
+    { "place": { "model": "prop_candles_01", "at": [14.6, 7.2] } },
+    { "place": { "model": "ruin_rubble_02", "at": [13, 11], "rot": 60 } },
+
+    // --- Bend to the round hall ---
+    { "spawn": { "mob": "skeleton_warrior", "at": [-4, -7], "count": 3, "radius": 2.5, "level": [7, 7], "respawnMs": null } },
+    { "place": { "model": "ruin_rubble_01", "at": [-7.5, -2], "rot": -15 } },
+
+    // --- Round hall of the Bone Lord: ring of columns, shrine at the back ---
+    { "place": { "model": "ruin_column_01", "at": [-8, -21], "rot": 0 } },
+    { "place": { "model": "ruin_column_03", "at": [8, -21], "rot": 45 } },
+    { "place": { "model": "ruin_column_02", "at": [-6.5, -30], "rot": 90 } },
+    { "place": { "model": "ruin_column_04", "at": [6.5, -30], "rot": 0 } },
+    { "place": { "model": "ruin_shrine_01", "at": [0, -32.5], "rot": 0 } },
+    { "place": { "model": "prop_candles_02", "at": [-2.4, -31] } },
+    { "place": { "model": "prop_candles_02", "at": [2.4, -31] } },
+    { "place": { "model": "prop_chalice_01", "at": [0, -30.8] } },
+    { "light": { "at": [-4.5, -28], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 9, "flicker": true } },
+    { "light": { "at": [4.5, -28], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 9, "flicker": true } },
+    { "spawn": { "mob": "skeleton_lord", "at": [0, -22], "count": 1, "radius": 0, "level": [10, 10], "respawnMs": null } },
+    { "camera_region": { "shape": { "circle": [0, -22, 11] }, "distance": 21, "pitch": 52 } }
+  ]
+}

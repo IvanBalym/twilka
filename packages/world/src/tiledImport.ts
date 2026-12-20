@@ -137,8 +137,13 @@ export function fmt(v: unknown): string {
   return JSON.stringify(v);
 }
 
-/** Numbers equal within 2 cm, recursively */
+/** rect corners in any order → [minX, minZ, maxX, maxZ] */
+const normRect = (r: number[]) => [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])];
+
+/** Numbers equal within 2 cm, recursively (rects compare by their corners in any order) */
 function same(a: unknown, b: unknown): boolean {
+  const ra = (a as { rect?: number[] })?.rect, rb = (b as { rect?: number[] })?.rect;
+  if (Array.isArray(ra) && Array.isArray(rb)) return same(normRect(ra), normRect(rb));
   if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) < 0.02;
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, k) => same(x, b[k]));
   if (a && b && typeof a === "object" && typeof b === "object") {

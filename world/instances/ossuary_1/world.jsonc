@@ -1,0 +1,16 @@
+// The Ossuary, floor I — dungeon instance under Lantern Hill (twilka-assets docs/WORLD_MAP.md → dungeons).
+// Built like the open world (npm run world -- build --world ossuary_1 → apps/client/public/worlds/ossuary_1);
+// catalog, sets, biomes and materials are shared from world/. The zone "dungeon" (zones.json) points here.
+// Local coordinates: −Z is north; the player enters from the south and walks north to the Bone Lord.
+{
+  "name": "The Ossuary — Floor I",
+  "seed": 77,
+  "bounds": [-32, -48, 32, 48],
+  "chunkSize": 32,
+  "resolution": 0.5,
+  "cliffStep": 3.5,
+  "defaultBiome": "catacomb",
+  "baseNoise": { "amplitude": 0.08, "scale": 0.08 },
+  "regions": ["ossuary_1"],
+  "steps": []
+}

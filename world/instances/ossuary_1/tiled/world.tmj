@@ -1,0 +1,1881 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.12.2",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "infinite": false,
+ "width": 19,
+ "height": 28,
+ "tilewidth": 28,
+ "tileheight": 28,
+ "nextlayerid": 9,
+ "nextobjectid": 3000,
+ "tilesets": [],
+ "layers": [
+  {
+   "id": 1,
+   "name": "preview",
+   "type": "imagelayer",
+   "image": "full.png",
+   "x": 0,
+   "y": 0,
+   "offsetx": 0,
+   "offsety": 0,
+   "opacity": 1,
+   "visible": true,
+   "locked": true,
+   "repeatx": false,
+   "repeaty": false
+  },
+  {
+   "id": 2,
+   "name": "world",
+   "type": "group",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "properties": [
+    {
+     "name": "file",
+     "type": "string",
+     "value": "world.jsonc"
+    },
+    {
+     "name": "group",
+     "type": "int",
+     "value": 0
+    },
+    {
+     "name": "hash",
+     "type": "string",
+     "value": "fa6fc335a759"
+    }
+   ],
+   "layers": [
+    {
+     "id": 3,
+     "name": "terrain",
+     "type": "objectgroup",
+     "draworder": "index",
+     "x": 0,
+     "y": 0,
+     "opacity": 1,
+     "visible": true,
+     "color": "#ffd166",
+     "objects": [],
+     "properties": []
+    },
+    {
+     "id": 4,
+     "name": "objects",
+     "type": "objectgroup",
+     "draworder": "index",
+     "x": 0,
+     "y": 0,
+     "opacity": 1,
+     "visible": true,
+     "color": "#ffd166",
+     "objects": [],
+     "properties": []
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "ossuary_1",
+   "type": "group",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "properties": [
+    {
+     "name": "file",
+     "type": "string",
+     "value": "regions/ossuary_1.jsonc"
+    },
+    {
+     "name": "group",
+     "type": "int",
+     "value": 1
+    },
+    {
+     "name": "hash",
+     "type": "string",
+     "value": "4316bd375d60"
+    }
+   ],
+   "layers": [
+    {
+     "id": 6,
+     "name": "terrain",
+     "type": "objectgroup",
+     "draworder": "index",
+     "x": 0,
+     "y": 0,
+     "opacity": 1,
+     "visible": true,
+     "color": "#06d6a0",
+     "objects": [
+      {
+       "id": 2999,
+       "name": "The Ossuary",
+       "type": "region",
+       "x": 0,
+       "y": 0,
+       "width": 512,
+       "height": 768,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": -1
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "ossuary_1"
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "value": "The Ossuary"
+        },
+        {
+         "name": "biome",
+         "type": "string",
+         "value": "catacomb"
+        },
+        {
+         "name": "edge",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "levelBand",
+         "type": "string",
+         "value": "[6,10]"
+        },
+        {
+         "name": "music",
+         "type": "string",
+         "value": "crypt_approach"
+        }
+       ]
+      },
+      {
+       "id": 2001,
+       "name": "level 0",
+       "type": "cliff",
+       "x": 200,
+       "y": 560,
+       "width": 112,
+       "height": 120,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 1
+        },
+        {
+         "name": "level",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "jag",
+         "type": "float",
+         "value": 0.3
+        }
+       ]
+      },
+      {
+       "id": 2002,
+       "name": "level 0",
+       "type": "cliff",
+       "x": 232,
+       "y": 512,
+       "width": 48,
+       "height": 56,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 2
+        },
+        {
+         "name": "level",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "jag",
+         "type": "float",
+         "value": 0.2
+        }
+       ]
+      },
+      {
+       "id": 2003,
+       "name": "level 0",
+       "type": "cliff",
+       "x": 168,
+       "y": 384,
+       "width": 176,
+       "height": 136,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "level",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "jag",
+         "type": "float",
+         "value": 0.3
+        }
+       ]
+      },
+      {
+       "id": 2004,
+       "name": "level 0",
+       "type": "cliff",
+       "x": 336,
+       "y": 432,
+       "width": 48,
+       "height": 48,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 4
+        },
+        {
+         "name": "level",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "jag",
+         "type": "float",
+         "value": 0.3
+        }
+       ]
+      },
+      {
+       "id": 2005,
+       "name": "level 0",
+       "type": "cliff",
+       "x": 184,
+       "y": 392,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "polygon": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 48,
+         "y": 0
+        },
+        {
+         "x": 64,
+         "y": -72
+        },
+        {
+         "x": 64,
+         "y": -120
+        },
+        {
+         "x": 16,
+         "y": -120
+        },
+        {
+         "x": 0,
+         "y": -56
+        }
+       ],
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 5
+        },
+        {
+         "name": "level",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "jag",
+         "type": "float",
+         "value": 0.3
+        }
+       ]
+      },
+      {
+       "id": 2006,
+       "name": "level 0",
+       "type": "cliff",
+       "x": 168,
+       "y": 104,
+       "width": 176,
+       "height": 176,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 6
+        },
+        {
+         "name": "level",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "jag",
+         "type": "float",
+         "value": 0.4
+        }
+       ]
+      },
+      {
+       "id": 2051,
+       "name": "",
+       "type": "camera_region",
+       "x": 168,
+       "y": 120,
+       "width": 176,
+       "height": 176,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 51
+        },
+        {
+         "name": "distance",
+         "type": "int",
+         "value": 21
+        },
+        {
+         "name": "pitch",
+         "type": "int",
+         "value": 52
+        }
+       ]
+      }
+     ],
+     "properties": []
+    },
+    {
+     "id": 7,
+     "name": "objects",
+     "type": "objectgroup",
+     "draworder": "index",
+     "x": 0,
+     "y": 0,
+     "opacity": 1,
+     "visible": true,
+     "color": "#06d6a0",
+     "objects": [
+      {
+       "id": 2007,
+       "name": "default",
+       "type": "player_spawn",
+       "x": 256,
+       "y": 608,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 7
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "default"
+        }
+       ]
+      },
+      {
+       "id": 2008,
+       "name": "d_exit",
+       "type": "interactable",
+       "x": 256,
+       "y": 656,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 8
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "d_exit"
+        },
+        {
+         "name": "type",
+         "type": "string",
+         "value": "portal"
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "value": "Crypt Exit"
+        },
+        {
+         "name": "action",
+         "type": "string",
+         "value": "Leave the crypt"
+        },
+        {
+         "name": "radius",
+         "type": "float",
+         "value": 2.4
+        },
+        {
+         "name": "targetZone",
+         "type": "string",
+         "value": "world"
+        },
+        {
+         "name": "targetSpawn",
+         "type": "string",
+         "value": "crypt_return"
+        }
+       ]
+      },
+      {
+       "id": 2009,
+       "name": "",
+       "type": "light",
+       "x": 256,
+       "y": 656,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 9
+        },
+        {
+         "name": "y",
+         "type": "int",
+         "value": 2
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#78d9e4"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 4
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 8
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 2010,
+       "name": "ruin_column_01",
+       "type": "place",
+       "x": 228,
+       "y": 648,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 10
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 2011,
+       "name": "ruin_column_02",
+       "type": "place",
+       "x": 284,
+       "y": 648,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 11
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 180
+        }
+       ]
+      },
+      {
+       "id": 2012,
+       "name": "d_fire",
+       "type": "interactable",
+       "x": 288,
+       "y": 596,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 12
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "d_fire"
+        },
+        {
+         "name": "type",
+         "type": "string",
+         "value": "campfire"
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "value": "Checkpoint Altar"
+        },
+        {
+         "name": "action",
+         "type": "string",
+         "value": "Touch the altar"
+        },
+        {
+         "name": "radius",
+         "type": "float",
+         "value": 2.2
+        }
+       ]
+      },
+      {
+       "id": 2013,
+       "name": "ruin_altar_01",
+       "type": "place",
+       "x": 299.2,
+       "y": 596,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 13
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_altar_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -90
+        }
+       ]
+      },
+      {
+       "id": 2014,
+       "name": "prop_candles_01",
+       "type": "place",
+       "x": 300.8,
+       "y": 582.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 14
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_candles_01"
+        }
+       ]
+      },
+      {
+       "id": 2015,
+       "name": "",
+       "type": "light",
+       "x": 292,
+       "y": 596,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 15
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 1.4
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#ffb45a"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 7
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 2016,
+       "name": "ruin_rubble_01",
+       "type": "place",
+       "x": 216,
+       "y": 576,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 16
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_rubble_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 30
+        }
+       ]
+      },
+      {
+       "id": 2017,
+       "name": "prop_torch_wall_01",
+       "type": "place",
+       "x": 234.4,
+       "y": 540,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 17
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_torch_wall_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 2018,
+       "name": "prop_torch_wall_01",
+       "type": "place",
+       "x": 277.6,
+       "y": 540,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 18
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_torch_wall_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -90
+        }
+       ]
+      },
+      {
+       "id": 2019,
+       "name": "",
+       "type": "light",
+       "x": 256,
+       "y": 540,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 19
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 2.2
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#ff9a4a"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 7
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 2020,
+       "name": "ruin_column_01",
+       "type": "place",
+       "x": 216,
+       "y": 488,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 20
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 2021,
+       "name": "ruin_column_03",
+       "type": "place",
+       "x": 296,
+       "y": 488,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 21
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 2022,
+       "name": "ruin_column_02",
+       "type": "place",
+       "x": 216,
+       "y": 448,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 22
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 180
+        }
+       ]
+      },
+      {
+       "id": 2023,
+       "name": "ruin_column_04",
+       "type": "place",
+       "x": 296,
+       "y": 448,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 23
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 2024,
+       "name": "ruin_column_01",
+       "type": "place",
+       "x": 216,
+       "y": 408,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 24
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -90
+        }
+       ]
+      },
+      {
+       "id": 2025,
+       "name": "ruin_column_02",
+       "type": "place",
+       "x": 296,
+       "y": 408,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 25
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 2026,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 181.6,
+       "y": 480,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 26
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 2027,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 181.6,
+       "y": 432,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 27
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 2028,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 330.4,
+       "y": 504,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 28
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -90
+        }
+       ]
+      },
+      {
+       "id": 2029,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 330.4,
+       "y": 408,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 29
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -90
+        }
+       ]
+      },
+      {
+       "id": 2030,
+       "name": "prop_candles_02",
+       "type": "place",
+       "x": 185.6,
+       "y": 456,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 30
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_candles_02"
+        }
+       ]
+      },
+      {
+       "id": 2031,
+       "name": "prop_candles_01",
+       "type": "place",
+       "x": 326.4,
+       "y": 488,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 31
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_candles_01"
+        }
+       ]
+      },
+      {
+       "id": 2032,
+       "name": "",
+       "type": "light",
+       "x": 256,
+       "y": 448,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 32
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 2.5
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#78d9e4"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 9
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 2033,
+       "name": "skeleton_warrior",
+       "type": "spawn",
+       "x": 224,
+       "y": 496,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 33
+        },
+        {
+         "name": "mob",
+         "type": "string",
+         "value": "skeleton_warrior"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 2
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 2
+        },
+        {
+         "name": "level",
+         "type": "string",
+         "value": "[6,6]"
+        },
+        {
+         "name": "respawnMs",
+         "type": "string",
+         "value": "null"
+        }
+       ]
+      },
+      {
+       "id": 2034,
+       "name": "skeleton_warrior",
+       "type": "spawn",
+       "x": 268,
+       "y": 424,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 34
+        },
+        {
+         "name": "mob",
+         "type": "string",
+         "value": "skeleton_warrior"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 2
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 2
+        },
+        {
+         "name": "level",
+         "type": "string",
+         "value": "[6,7]"
+        },
+        {
+         "name": "respawnMs",
+         "type": "string",
+         "value": "null"
+        }
+       ]
+      },
+      {
+       "id": 2035,
+       "name": "prop_chest_01",
+       "type": "place",
+       "x": 372,
+       "y": 456,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 35
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_chest_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -90
+        }
+       ]
+      },
+      {
+       "id": 2036,
+       "name": "prop_candles_01",
+       "type": "place",
+       "x": 372.8,
+       "y": 441.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 36
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_candles_01"
+        }
+       ]
+      },
+      {
+       "id": 2037,
+       "name": "ruin_rubble_02",
+       "type": "place",
+       "x": 360,
+       "y": 472,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 37
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_rubble_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 60
+        }
+       ]
+      },
+      {
+       "id": 2038,
+       "name": "skeleton_warrior",
+       "type": "spawn",
+       "x": 224,
+       "y": 328,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 38
+        },
+        {
+         "name": "mob",
+         "type": "string",
+         "value": "skeleton_warrior"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "radius",
+         "type": "float",
+         "value": 2.5
+        },
+        {
+         "name": "level",
+         "type": "string",
+         "value": "[7,7]"
+        },
+        {
+         "name": "respawnMs",
+         "type": "string",
+         "value": "null"
+        }
+       ]
+      },
+      {
+       "id": 2039,
+       "name": "ruin_rubble_01",
+       "type": "place",
+       "x": 196,
+       "y": 368,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 39
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_rubble_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -15
+        }
+       ]
+      },
+      {
+       "id": 2040,
+       "name": "ruin_column_01",
+       "type": "place",
+       "x": 192,
+       "y": 216,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 40
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 2041,
+       "name": "ruin_column_03",
+       "type": "place",
+       "x": 320,
+       "y": 216,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 41
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 45
+        }
+       ]
+      },
+      {
+       "id": 2042,
+       "name": "ruin_column_02",
+       "type": "place",
+       "x": 204,
+       "y": 144,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 42
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 2043,
+       "name": "ruin_column_04",
+       "type": "place",
+       "x": 308,
+       "y": 144,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 43
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 2044,
+       "name": "ruin_shrine_01",
+       "type": "place",
+       "x": 256,
+       "y": 124,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 44
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_shrine_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 2045,
+       "name": "prop_candles_02",
+       "type": "place",
+       "x": 236.8,
+       "y": 136,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 45
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_candles_02"
+        }
+       ]
+      },
+      {
+       "id": 2046,
+       "name": "prop_candles_02",
+       "type": "place",
+       "x": 275.2,
+       "y": 136,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 46
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_candles_02"
+        }
+       ]
+      },
+      {
+       "id": 2047,
+       "name": "prop_chalice_01",
+       "type": "place",
+       "x": 256,
+       "y": 137.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 47
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_chalice_01"
+        }
+       ]
+      },
+      {
+       "id": 2048,
+       "name": "",
+       "type": "light",
+       "x": 220,
+       "y": 160,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 48
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 2.5
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#78d9e4"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 4
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 9
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 2049,
+       "name": "",
+       "type": "light",
+       "x": 292,
+       "y": 160,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 49
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 2.5
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#78d9e4"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 4
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 9
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 2050,
+       "name": "skeleton_lord",
+       "type": "spawn",
+       "x": 256,
+       "y": 208,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 50
+        },
+        {
+         "name": "mob",
+         "type": "string",
+         "value": "skeleton_lord"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 1
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 0
+        },
+        {
+         "name": "level",
+         "type": "string",
+         "value": "[10,10]"
+        },
+        {
+         "name": "respawnMs",
+         "type": "string",
+         "value": "null"
+        }
+       ]
+      }
+     ],
+     "properties": []
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "notes",
+   "type": "objectgroup",
+   "draworder": "index",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "color": "#ffffff",
+   "objects": [],
+   "properties": [
+    {
+     "name": "file",
+     "type": "string",
+     "value": ""
+    }
+   ]
+  }
+ ],
+ "properties": [
+  {
+   "name": "bounds",
+   "type": "string",
+   "value": "[-32,-48,32,48]"
+  },
+  {
+   "name": "ppm",
+   "type": "int",
+   "value": 8
+  },
+  {
+   "name": "tile_m",
+   "type": "float",
+   "value": 3.5
+  },
+  {
+   "name": "note",
+   "type": "string",
+   "value": "Generated by `npm run world -- tiled`. px = (x − minX)·ppm, py = (z − minZ)·ppm. Recipes are the source of truth."
+  }
+ ]
+}
