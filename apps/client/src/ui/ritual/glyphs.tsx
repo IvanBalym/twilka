@@ -1,6 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ELEMENT_COLOR, isElement, skillKind, type SkillDef, type SkillTag, type TalentNode } from "@twilka/shared";
 import { SkillIcon } from "./icons";
+import { cn, rt } from "../../i18n";
 
 /**
  * Библиотека условных обозначений Ритуала (docs/RITUAL_UI.md).
@@ -35,6 +36,14 @@ export const STATE_INFO: Record<GlyphState, { label: string; hint: string }> = {
   lockedLevel: { label: "Lv.", hint: "Opens at this level." },
   excluded: { label: "Excluded", hint: "Another capstone was taken. Chained shut." },
 };
+
+/** localized labels and hints (ritual.kind.* / ritual.state.* / ritual.link.*), English tables above as fallback */
+export const kindLabel = (k: GlyphKind) => rt(`kind.${k}.label`, { defaultValue: KIND_INFO[k].label });
+export const kindHint = (k: GlyphKind) => rt(`kind.${k}.hint`, { defaultValue: KIND_INFO[k].hint });
+export const stateLabel = (s: GlyphState) => rt(`state.${s}.label`, { defaultValue: STATE_INFO[s].label });
+export const stateHint = (s: GlyphState) => rt(`state.${s}.hint`, { defaultValue: STATE_INFO[s].hint });
+export const linkLabel = (k: keyof typeof LINK_INFO) => rt(`link.${k}.label`, { defaultValue: LINK_INFO[k].label });
+export const linkHint = (k: keyof typeof LINK_INFO) => rt(`link.${k}.hint`, { defaultValue: LINK_INFO[k].hint });
 
 export function glyphKindOf(node: TalentNode, sk?: SkillDef): GlyphKind {
   if (node.group) return "capstone";
@@ -218,12 +227,12 @@ function ChainsGlyph() {
 
 export function StateBadge({ state, level, cost }: { state: GlyphState; level?: number; cost?: number }) {
   const text =
-    state === "lockedLevel" ? `Lv.${level ?? "?"}` : state === "draft" ? `Draft · ${cost ?? 1} pt` : STATE_INFO[state].label;
+    state === "lockedLevel" ? rt("lv", { n: level ?? "?" }) : state === "draft" ? rt("badge_draft", { count: cost ?? 1 }) : stateLabel(state);
   return <span className={`rg-badge rg-badge--${state}`}>{text}</span>;
 }
 
 export function KindBadge({ kind }: { kind: GlyphKind }) {
-  return <span className={`rg-kind rg-kind--${kind}`}>{KIND_INFO[kind].label}</span>;
+  return <span className={`rg-kind rg-kind--${kind}`}>{kindLabel(kind)}</span>;
 }
 
 /** тег формы или стихии — эмалевая плашка в цвете стихии */
@@ -231,7 +240,7 @@ export function TagChip({ tag }: { tag: SkillTag | "Bleed" }) {
   const color = tag === "Bleed" ? "#ff4a3a" : isElement(tag as SkillTag) ? (tag === "Seep" ? "#8a7cff" : ELEMENT_COLOR[tag as keyof typeof ELEMENT_COLOR]) : undefined;
   return (
     <span className={`rg-tag${color ? " rg-tag--el" : ""}`} style={color ? ({ ["--el" as string]: color } as CSSProperties) : undefined}>
-      {tag}
+      {cn(tag)}
     </span>
   );
 }
@@ -243,7 +252,7 @@ export function PointsPill({ points, pulse }: { points: number; pulse?: boolean 
         <path d="M10 1 L19 10 L10 19 L1 10 Z" fill="#c89b3c" stroke="#3a2608" strokeWidth="1.4" />
         <path d="M10 4 L16 10 L10 16 L4 10 Z" fill="#ffe39a" opacity="0.6" />
       </svg>
-      <b>{points}</b> PTS
+      <b>{points}</b> {rt("pts")}
     </span>
   );
 }
@@ -336,12 +345,12 @@ export function LinkSwatch({ kind }: { kind: LinkKind }) {
 /** Подпись тегов, к которым цепляется модификатор: «→ Strike, Throw» */
 export function appliesText(sk?: SkillDef): string | null {
   const to = sk?.modifier?.appliesTo ?? sk?.primes?.appliesTo;
-  if (sk?.modifier) return `→ ${to?.length ? to.join(", ") : "any action"}`;
+  if (sk?.modifier) return `→ ${to?.length ? to.map(cn).join(", ") : rt("any_action")}`;
   return null;
 }
 
 /** «Combo after a Strike» из данных скилла */
 export function comboText(sk?: SkillDef): string | null {
   if (!sk?.combo) return null;
-  return `Combo after ${sk.combo.after.join(" or ")}`;
+  return rt("combo_after", { tags: sk.combo.after.map(cn).join(rt("or")) });
 }

@@ -4,7 +4,7 @@ import { useUi } from "../state/ui";
 import { HudIcon } from "./hud/hudArt";
 import { SkillIcon } from "./ritual/icons";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
+import i18n, { cn } from "../i18n";
 
 const WAIT_LABEL = { range: "hud.wait.range", mana: "hud.wait.mana", cooldown: "hud.wait.cooldown" } as const;
 
@@ -102,7 +102,7 @@ export function SequenceRibbon() {
             )}
             <span className="bh-slot__tag bh-slot__tag--active">{t("hud.active")}</span>
           </div>
-          <span className="bh-slot__name">{hs?.name ?? head.id}</span>
+          <span className="bh-slot__name">{cn(hs?.name ?? head.id)}</span>
           {fizzleAt > 0 && <i key={fizzleAt} className="bh-ribbon__steam" />}
         </div>
 
@@ -117,7 +117,7 @@ export function SequenceRibbon() {
                 </span>
                 <span className="bh-slot__tag">{kindLabel(sk)}</span>
               </div>
-              <span className="bh-slot__name">{sk?.name ?? q.id}</span>
+              <span className="bh-slot__name">{cn(sk?.name ?? q.id)}</span>
             </div>
           );
         })}

@@ -10,7 +10,7 @@ import { SequenceRibbon } from "./Ribbon";
 import { QuestTracker } from "./Quests";
 import "./hud/hud.css";
 import { useTranslation } from "react-i18next";
-import { actionText, interactName } from "../i18n";
+import { actionText, cn, interactName } from "../i18n";
 
 /**
  * Основной экран (docs/HUD.md). Сверху слева — портрет, полоски и статусы (баффы и дебаффы под HP и маной),
@@ -99,7 +99,7 @@ export function Hud() {
     useUi.setState({ panel: p });
   };
   const t = shownTarget;
-  const place = regionName ?? zone?.name ?? "";
+  const place = cn(regionName ?? zone?.name ?? "");
 
   return (
     <div className="wc-root bh">
@@ -111,7 +111,7 @@ export function Hud() {
         </div>
         <div className="bh-bars">
           <div className="bh-name">
-            {ch.form.name}
+            {cn(ch.form.name)}
             <span>{ch.name}</span>
           </div>
           <Bar value={hud.hp} max={hud.mhp} kind="hp" label height={16} />
@@ -156,7 +156,7 @@ export function Hud() {
       {t && (
         <div key={t.id} className={`bh-target${dying ? " bh-target--dead" : ""}`}>
           <div className="bh-target__name">
-            {t.name} <span>· LV {t.lv}</span>
+            {cn(t.name)} <span>· LV {t.lv}</span>
           </div>
           <Bar value={dying ? 0 : t.hp} max={t.mhp} kind="enemy" height={13} />
           <StatusIcons ids={t.st} align="center" />

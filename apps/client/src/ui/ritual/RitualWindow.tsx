@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { FORMS, freePoints, type FormType } from "@twilka/shared";
 import { net } from "../../net/connection";
 import { useUi } from "../../state/ui";
+import { cn, rt } from "../../i18n";
 import { Plaque, PointsPill } from "./glyphs";
 import { DeckEditor } from "./DeckEditor";
 import { Legend } from "./Legend";
@@ -65,7 +66,7 @@ function RitualBody({ closing, onClose }: { closing: boolean; onClose: () => voi
   const isActive = tab.role === "active";
   const savedFree = freePoints(def, tab.level, tab.talents);
   const free = draftFree ?? savedFree;
-  const ritualLabel = ch.form.mode === "DECK" ? `DECK (${ch.form.deck.length})` : `SEQUENCE (${ch.form.sequence.length})`;
+  const ritualLabel = ch.form.mode === "DECK" ? rt("deck_n", { n: ch.form.deck.length }) : rt("sequence_n", { n: ch.form.sequence.length });
   const showMode: Mode = isActive ? mode : "talents";
 
   const goLearn = (skillId: string) => {
@@ -77,19 +78,19 @@ function RitualBody({ closing, onClose }: { closing: boolean; onClose: () => voi
   };
 
   return (
-    <div className={`rt${closing ? " rt--closing" : ""}`} role="dialog" aria-modal="true" aria-label="The Ritual">
+    <div className={`rt${closing ? " rt--closing" : ""}`} role="dialog" aria-modal="true" aria-label={rt("title_aria")}>
       <div className="rt__frame">
         <header className="rt-head">
-          <button type="button" className="rt-iconbtn" onClick={onClose} aria-label="Close">
+          <button type="button" className="rt-iconbtn" onClick={onClose} aria-label={rt("close")}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
               <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <PointsPill points={free} pulse />
           <h2 className="rt-title">
-            THE RITUAL <span>·</span> BLACKWICK
+            {rt("title")} <span>·</span> BLACKWICK
           </h2>
-          <button type="button" className="rt-iconbtn" onClick={() => setLegend(true)} aria-label="Legend">
+          <button type="button" className="rt-iconbtn" onClick={() => setLegend(true)} aria-label={rt("legend")}>
             ?
           </button>
         </header>
@@ -109,31 +110,31 @@ function RitualBody({ closing, onClose }: { closing: boolean; onClose: () => voi
                   setFocus(null);
                   setDraftFree(null);
                 }}
-                sub={t.role === "active" ? "● ACTIVE" : t.role === "legacy" ? "LEGACY" : "ALTAR"}
+                sub={t.role === "active" ? `● ${rt("tab.active")}` : t.role === "legacy" ? rt("tab.legacy") : rt("tab.altar")}
                 badge={pts > 0 ? pts : undefined}
               >
-                {t.name.toUpperCase()} · Lv.{t.level}
+                {cn(t.name).toUpperCase()} · {rt("lv", { n: t.level })}
               </Plaque>
             );
           })}
           {!hasEntity && (
-            <Plaque tone="obsidian" className="rt-tab rt-tab--hidden" sub="LOCKED">
-              ??? · HIDDEN
+            <Plaque tone="obsidian" className="rt-tab rt-tab--hidden" sub={rt("tab.locked")}>
+              ??? · {rt("tab.hidden")}
             </Plaque>
           )}
         </nav>
 
         <div className="rt-modes">
           <i className="rt-modes__pipe rt-modes__pipe--l" />
-          <Plaque tone={showMode === "talents" ? "gold" : "iron"} active={showMode === "talents"} className="rt-mode" onClick={() => setMode("talents")} sub={free > 0 ? `${free} UNSPENT` : undefined}>
-            [ TALENTS ]
+          <Plaque tone={showMode === "talents" ? "gold" : "iron"} active={showMode === "talents"} className="rt-mode" onClick={() => setMode("talents")} sub={free > 0 ? rt("unspent", { count: free }) : undefined}>
+            [ {rt("talents")} ]
           </Plaque>
           <Plaque
             tone={showMode === "ritual" ? "gold" : "iron"}
             active={showMode === "ritual"}
             className={`rt-mode${isActive ? "" : " rt-mode--off"}`}
             onClick={isActive ? () => setMode("ritual") : undefined}
-            sub={isActive ? undefined : tab.role === "legacy" ? "SKILLS GO TO LEGACY" : "SWITCH AT THE ALTAR"}
+            sub={isActive ? undefined : tab.role === "legacy" ? rt("to_legacy") : rt("switch_at_altar")}
           >
             [ {ritualLabel} ]
           </Plaque>

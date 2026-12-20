@@ -118,7 +118,9 @@
     "return": "Return to the quest giver",
     "accept": "Accept",
     "turn_in": "Turn in",
-    "abandon": "Abandon"
+    "abandon": "Abandon",
+    "profession": "Profession: {{form}}",
+    "exp": "{{n}} exp"
   },
   "party": {
     "nearby": "Nearby",
@@ -160,6 +162,289 @@
     "bought": "Bought: {{name}}",
     "trader_refuses": "The trader won't touch this",
     "sold": "Sold: {{name}} · +{{gold}} gold",
-    "cant_part": "You can't part with this"
+    "cant_part": "You can't part with this",
+    "gold": "Gold",
+    "card": "Card “{{name}}”",
+    "fizzled": "{{name}} fizzled"
+  },
+  "reason": {
+    "already_in_party": "{{name}} is already in a party",
+    "deck_size": "A deck holds {{min}}–{{max}} cards",
+    "already_learned": "Already learned",
+    "other_path": "Another path was chosen: “{{name}}”",
+    "sequence_size": "A Sequence holds 1–{{max}} skills",
+    "backpack_full": "Backpack is full",
+    "bad_talents": "Bad talents",
+    "prev_quest": "Complete the previous quest first",
+    "doesnt_fit": "Doesn't fit here",
+    "form_locked": "Form not unlocked",
+    "form_locked_yet": "Form not unlocked yet",
+    "memory_limit": "Human Memory: {{n}} card(s) max",
+    "invite_sent_already": "Invite already sent",
+    "max_quests": "No more than {{n}} quests at once",
+    "no_item": "No such item",
+    "no_member": "No such member",
+    "no_quest": "No such quest",
+    "no_talent": "No such talent",
+    "no_points": "No talent points",
+    "not_enough_copies": "Not enough copies: {{name}}",
+    "not_your_path": "Not for your path",
+    "only_gear": "Only gear goes on the active grid",
+    "one_capstone": "Only one capstone: {{name}} taken",
+    "leader_invites": "Only the leader can invite",
+    "leader_kicks": "Only the leader can kick",
+    "opens_at": "Opens at level {{n}}",
+    "overloaded": "Overloaded — can't pick up",
+    "offline": "Player is offline",
+    "quest_not_done": "Quest not complete yet",
+    "quest_not_taken": "Quest not taken",
+    "requires": "Requires: {{names}}",
+    "requires_level": "Requires level {{n}}",
+    "skill_not_learned": "Skill not learned",
+    "invite_expired": "The invite has expired",
+    "party_has": "The party already has {{n}} players",
+    "party_leader_changed": "The party changed leader",
+    "party_full": "The party is full",
+    "talents_dont_fit": "These talents don't fit the tree",
+    "plays_deck": "This form plays a Deck",
+    "plays_sequence": "This form plays a Sequence",
+    "profession_na": "This profession is not available to you",
+    "unknown_card": "Unknown card",
+    "unknown_form": "Unknown form",
+    "unknown_item": "Unknown item",
+    "already_in_a_party": "You are already in a party",
+    "invite_self": "You can't invite yourself"
+  },
+  "ritual": {
+    "title": "THE RITUAL",
+    "title_aria": "The Ritual",
+    "close": "Close",
+    "back": "Back",
+    "legend": "Legend",
+    "lv": "Lv.{{n}}",
+    "pts": "PTS",
+    "talents": "TALENTS",
+    "deck_n": "DECK ({{n}})",
+    "sequence_n": "SEQUENCE ({{n}})",
+    "unspent_one": "{{count}} UNSPENT",
+    "unspent_other": "{{count}} UNSPENT",
+    "to_legacy": "SKILLS GO TO LEGACY",
+    "switch_at_altar": "SWITCH AT THE ALTAR",
+    "tab": {
+      "active": "ACTIVE",
+      "legacy": "LEGACY",
+      "altar": "ALTAR",
+      "locked": "LOCKED",
+      "hidden": "HIDDEN"
+    },
+    "reset": "RESET",
+    "cancel": "CANCEL",
+    "apply": "APPLY",
+    "undo_changes": "Undo changes",
+    "learn_in_talents": "LOCKED · LEARN IN TALENTS →",
+    "any_action": "any action",
+    "combo_after": "Combo after {{tags}}",
+    "or": " or ",
+    "badge_draft_one": "Draft · {{count}} pt",
+    "badge_draft_other": "Draft · {{count}} pt",
+    "tree": {
+      "head": "{{form}} TALENTS",
+      "points": "POINTS",
+      "capstones": "CAPSTONES · CHOOSE 1",
+      "copies_one": "Adds {{count}} card to your collection.",
+      "copies_other": "Adds {{count}} cards to your collection.",
+      "needs": "Needs: {{names}}",
+      "capstone_note": "Capstone: taking it chains the other capstones shut.",
+      "granted": "Known from the start",
+      "unlearn": "UNLEARN",
+      "undo": "UNDO",
+      "drops_dependents": "also drops what depends on it",
+      "learn": "LEARN",
+      "learn_skill": "LEARN SKILL",
+      "learn_mod": "LEARN MOD",
+      "remaining_one": "{{count}} POINT REMAINING",
+      "remaining_other": "{{count}} POINTS REMAINING",
+      "draft_one": "Draft · {{count}} pt left",
+      "draft_other": "Draft · {{count}} pt left"
+    },
+    "stat": {
+      "delay": "Pause after the skill",
+      "mana": "Mana",
+      "range": "Range",
+      "cooldown": "Cooldown",
+      "s": "{{n}} s",
+      "m": "{{n}} m",
+      "self": "self"
+    },
+    "seq": {
+      "head": "{{form}} SEQUENCE",
+      "slots_one": "SLOT",
+      "slots_other": "SLOTS",
+      "delay": "DELAY",
+      "normal": "NORMAL",
+      "combo_miss": "Combo condition not met",
+      "drop_or_tap": "Drop or tap a skill",
+      "empty": "Empty",
+      "overclock": "OVERCLOCK · +{{pct}}% DELAY PER SLOT",
+      "f_all": "ALL",
+      "f_items": "ITEMS",
+      "f_unlearned": "UNLEARNED",
+      "trash": "Drop here to remove from the Sequence",
+      "item": "ITEM",
+      "synergy_broken": "ITEM SYNERGY BROKEN",
+      "in_slot": "IN SLOT {{slots}}",
+      "tap_or_drag": "TAP OR DRAG TO ADD",
+      "nothing": "Nothing here yet.",
+      "slot_n": "SLOT {{n}}",
+      "earlier": "Move earlier",
+      "later": "Move later",
+      "remove": "REMOVE",
+      "changed": "Ritual changed",
+      "save": "SAVE RITUAL",
+      "fizzles": "FIZZLES",
+      "mod": "MOD",
+      "primed": "PRIMED"
+    },
+    "st": {
+      "combo_on": "Combo active: follows {{name}} (slot {{n}}).",
+      "combo_sets": "Sets up the combo of {{name}} (slot {{n}}).",
+      "empowers": "Empowers {{name}} (slot {{n}}).",
+      "empowered": "Empowered by {{name}} (slot {{n}}).",
+      "fizzles": "Fizzles: {{name}} (slot {{n}}) doesn't match.",
+      "combo_miss": "{{text}} — put one right before it to trigger the combo."
+    },
+    "deck": {
+      "at_least_one": "At least {{count}} card",
+      "at_least_other": "At least {{count}} cards",
+      "head": "{{form}} DECK",
+      "min": "MIN {{n}}",
+      "in_deck": "IN DECK",
+      "in_deck_hint": "Tap a card to take one copy out",
+      "parasite_hint": "Parasite: can't be taken out",
+      "take_out": "Take one {{name}} out",
+      "parasite": "PARASITE",
+      "memory": "MEMORY",
+      "empty": "The deck is empty.",
+      "collection": "COLLECTION",
+      "collection_hint": "Tap to add a copy",
+      "n_of_in_deck": "{{n}} / {{of}} IN DECK",
+      "n_in_deck": "{{n}} IN DECK",
+      "human_memory": "HUMAN MEMORY",
+      "memory_eaten": "The parasite has eaten your memories",
+      "memory_hint": "Skills of your human professions",
+      "not_learned": "NOT LEARNED",
+      "not_learned_hint": "Cards come from the talent tree",
+      "changed": "Deck changed",
+      "save": "SAVE DECK"
+    },
+    "lg": {
+      "kinds": "Nodes by kind",
+      "kinds_p": "The shape tells what a node gives; size tells how much it matters in a fight.",
+      "states": "Node states",
+      "pipes": "Talent pipes",
+      "links": "Sequence links",
+      "overclock": "After slot {{n}} each extra slot adds {{pct}}% to every pause.",
+      "tags": "Tags and elements",
+      "badges": "Badges",
+      "pts": "Free talent points of the open form.",
+      "icons": "Icons",
+      "icons_p": "One style for every skill: dark outline, cold steel, warm fire, glossy black Seep. Drawn so far:"
+    },
+    "pipe": {
+      "learned": "Learned path — molten gold",
+      "draft": "Draft — amber steam",
+      "open": "Open — the next node can be taken",
+      "dry": "Dry — nothing flows yet"
+    },
+    "kind": {
+      "passive": {
+        "label": "Passive",
+        "hint": "Small brass rivet. A permanent upgrade, no slot in the Sequence."
+      },
+      "skill": {
+        "label": "Skill",
+        "hint": "Forged round shield. Gives a skill for the Sequence or Deck."
+      },
+      "combo": {
+        "label": "Combo",
+        "hint": "Shield with a chain rim. Stronger right after a skill with the right tag."
+      },
+      "primer": {
+        "label": "Primer",
+        "hint": "Shield with a notch. Hits and charges the next skill."
+      },
+      "mod": {
+        "label": "Modifier",
+        "hint": "Diamond valve. Does nothing alone, empowers the next matching skill."
+      },
+      "capstone": {
+        "label": "Capstone",
+        "hint": "Crowned seal at the end of a branch. Only one per tree."
+      }
+    },
+    "state": {
+      "granted": {
+        "label": "Granted",
+        "hint": "Known from the start. Can't be reset."
+      },
+      "learned": {
+        "label": "Learned",
+        "hint": "Taken. Its pipe runs with molten gold."
+      },
+      "draft": {
+        "label": "Draft",
+        "hint": "Picked but not applied yet. Amber steam until you press Apply."
+      },
+      "available": {
+        "label": "Available",
+        "hint": "Can be taken now."
+      },
+      "nopoints": {
+        "label": "No points",
+        "hint": "Requirements met, but no free points."
+      },
+      "lockedPath": {
+        "label": "Locked by path",
+        "hint": "Learn the node its pipe comes from first."
+      },
+      "lockedLevel": {
+        "label": "Lv.",
+        "hint": "Opens at this level."
+      },
+      "excluded": {
+        "label": "Excluded",
+        "hint": "Another capstone was taken. Chained shut."
+      }
+    },
+    "link": {
+      "combo": {
+        "label": "Combo",
+        "hint": "Gold arc with a spark: this skill follows the right tag and gets its combo bonus."
+      },
+      "mod": {
+        "label": "Modifier applied",
+        "hint": "Glowing hose from a valve to the skill it empowers."
+      },
+      "prime": {
+        "label": "Primer charge",
+        "hint": "Blue-white hose: a Primer charges the next matching skill."
+      },
+      "fizzle": {
+        "label": "Modifier fizzles",
+        "hint": "Grey hose and steam: the next skill doesn't match the valve's tags."
+      },
+      "loop": {
+        "label": "Loop",
+        "hint": "Dashed return pipe: after the last slot the Ritual starts again from slot 1."
+      },
+      "comboMiss": {
+        "label": "Combo off",
+        "hint": "Dim chain: in this order the combo condition isn't met."
+      },
+      "overclock": {
+        "label": "Overclock",
+        "hint": "Red pressure line after slot 8: each extra slot slows the whole Ritual."
+      }
+    }
   }
 }

@@ -28,7 +28,7 @@ import { platform } from "../platform/PlatformService";
 import { pushToast, useUi } from "../state/ui";
 import { addBolt, addFloat, addReact, addVfx, applySnapshot, entityPos, resetWorld, world } from "../state/world";
 import { worldClient } from "../world/worldClient";
-import i18n, { interactName } from "../i18n";
+import i18n, { cn, interactName, reasonText, toastParams } from "../i18n";
 
 /** Комната открытого мира (деревня, лес, подход к склепу — без загрузок между ними) */
 export const OPEN_WORLD = "world";
@@ -113,7 +113,7 @@ function bind(r: Room) {
   r.onMessage(MSG.UI_OPEN, (m: UiOpenMsg) => {
     useUi.setState({ panel: m.panel, shop: m.shop || [], ...(m.npc ? { questNpc: m.npc, questNpcName: m.npcName ? interactName(m.npc, m.npcName) : "" } : {}) });
   });
-  r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.key ? i18n.t(`toast.${m.key}`, { ...m.params, defaultValue: m.text }) : m.text, m.kind || "info"));
+  r.onMessage(MSG.TOAST, (m: ToastMsg) => live() && pushToast(m.key ? i18n.t(`toast.${m.key}`, { ...toastParams(m.params), defaultValue: m.text }) : reasonText(m.text), m.kind || "info"));
   r.onMessage(MSG.TIMELINE, (m: TimelineMsg) => live() && useUi.setState({ timeline: { ...m, at: performance.now() } }));
   // группа живёт между комнатами: состояние берём только от текущей
   r.onMessage(MSG.PARTY_STATE, (m: PartyStateMsg) => live() && useUi.setState({ party: m.members }));
@@ -193,7 +193,7 @@ function handleEvent(e: GameEvent) {
       if (e.t !== me) break;
       useUi.setState({ fizzleAt: performance.now() });
       const pos = entityPos(me);
-      if (pos) addFloat(pos.x, pos.z, `${SKILLS[e.k]?.name ?? e.k} fizzled`, "#8a8f99");
+      if (pos) addFloat(pos.x, pos.z, i18n.t("toast.fizzled", { name: cn(SKILLS[e.k]?.name ?? e.k) }), "#8a8f99");
       break;
     }
     case "self_hurt": {
@@ -217,7 +217,7 @@ function handleEvent(e: GameEvent) {
       }
       if (sk?.negative) {
         const pos = entityPos(e.s);
-        if (pos) addFloat(pos.x, pos.z, sk.name, "#c070ff");
+        if (pos) addFloat(pos.x, pos.z, cn(sk.name), "#c070ff");
         platform.haptic("light");
       }
       break;
@@ -226,7 +226,7 @@ function handleEvent(e: GameEvent) {
       if (e.t === me) useUi.setState({ shuffleAt: performance.now() });
       break;
     case "card":
-      if (e.t === me) pushToast(i18n.t("toast.card_burned", { name: SKILLS[e.k]?.name ?? e.k }), "info");
+      if (e.t === me) pushToast(i18n.t("toast.card_burned", { name: cn(SKILLS[e.k]?.name ?? e.k) }), "info");
       break;
     case "exp":
       if (e.t === me) {
@@ -253,7 +253,7 @@ function handleEvent(e: GameEvent) {
     case "pickup":
       if (e.t === me) {
         const card = cardOf(e.i);
-        const name = e.i === "gold" ? "Gold" : card ? `Card “${SKILLS[card]?.name ?? card}”` : ITEMS[e.i]?.name ?? e.i;
+        const name = e.i === "gold" ? i18n.t("toast.gold") : card ? i18n.t("toast.card", { name: cn(SKILLS[card]?.name ?? card) }) : cn(ITEMS[e.i]?.name ?? e.i);
         pushToast(`+ ${name}${e.q > 1 ? ` ×${e.q}` : ""}`, "good");
         platform.haptic("light");
       }

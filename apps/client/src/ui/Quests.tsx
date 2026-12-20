@@ -5,18 +5,19 @@ import { useUi } from "../state/ui";
 import { ItemIcon } from "./itemVisual";
 import { ITEMS, FORMS } from "@twilka/shared";
 import { useTranslation } from "react-i18next";
+import i18n, { cn, reasonText } from "../i18n";
 
 function Rewards({ q }: { q: QuestDef }) {
   const r = q.rewards;
   return (
     <div className="quest-rewards">
-      {r.profession && <span className="quest-reward quest-reward--prof">Profession: {FORMS[r.profession].name}</span>}
-      {!!r.exp && <span className="quest-reward">✦ {r.exp} exp</span>}
+      {r.profession && <span className="quest-reward quest-reward--prof">{i18n.t("quests.profession", { form: cn(FORMS[r.profession].name) })}</span>}
+      {!!r.exp && <span className="quest-reward">✦ {i18n.t("quests.exp", { n: r.exp })}</span>}
       {!!r.gold && <span className="quest-reward">🪙 {r.gold}</span>}
       {(r.items || []).map((it) =>
         ITEMS[it.id] ? (
           <span key={it.id} className="quest-reward">
-            <ItemIcon def={ITEMS[it.id]} size={14} /> {ITEMS[it.id].name}
+            <ItemIcon def={ITEMS[it.id]} size={14} /> {cn(ITEMS[it.id].name)}
             {it.qty > 1 ? ` ×${it.qty}` : ""}
           </span>
         ) : null,
@@ -32,7 +33,7 @@ function Objectives({ q, progress }: { q: QuestDef; progress?: number[] }) {
         const v = Math.min(o.count, progress?.[i] ?? 0);
         return (
           <li key={i} className={v >= o.count ? "done" : ""}>
-            {o.text}: {progress ? `${v}/${o.count}` : o.count}
+            {cn(o.text)}: {progress ? `${v}/${o.count}` : o.count}
           </li>
         );
       })}
@@ -56,13 +57,13 @@ export function QuestPanel() {
       {list.map(({ q, state, reason }) => (
         <div key={q.id} className={`quest quest--${state}`}>
           <div className="quest__head">
-            <b>{q.name}</b>
+            <b>{cn(q.name)}</b>
             <small>{{ ready: "complete", available: "new", active: "in progress", locked: "locked", done: "turned in" }[state]}</small>
           </div>
           <p>{q.description}</p>
           <Objectives q={q} progress={ch.quests.active[q.id]} />
           <Rewards q={q} />
-          {reason && <small className="quest__reason">{reason}</small>}
+          {reason && <small className="quest__reason">{reasonText(reason)}</small>}
           <div className="quest__btns">
             {state === "available" && (
               <WcButton size="sm" variant="gold" onClick={() => net.questAccept(q.id)}>
@@ -101,13 +102,13 @@ export function QuestTracker() {
         const ready = isReady(q, prog);
         return (
           <div key={id} className={`quest-tracker__q${ready ? " ready" : ""}`}>
-            <b>{ready ? "✓ " : ""}{q.name}</b>
+            <b>{ready ? "✓ " : ""}{cn(q.name)}</b>
             {ready ? (
               <small>{t("quests.return")}</small>
             ) : (
               q.objectives.map((o, i) => (
                 <small key={i}>
-                  {o.text}: {Math.min(o.count, prog[i] || 0)}/{o.count}
+                  {cn(o.text)}: {Math.min(o.count, prog[i] || 0)}/{o.count}
                 </small>
               ))
             )}

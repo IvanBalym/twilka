@@ -1,4 +1,5 @@
 import { MOBS, type Anim, type Element, type FormType, type Gender, type LootSnap, type Snapshot } from "@twilka/shared";
+import { cn } from "../i18n";
 import { sameIds, useUi } from "./ui";
 
 /**
@@ -172,7 +173,7 @@ export function applySnapshot(snap: Snapshot) {
   const seenM = new Set<string>();
   for (const m of snap.m) {
     seenM.add(m.id);
-    upsert(world.mobs, "mob", m, { key: m.k, name: MOBS[m.k]?.name ?? m.k, st: m.st ?? [] });
+    upsert(world.mobs, "mob", m, { key: m.k, name: cn(MOBS[m.k]?.name ?? m.k), st: m.st ?? [] });
   }
   for (const id of world.mobs.keys()) if (!seenM.has(id)) world.mobs.delete(id);
 

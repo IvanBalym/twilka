@@ -10,9 +10,10 @@ import {
   type FormDef,
   type TalentNode,
 } from "@twilka/shared";
-import { glyphKindOf, KindBadge, NodeGlyph, Pipe, pipePath, Plaque, StateBadge, TagChip, elementTint, comboText, appliesText, KIND_INFO, type GlyphState, type PipeState } from "./glyphs";
+import { glyphKindOf, KindBadge, NodeGlyph, Pipe, pipePath, Plaque, StateBadge, TagChip, elementTint, comboText, appliesText, kindLabel, type GlyphState, type PipeState } from "./glyphs";
 import { useBoxes } from "./measure";
 import { SkillIcon } from "./icons";
+import { cn, reasonText, rt } from "../../i18n";
 
 type Learned = Record<string, number>;
 
@@ -107,11 +108,11 @@ export function TalentTree({ def, saved, level, legacy, focus, onApply, onDirtyC
     <div className="rt-tree">
       <div className="rt-subhead">
         <span>
-          {def.name.toUpperCase()} TALENTS · <b>{spentPoints(draft, def)}</b> / {total} POINTS
-          {legacy && <em className="rt-subhead__legacy"> · LEGACY</em>}
+          {rt("tree.head", { form: cn(def.name).toUpperCase() })} · <b>{spentPoints(draft, def)}</b> / {total} {rt("tree.points")}
+          {legacy && <em className="rt-subhead__legacy"> · {rt("tab.legacy")}</em>}
         </span>
         <button type="button" className="rt-mini" disabled={!spentPoints(draft, def)} onClick={() => setDraft({})}>
-          RESET
+          {rt("reset")}
         </button>
       </div>
 
@@ -128,7 +129,7 @@ export function TalentTree({ def, saved, level, legacy, focus, onApply, onDirtyC
                 <span className="rt-branch__icon">
                   <SkillIcon id={branchIcon(def, c)} fallback={b.icon} />
                 </span>
-                {b.name}
+                {cn(b.name)}
               </Plaque>
             </div>
           ))}
@@ -147,14 +148,14 @@ export function TalentTree({ def, saved, level, legacy, focus, onApply, onDirtyC
                 <span data-key={t.id} className="rt-node__anchor">
                   <NodeGlyph kind={kind} state={st} iconId={t.skillId ?? t.id} fallback={t.icon} tint={elementTint(sk)} level={t.level} selected={sel === t.id} />
                 </span>
-                <span className="rt-node__name">{t.name}</span>
+                <span className="rt-node__name">{cn(t.name)}</span>
                 <StateBadge state={st} level={t.level} />
               </button>
             );
           })}
           {def.talents.some((t) => t.group) && (
             <div className="rt-capline" style={{ gridColumn: `1 / ${cols + 1}`, gridRow: rows + 2 }}>
-              <span>CAPSTONES · CHOOSE 1</span>
+              <span>{rt("tree.capstones")}</span>
             </div>
           )}
         </div>
@@ -167,7 +168,7 @@ export function TalentTree({ def, saved, level, legacy, focus, onApply, onDirtyC
               <NodeGlyph kind={glyphKindOf(node, nodeSk)} state={nodeSt} iconId={node.skillId ?? node.id} fallback={node.icon} tint={elementTint(nodeSk)} size={58} />
               <div className="rt-sheet__title">
                 <b>
-                  {node.name} <span>· {KIND_INFO[glyphKindOf(node, nodeSk)].label.toUpperCase()}</span>
+                  {cn(node.name)} <span>· {kindLabel(glyphKindOf(node, nodeSk)).toUpperCase()}</span>
                 </b>
                 <div className="rt-sheet__tags">
                   <KindBadge kind={glyphKindOf(node, nodeSk)} />
@@ -176,28 +177,28 @@ export function TalentTree({ def, saved, level, legacy, focus, onApply, onDirtyC
                 </div>
                 {nodeSk && <SkillStats id={nodeSk.id} />}
               </div>
-              <button type="button" className="rt-sheet__x" onClick={() => setSel(null)} aria-label="Close">
+              <button type="button" className="rt-sheet__x" onClick={() => setSel(null)} aria-label={rt("close")}>
                 ✕
               </button>
             </div>
             <p className="rt-sheet__desc">{nodeSk ? nodeSk.description : node.description}</p>
             {comboText(nodeSk) && <p className="rt-sheet__combo">⛓ {comboText(nodeSk)}</p>}
-            {(node.copies ?? 1) > 1 && <p className="rt-sheet__note">Adds {node.copies} cards to your collection.</p>}
-            {node.requires?.length ? <p className="rt-sheet__note">Needs: {node.requires.map((r) => def.talents.find((t) => t.id === r)?.name ?? r).join(", ")}</p> : null}
-            {node.group && <p className="rt-sheet__note">Capstone: taking it chains the other capstones shut.</p>}
-            {reason && <p className="rt-sheet__reason">{reason}</p>}
+            {(node.copies ?? 1) > 1 && <p className="rt-sheet__note">{rt("tree.copies", { count: node.copies })}</p>}
+            {node.requires?.length ? <p className="rt-sheet__note">{rt("tree.needs", { names: node.requires.map((r) => cn(def.talents.find((t) => t.id === r)?.name ?? r)).join(", ") })}</p> : null}
+            {node.group && <p className="rt-sheet__note">{rt("tree.capstone_note")}</p>}
+            {reason && <p className="rt-sheet__reason">{reasonText(reason)}</p>}
             <div className="rt-sheet__btns">
               {node.granted ? (
-                <span className="rt-sheet__granted">Known from the start</span>
+                <span className="rt-sheet__granted">{rt("tree.granted")}</span>
               ) : draft[node.id] ? (
                 <button type="button" className="rt-btn rt-btn--red" onClick={() => unlearn(node.id)}>
-                  {saved[node.id] ? "UNLEARN" : "UNDO"}
-                  {dependentsOf(def, node.id).some((x) => draft[x]) && <small>also drops what depends on it</small>}
+                  {saved[node.id] ? rt("tree.unlearn") : rt("tree.undo")}
+                  {dependentsOf(def, node.id).some((x) => draft[x]) && <small>{rt("tree.drops_dependents")}</small>}
                 </button>
               ) : (
                 <button type="button" className="rt-btn rt-btn--gold" disabled={nodeSt !== "available"} onClick={() => learn(node.id)}>
-                  LEARN {node.type === "active" ? (glyphKindOf(node, nodeSk) === "mod" ? "MOD" : "SKILL") : ""} (−1 PT)
-                  <small>{free} POINT{free === 1 ? "" : "S"} REMAINING</small>
+                  {node.type === "active" ? (glyphKindOf(node, nodeSk) === "mod" ? rt("tree.learn_mod") : rt("tree.learn_skill")) : rt("tree.learn")} (−1)
+                  <small>{rt("tree.remaining", { count: free })}</small>
                 </button>
               )}
             </div>
@@ -206,12 +207,12 @@ export function TalentTree({ def, saved, level, legacy, focus, onApply, onDirtyC
 
         {dirty && (
           <div className="rt-applybar">
-            <span>Draft · {free} pt left</span>
+            <span>{rt("tree.draft", { count: free })}</span>
             <button type="button" className="rt-btn rt-btn--stone" onClick={() => setDraft(saved)}>
-              CANCEL
+              {rt("cancel")}
             </button>
             <button type="button" className="rt-btn rt-btn--gold" onClick={() => onApply(draft)}>
-              APPLY
+              {rt("apply")}
             </button>
           </div>
         )}
@@ -225,10 +226,10 @@ export function SkillStats({ id }: { id: string }) {
   if (!sk) return null;
   return (
     <div className="rt-stats">
-      <span title="Pause after the skill">⏱ {(sk.delayMs / 1000).toFixed(1)} s</span>
-      {sk.manaCost ? <span title="Mana">💧 {sk.manaCost}</span> : <span title="Mana">💧 0</span>}
-      {sk.range ? <span title="Range">↔ {sk.range} m</span> : sk.target === "self" ? <span>◎ self</span> : null}
-      {sk.cooldownMs ? <span title="Cooldown">⟳ {sk.cooldownMs / 1000} s</span> : null}
+      <span title={rt("stat.delay")}>⏱ {rt("stat.s", { n: (sk.delayMs / 1000).toFixed(1) })}</span>
+      <span title={rt("stat.mana")}>💧 {sk.manaCost || 0}</span>
+      {sk.range ? <span title={rt("stat.range")}>↔ {rt("stat.m", { n: sk.range })}</span> : sk.target === "self" ? <span>◎ {rt("stat.self")}</span> : null}
+      {sk.cooldownMs ? <span title={rt("stat.cooldown")}>⟳ {rt("stat.s", { n: sk.cooldownMs / 1000 })}</span> : null}
     </div>
   );
 }
