@@ -294,10 +294,14 @@ function Placed({ index }: { index: WorldIndex }) {
 
 // ---------------------------------------------------------------- атмосфера
 
+const DEFAULT_SUN = "#ffffff";
+const DEFAULT_HEMI = { sky: "#cfe3ff", ground: "#3a4a2a", intensity: 0.35 };
+
 function Atmosphere({ index }: { index: WorldIndex }) {
   const { scene } = useThree();
   const amb = useRef<THREE.AmbientLight>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
+  const hemi = useRef<THREE.HemisphereLight>(null);
   const state = useMemo(() => {
     const b = (index.biomes.find((x) => x.id === index.defaultBiome) ?? index.biomes[0])?.ambience ?? {};
     return {
@@ -305,6 +309,10 @@ function Atmosphere({ index }: { index: WorldIndex }) {
       fog: new THREE.Fog(b.fog?.color ?? "#a9c7d8", (b.fog?.near ?? 40) + FOG_OFFSET, (b.fog?.far ?? 110) + FOG_OFFSET),
       ambient: b.ambient ?? 0.7,
       sun: b.sun ?? 1.1,
+      sunColor: new THREE.Color(b.sunColor ?? DEFAULT_SUN),
+      hemiSky: new THREE.Color(b.hemi?.sky ?? DEFAULT_HEMI.sky),
+      hemiGround: new THREE.Color(b.hemi?.ground ?? DEFAULT_HEMI.ground),
+      hemi: b.hemi?.intensity ?? DEFAULT_HEMI.intensity,
       tmp: new THREE.Color(),
     };
   }, [index]);
@@ -331,9 +339,20 @@ function Atmosphere({ index }: { index: WorldIndex }) {
     }
     if (a.ambient != null) state.ambient += (a.ambient - state.ambient) * k;
     if (a.sun != null) state.sun += (a.sun - state.sun) * k;
+    // sun colour and sky/ground bounce: biome values or the daylight defaults (interiors set them dark)
+    state.sunColor.lerp(state.tmp.set(a.sunColor ?? DEFAULT_SUN), k);
+    state.hemiSky.lerp(state.tmp.set(a.hemi?.sky ?? DEFAULT_HEMI.sky), k);
+    state.hemiGround.lerp(state.tmp.set(a.hemi?.ground ?? DEFAULT_HEMI.ground), k);
+    state.hemi += ((a.hemi?.intensity ?? DEFAULT_HEMI.intensity) - state.hemi) * k;
+    if (hemi.current) {
+      hemi.current.color.copy(state.hemiSky);
+      hemi.current.groundColor.copy(state.hemiGround);
+      hemi.current.intensity = state.hemi;
+    }
     if (amb.current) amb.current.intensity = state.ambient * 1.3;
     if (sun.current) {
       sun.current.intensity = state.sun * 1.6;
+      sun.current.color.copy(state.sunColor);
       sun.current.position.set(x + 20, 40, z + 12);
       sun.current.target.position.set(x, 0, z);
       sun.current.target.updateMatrixWorld();
@@ -342,7 +361,7 @@ function Atmosphere({ index }: { index: WorldIndex }) {
   return (
     <>
       <ambientLight ref={amb} intensity={0.9} />
-      <hemisphereLight args={["#cfe3ff", "#3a4a2a", 0.35]} />
+      <hemisphereLight ref={hemi} args={[DEFAULT_HEMI.sky, DEFAULT_HEMI.ground, DEFAULT_HEMI.intensity]} />
       <directionalLight ref={sun} intensity={1.6} />
     </>
   );

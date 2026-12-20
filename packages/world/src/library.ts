@@ -62,7 +62,7 @@ export interface BiomeDef {
   shoreMaterial?: string;
   doodads?: DoodadRule[];
   particles?: { type: string; density: number }[];
-  ambience?: { sky?: string; fog?: { color: string; near: number; far: number }; ambient?: number; sun?: number; music?: string };
+  ambience?: { sky?: string; fog?: { color: string; near: number; far: number }; ambient?: number; sun?: number; sunColor?: string; hemi?: { sky: string; ground: string; intensity: number }; music?: string };
   /** множитель цвета tintable-материалов (листва) моделей окружения, "#hex" sRGB */
   vegetationTint?: string;
   mobs?: { pool: string[]; levelBand?: [number, number] };

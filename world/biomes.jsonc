@@ -112,6 +112,7 @@
       { "set": "cliff_edge_rocks", "density": 0.35, "where": { "nearCliff": 1.5 }, "maxSlope": 90 }
     ],
     "particles": [{ "type": "ground_fog", "density": 0.6 }, { "type": "embers", "density": 0.05 }],
-    "ambience": { "sky": "#0b0a10", "fog": { "color": "#120e18", "near": 14, "far": 34 }, "ambient": 0.35, "sun": 0.45, "music": "crypt_approach" }
+    "ambience": { "sky": "#0b0a10", "fog": { "color": "#120e18", "near": 14, "far": 34 }, "ambient": 0.28, "sun": 0.3, "sunColor": "#b09878",
+      "hemi": { "sky": "#2a2622", "ground": "#0e0c0a", "intensity": 0.2 }, "music": "crypt_approach" }
   }
 ]

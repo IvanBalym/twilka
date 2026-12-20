@@ -31,6 +31,8 @@ export interface ZoneGeometry {
   defaultCheckpoint(): { x: number; z: number };
   safeAt(x: number, z: number): boolean;
   isFree(x: number, z: number, radius?: number): boolean;
+  /** nearest free point (the point itself if free) — spawns, respawns and checkpoints never land inside a model */
+  nearestFree(x: number, z: number): { x: number; z: number };
   move(x: number, z: number, dx: number, dz: number, dist: number, radius?: number): { x: number; z: number };
   speedMult(x: number, z: number): number;
   /** только у открытого мира: поиск пути и прямая видимость */
@@ -64,6 +66,15 @@ class LegacyZone implements ZoneGeometry {
   }
   isFree(x: number, z: number, radius?: number) {
     return isFree(this.zone, x, z, radius);
+  }
+  nearestFree(x: number, z: number) {
+    for (let r = 0; r <= 8; r += 0.5)
+      for (let a = 0; a < 16; a++) {
+        const px = x + Math.cos((a / 16) * Math.PI * 2) * r, pz = z + Math.sin((a / 16) * Math.PI * 2) * r;
+        if (isFree(this.zone, px, pz)) return { x: px, z: pz };
+        if (r === 0) break;
+      }
+    return { x, z };
   }
   move(x: number, z: number, dx: number, dz: number, dist: number, radius?: number) {
     return moveWithCollision(this.zone, x, z, dx, dz, dist, radius);
@@ -136,6 +147,9 @@ export class OpenWorld implements ZoneGeometry {
   }
   isFree(x: number, z: number) {
     return this.nav.walkable(x, z);
+  }
+  nearestFree(x: number, z: number) {
+    return this.nav.nearestWalkable(x, z) ?? { x, z };
   }
   move(x: number, z: number, dx: number, dz: number, dist: number) {
     return this.nav.move(x, z, dx, dz, dist);
