@@ -528,7 +528,7 @@ export class ZoneRoom extends Room {
     const grid = gridOf(ch);
     const derived = statsOf(ch, grid);
     let start = { x: pos.x + rand(-1, 1), z: pos.z + rand(-1, 1) };
-    if (!this.zone.isFree(start.x, start.z)) start = { x: pos.x, z: pos.z };
+    if (!this.zone.isFree(start.x, start.z)) start = this.zone.nearestFree(pos.x, pos.z);
     let hp = ch.hp ?? derived.maxHp;
     if (hp <= 0) hp = derived.maxHp * RESPAWN_HP_PCT;
     const fs = activeForm(ch);
@@ -644,7 +644,8 @@ export class ZoneRoom extends Room {
       const allowed = now < p.prevSpeedUntil ? Math.max(p.curSpeed, p.prevSpeed) : p.curSpeed;
       const maxDist = allowed * this.zone.speedMult(p.x, p.z) * elapsed * MOVE_TOLERANCE_MULT + MOVE_TOLERANCE_ABS;
       const d = Math.hypot(mx - p.x, mz - p.z);
-      if (d <= maxDist && this.zone.isFree(mx, mz)) {
+      // a hero inside an obstacle may step out of it (NavGrid.move lets the client do the same)
+      if (d <= maxDist && (this.zone.isFree(mx, mz) || !this.zone.isFree(p.x, p.z))) {
         if (d > 0.01) p.rot = Math.atan2(mx - p.x, mz - p.z);
         p.x = mx;
         p.z = mz;
@@ -683,7 +684,7 @@ export class ZoneRoom extends Room {
         p.hp = p.derived.maxHp;
         p.mp = p.derived.maxMp;
         // точка возрождения — рядом с этим костром
-        p.ch.checkpoint = { zoneId: this.zone.id, x: it.x + 1.5, z: it.z + 1.5 };
+        p.ch.checkpoint = { zoneId: this.zone.id, ...this.zone.nearestFree(it.x + 1.5, it.z + 1.5) };
         this.toast(c, "Rested. Respawn point saved", "good");
         break;
       case "portal":
@@ -2056,7 +2057,9 @@ export class ZoneRoom extends Room {
     const lost = Math.floor(fs.exp * DEATH_EXP_PENALTY);
     fs.exp -= lost;
     this.events.push({ type: "player_death", t: p.id, expLost: lost });
-    const cp = p.ch.checkpoint && p.ch.checkpoint.zoneId === this.zone.id ? p.ch.checkpoint : this.zone.defaultCheckpoint();
+    const saved = p.ch.checkpoint && p.ch.checkpoint.zoneId === this.zone.id ? p.ch.checkpoint : this.zone.defaultCheckpoint();
+    // old checkpoints may sit inside a model (or the world was rebuilt): respawn on the nearest free ground
+    const cp = this.zone.nearestFree(saved.x, saved.z);
     p.x = cp.x;
     p.z = cp.z;
     p.forceSeq++;
