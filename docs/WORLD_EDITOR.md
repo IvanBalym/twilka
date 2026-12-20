@@ -204,7 +204,7 @@ steps:
 
 У фигур есть варианты `circle`, `rect`, `polygon`, `spline` (с шириной), `noise` (рваное пятно по порогу шума) и `all`. У большинства операций есть `edge` — ширина мягкого края.
 
-`place` also takes `solid` (override the catalog flag, e.g. `false` for a gate frame) and `radius` (collision radius in metres instead of catalog radius × scale). Collision is one circle per model: wall modules (`bld_palisade_*`, `bld_fence_*`) get radius = reach from the pivot, so neighbours on the grid overlap without gaps.
+`place` also takes `solid` (override the catalog flag, e.g. `false` for a gate frame), `radius` (collision radius in metres instead of catalog radius × scale) and `float` (`true`: the pivot sits on the water surface instead of the terrain — sunk or floating models whose pivot is the waterline). Collision is one circle per model: wall modules (`bld_palisade_*`, `bld_fence_*`) get radius = reach from the pivot, so neighbours on the grid overlap without gaps.
 
 ---
 
