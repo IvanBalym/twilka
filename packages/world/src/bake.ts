@@ -144,14 +144,15 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
   };
   const hAt = (x: number, z: number) => model.height(x, z);
 
-  const addDoodad = (d: Omit<Doodad, "y" | "r" | "solid"> & { solid?: boolean }) => {
+  const addDoodad = (d: Omit<Doodad, "y" | "r" | "solid"> & { solid?: boolean; radius?: number }) => {
     const cat = lib.catalog[d.c];
     if (!cat) {
       warnings.push(`нет в каталоге: ${d.c}`);
       return null;
     }
     const solid = d.solid ?? cat.solid;
-    const out: Doodad = { ...d, solid, r: cat.radius * d.s, y: hAt(d.x, d.z) };
+    const { radius, ...rest } = d;
+    const out: Doodad = { ...rest, solid, r: radius ?? cat.radius * d.s, y: hAt(d.x, d.z) };
     doodads.push(out);
     if (solid) solidHash.add(out);
     return out;
@@ -164,7 +165,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
     const v = (step as Record<string, any>)[key];
     switch (key) {
       case "place":
-        addDoodad({ id: v.id ?? `p${stepIdx}`, c: v.model, x: v.at[0], z: v.at[1], rot: ((v.rot ?? 0) * Math.PI) / 180, s: v.scale ?? 1, src: "recipe" });
+        addDoodad({ id: v.id ?? `p${stepIdx}`, c: v.model, x: v.at[0], z: v.at[1], rot: ((v.rot ?? 0) * Math.PI) / 180, s: v.scale ?? 1, solid: v.solid, radius: v.radius, src: "recipe" });
         break;
       case "interactable":
         objects.interactables.push({ ...v, x: v.at[0], z: v.at[1], y: hAt(v.at[0], v.at[1]), region });
