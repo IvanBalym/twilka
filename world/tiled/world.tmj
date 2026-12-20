@@ -2483,7 +2483,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "9e00d1ff6e3b"
+     "value": "c4a8d9c99a3b"
     }
    ],
    "layers": [
@@ -2786,32 +2786,14 @@
       },
       {
        "id": 4005,
-       "name": "lantern_graves",
-       "type": "scatter",
+       "name": "",
+       "type": "flatten",
        "x": 240,
-       "y": 384,
-       "width": 0,
-       "height": 0,
+       "y": 288,
+       "width": 232,
+       "height": 56,
        "rotation": 0,
        "visible": true,
-       "polygon": [
-        {
-         "x": 0,
-         "y": 0
-        },
-        {
-         "x": 224,
-         "y": 0
-        },
-        {
-         "x": 224,
-         "y": -160
-        },
-        {
-         "x": 40,
-         "y": -160
-        }
-       ],
        "properties": [
         {
          "name": "step",
@@ -2819,45 +2801,27 @@
          "value": 5
         },
         {
-         "name": "set",
-         "type": "string",
-         "value": "lantern_graves"
+         "name": "height",
+         "type": "float",
+         "value": 0.7
         },
         {
-         "name": "count",
-         "type": "int",
-         "value": 12
+         "name": "edge",
+         "type": "float",
+         "value": 1.5
         }
        ]
       },
       {
        "id": 4006,
-       "name": "lantern_graves",
-       "type": "scatter",
-       "x": 720,
-       "y": 384,
-       "width": 0,
-       "height": 0,
+       "name": "",
+       "type": "flatten",
+       "x": 240,
+       "y": 216,
+       "width": 232,
+       "height": 72,
        "rotation": 0,
        "visible": true,
-       "polygon": [
-        {
-         "x": 0,
-         "y": 0
-        },
-        {
-         "x": 320,
-         "y": 0
-        },
-        {
-         "x": 280,
-         "y": -160
-        },
-        {
-         "x": 0,
-         "y": -160
-        }
-       ],
        "properties": [
         {
          "name": "step",
@@ -2865,6 +2829,232 @@
          "value": 6
         },
         {
+         "name": "height",
+         "type": "float",
+         "value": 1.4
+        },
+        {
+         "name": "edge",
+         "type": "float",
+         "value": 1.5
+        }
+       ]
+      },
+      {
+       "id": 4007,
+       "name": "",
+       "type": "flatten",
+       "x": 720,
+       "y": 288,
+       "width": 320,
+       "height": 56,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 7
+        },
+        {
+         "name": "height",
+         "type": "float",
+         "value": 0.7
+        },
+        {
+         "name": "edge",
+         "type": "float",
+         "value": 1.5
+        }
+       ]
+      },
+      {
+       "id": 4008,
+       "name": "",
+       "type": "flatten",
+       "x": 720,
+       "y": 216,
+       "width": 304,
+       "height": 72,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 8
+        },
+        {
+         "name": "height",
+         "type": "float",
+         "value": 1.4
+        },
+        {
+         "name": "edge",
+         "type": "float",
+         "value": 1.5
+        }
+       ]
+      },
+      {
+       "id": 4016,
+       "name": "grave_walk_west",
+       "type": "path",
+       "x": 616,
+       "y": 396,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "polyline": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": -72,
+         "y": 0
+        },
+        {
+         "x": -120,
+         "y": -20
+        },
+        {
+         "x": -116,
+         "y": -92
+        },
+        {
+         "x": -104,
+         "y": -140
+        },
+        {
+         "x": -104,
+         "y": -260
+        },
+        {
+         "x": -48,
+         "y": -260
+        },
+        {
+         "x": 24,
+         "y": -264
+        }
+       ],
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 16
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "grave_walk_west"
+        },
+        {
+         "name": "width",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "material",
+         "type": "string",
+         "value": "dirt"
+        }
+       ]
+      },
+      {
+       "id": 4017,
+       "name": "grave_walk_east",
+       "type": "path",
+       "x": 664,
+       "y": 396,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "polyline": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 136,
+         "y": 2.4
+        },
+        {
+         "x": 264,
+         "y": -2.4
+        },
+        {
+         "x": 352,
+         "y": -4
+        }
+       ],
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 17
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "grave_walk_east"
+        },
+        {
+         "name": "width",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "material",
+         "type": "string",
+         "value": "dirt"
+        }
+       ]
+      },
+      {
+       "id": 4124,
+       "name": "",
+       "type": "clearing",
+       "x": 568,
+       "y": 8,
+       "width": 144,
+       "height": 144,
+       "rotation": 0,
+       "visible": true,
+       "ellipse": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 124
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 9
+        }
+       ]
+      },
+      {
+       "id": 4137,
+       "name": "lantern_graves",
+       "type": "scatter",
+       "x": 480,
+       "y": 32,
+       "width": 88,
+       "height": 96,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 137
+        },
+        {
          "name": "set",
          "type": "string",
          "value": "lantern_graves"
@@ -2872,12 +3062,40 @@
         {
          "name": "count",
          "type": "int",
-         "value": 12
+         "value": 5
         }
        ]
       },
       {
-       "id": 4010,
+       "id": 4138,
+       "name": "lantern_graves",
+       "type": "scatter",
+       "x": 752,
+       "y": 16,
+       "width": 64,
+       "height": 48,
+       "rotation": 0,
+       "visible": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 138
+        },
+        {
+         "name": "set",
+         "type": "string",
+         "value": "lantern_graves"
+        },
+        {
+         "name": "count",
+         "type": "int",
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": 4140,
        "name": "",
        "type": "clearing",
        "x": 568,
@@ -2891,7 +3109,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 10
+         "value": 140
         },
         {
          "name": "radius",
@@ -2901,7 +3119,7 @@
        ]
       },
       {
-       "id": 4019,
+       "id": 4149,
        "name": "",
        "type": "camera_region",
        "x": 528,
@@ -2915,7 +3133,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 19
+         "value": 149
         },
         {
          "name": "distance",
@@ -2944,69 +3162,11 @@
      "color": "#118ab2",
      "objects": [
       {
-       "id": 4007,
-       "name": "ruin_column_01",
-       "type": "place",
-       "x": 592,
-       "y": 320,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 7
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "ruin_column_01"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": 12
-        }
-       ]
-      },
-      {
-       "id": 4008,
-       "name": "ruin_column_02",
-       "type": "place",
-       "x": 696,
-       "y": 296,
-       "width": 0,
-       "height": 0,
-       "rotation": 0,
-       "visible": true,
-       "point": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 8
-        },
-        {
-         "name": "model",
-         "type": "string",
-         "value": "ruin_column_02"
-        },
-        {
-         "name": "rot",
-         "type": "int",
-         "value": -23
-        }
-       ]
-      },
-      {
        "id": 4009,
-       "name": "ruin_wall_01",
+       "name": "ruin_wall_03",
        "type": "place",
-       "x": 432,
-       "y": 208,
+       "x": 288,
+       "y": 344,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -3021,21 +3181,50 @@
         {
          "name": "model",
          "type": "string",
-         "value": "ruin_wall_01"
+         "value": "ruin_wall_03"
         },
         {
          "name": "rot",
          "type": "int",
-         "value": 30
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4010,
+       "name": "ruin_wall_03",
+       "type": "place",
+       "x": 400,
+       "y": 342.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 10
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 4
         }
        ]
       },
       {
        "id": 4011,
-       "name": "crypt_entrance_01",
+       "name": "ruin_wall_03",
        "type": "place",
-       "x": 640,
-       "y": 184,
+       "x": 336,
+       "y": 288,
        "width": 0,
        "height": 0,
        "rotation": 0,
@@ -3050,6 +3239,3527 @@
         {
          "name": "model",
          "type": "string",
+         "value": "ruin_wall_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -3
+        }
+       ]
+      },
+      {
+       "id": 4012,
+       "name": "ruin_wall_03",
+       "type": "place",
+       "x": 784,
+       "y": 344,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 12
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 2
+        }
+       ]
+      },
+      {
+       "id": 4013,
+       "name": "ruin_wall_03",
+       "type": "place",
+       "x": 912,
+       "y": 343.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 13
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4014,
+       "name": "ruin_wall_03",
+       "type": "place",
+       "x": 848,
+       "y": 288,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 14
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4015,
+       "name": "ruin_wall_03",
+       "type": "place",
+       "x": 976,
+       "y": 286.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 15
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": 4018,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 261.6,
+       "y": 375.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 18
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4019,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 288.8,
+       "y": 374.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 19
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4020,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 296,
+       "y": 379.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 20
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4021,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 314.4,
+       "y": 376,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 21
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4022,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 333.6,
+       "y": 376.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 22
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4023,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 340.8,
+       "y": 381.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 23
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4024,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 383.2,
+       "y": 376,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 24
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4025,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 406.4,
+       "y": 376.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 25
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4026,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 433.6,
+       "y": 376.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 26
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4027,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 457.6,
+       "y": 377.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 27
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4028,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 770.4,
+       "y": 376.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 28
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4029,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 792,
+       "y": 378.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 29
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4030,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 837.6,
+       "y": 376.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 30
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4031,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 862.4,
+       "y": 376,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 31
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4032,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 886.4,
+       "y": 376,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 32
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4033,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 893.6,
+       "y": 380.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 33
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4034,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 913.6,
+       "y": 373.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 34
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4035,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 934.4,
+       "y": 376,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 35
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4036,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 941.6,
+       "y": 380.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 36
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4037,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 960,
+       "y": 377.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 37
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4038,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 967.2,
+       "y": 382.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 38
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4039,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 982.4,
+       "y": 378.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 39
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4040,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 1011.2,
+       "y": 376,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 40
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4041,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 287.2,
+       "y": 356.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 41
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4042,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 312.8,
+       "y": 356.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 42
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4043,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 320,
+       "y": 361.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 43
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4044,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 334.4,
+       "y": 357.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 44
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4045,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 360.8,
+       "y": 354.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 45
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4046,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 407.2,
+       "y": 358.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 46
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4047,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 435.2,
+       "y": 358.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 47
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4048,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 453.6,
+       "y": 356,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 48
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4049,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 746.4,
+       "y": 355.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 49
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4050,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 764.8,
+       "y": 356.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 50
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4051,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 772,
+       "y": 361.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 51
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4052,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 794.4,
+       "y": 357.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 52
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4053,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 840,
+       "y": 354.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 53
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4054,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 864.8,
+       "y": 356,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 54
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4055,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 886.4,
+       "y": 355.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 55
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4056,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 893.6,
+       "y": 360,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 56
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4057,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 912,
+       "y": 356.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 57
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4058,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 919.2,
+       "y": 361.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 58
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4059,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 936,
+       "y": 357.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 59
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4060,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 983.2,
+       "y": 355.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 60
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4061,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 1008,
+       "y": 355.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 61
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4062,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 313.6,
+       "y": 326.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 62
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4063,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 320.8,
+       "y": 331.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 63
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4064,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 362.4,
+       "y": 324,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 64
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4065,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 382.4,
+       "y": 322.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 65
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4066,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 407.2,
+       "y": 322.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 66
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4067,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 747.2,
+       "y": 323.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 67
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4068,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 766.4,
+       "y": 322.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 68
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4069,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 814.4,
+       "y": 324.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 69
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4070,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 840.8,
+       "y": 325.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 70
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4071,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 866.4,
+       "y": 323.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 71
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4072,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 888,
+       "y": 324.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 72
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4073,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 933.6,
+       "y": 324.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 73
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4074,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 962.4,
+       "y": 324.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 74
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4075,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 969.6,
+       "y": 329.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 75
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4076,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 984,
+       "y": 324.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 76
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4077,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 263.2,
+       "y": 305.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 77
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4078,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 287.2,
+       "y": 302.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 78
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4079,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 312.8,
+       "y": 304,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 79
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4080,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 336,
+       "y": 301.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 80
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4081,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 360,
+       "y": 302.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 81
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4082,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 367.2,
+       "y": 307.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 82
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4083,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 380.8,
+       "y": 301.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 83
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4084,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 408.8,
+       "y": 305.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 84
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4085,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 432.8,
+       "y": 304.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 85
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4086,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 440,
+       "y": 309.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 86
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4087,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 455.2,
+       "y": 304.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 87
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4088,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 765.6,
+       "y": 304,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 88
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4089,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 772.8,
+       "y": 308.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 89
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4090,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 794.4,
+       "y": 304,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 90
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4091,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 839.2,
+       "y": 304.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 91
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4092,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 887.2,
+       "y": 303.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 92
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4093,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 911.2,
+       "y": 304.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 93
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4094,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 918.4,
+       "y": 309.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 94
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4095,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 937.6,
+       "y": 304.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 95
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4096,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 982.4,
+       "y": 305.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 96
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4097,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 1007.2,
+       "y": 303.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 97
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4098,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 1014.4,
+       "y": 308,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 98
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4099,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 262.4,
+       "y": 262.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 99
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4100,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 314.4,
+       "y": 266.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 100
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4101,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 321.6,
+       "y": 271.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 101
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4102,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 337.6,
+       "y": 263.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 102
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -8
+        }
+       ]
+      },
+      {
+       "id": 4103,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 344.8,
+       "y": 268,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 103
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4104,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 362.4,
+       "y": 265.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 104
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4105,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 382.4,
+       "y": 262.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 105
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 3
+        }
+       ]
+      },
+      {
+       "id": 4106,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 389.6,
+       "y": 267.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 106
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4107,
+       "name": "grave_stone_04",
+       "type": "place",
+       "x": 457.6,
+       "y": 263.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 107
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_04"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4108,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 741.6,
+       "y": 261.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 108
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4109,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 748.8,
+       "y": 266.4,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 109
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4110,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 769.6,
+       "y": 261.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 110
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4111,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 792.8,
+       "y": 264.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 111
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4112,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 800,
+       "y": 269.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 112
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4113,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 813.6,
+       "y": 264.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 113
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": 4114,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 866.4,
+       "y": 261.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 114
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4115,
+       "name": "grave_stone_01",
+       "type": "place",
+       "x": 909.6,
+       "y": 264.8,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 115
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": 4116,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 916.8,
+       "y": 269.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 116
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4117,
+       "name": "grave_stone_02",
+       "type": "place",
+       "x": 936.8,
+       "y": 265.6,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 117
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -4
+        }
+       ]
+      },
+      {
+       "id": 4118,
+       "name": "grave_stone_03",
+       "type": "place",
+       "x": 1004.8,
+       "y": 263.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 118
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "grave_stone_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4119,
+       "name": "prop_grave_lantern_01",
+       "type": "place",
+       "x": 1012,
+       "y": 268,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 119
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_grave_lantern_01"
+        }
+       ]
+      },
+      {
+       "id": 4120,
+       "name": "",
+       "type": "light",
+       "x": 360,
+       "y": 320,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 120
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 1.6
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#ff8a3a"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 10
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 4121,
+       "name": "",
+       "type": "light",
+       "x": 880,
+       "y": 320,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 121
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 1.6
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#ff8a3a"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 3
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 10
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 4122,
+       "name": "ruin_column_01",
+       "type": "place",
+       "x": 592,
+       "y": 320,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 122
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 12
+        }
+       ]
+      },
+      {
+       "id": 4123,
+       "name": "ruin_column_02",
+       "type": "place",
+       "x": 696,
+       "y": 296,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 123
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -23
+        }
+       ]
+      },
+      {
+       "id": 4125,
+       "name": "ruin_column_03",
+       "type": "place",
+       "x": 612,
+       "y": 124,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 125
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4126,
+       "name": "ruin_column_01",
+       "type": "place",
+       "x": 668,
+       "y": 124,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 126
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_column_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 180
+        }
+       ]
+      },
+      {
+       "id": 4127,
+       "name": "ruin_wall_02",
+       "type": "place",
+       "x": 604,
+       "y": 96,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 127
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 4128,
+       "name": "ruin_wall_01",
+       "type": "place",
+       "x": 604,
+       "y": 64,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 128
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 90
+        }
+       ]
+      },
+      {
+       "id": 4129,
+       "name": "ruin_wall_02",
+       "type": "place",
+       "x": 676,
+       "y": 80,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 129
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -90
+        }
+       ]
+      },
+      {
+       "id": 4130,
+       "name": "ruin_wall_03",
+       "type": "place",
+       "x": 640,
+       "y": 32,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 130
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_03"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4131,
+       "name": "ruin_shrine_01",
+       "type": "place",
+       "x": 640,
+       "y": 52,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 131
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_shrine_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 0
+        }
+       ]
+      },
+      {
+       "id": 4132,
+       "name": "prop_candles_02",
+       "type": "place",
+       "x": 652.8,
+       "y": 59.2,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 132
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_candles_02"
+        }
+       ]
+      },
+      {
+       "id": 4133,
+       "name": "ruin_rubble_01",
+       "type": "place",
+       "x": 657.6,
+       "y": 108,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 133
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_rubble_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 40
+        }
+       ]
+      },
+      {
+       "id": 4134,
+       "name": "ruin_rubble_02",
+       "type": "place",
+       "x": 624,
+       "y": 40,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 134
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_rubble_02"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -20
+        }
+       ]
+      },
+      {
+       "id": 4135,
+       "name": "prop_bell_spire_01",
+       "type": "place",
+       "x": 728,
+       "y": 96,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 135
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_bell_spire_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -20
+        }
+       ]
+      },
+      {
+       "id": 4136,
+       "name": "",
+       "type": "light",
+       "x": 640,
+       "y": 64,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 136
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 1.4
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#ffb45a"
+        },
+        {
+         "name": "intensity",
+         "type": "float",
+         "value": 2.5
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 7
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 4139,
+       "name": "ruin_wall_01",
+       "type": "place",
+       "x": 432,
+       "y": 208,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 139
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "ruin_wall_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 30
+        }
+       ]
+      },
+      {
+       "id": 4141,
+       "name": "crypt_entrance_01",
+       "type": "place",
+       "x": 640,
+       "y": 184,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 141
+        },
+        {
+         "name": "model",
+         "type": "string",
          "value": "crypt_entrance_01"
         },
         {
@@ -3060,7 +6770,7 @@
        ]
       },
       {
-       "id": 4012,
+       "id": 4142,
        "name": "crypt_door",
        "type": "interactable",
        "x": 640,
@@ -3074,7 +6784,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 12
+         "value": 142
         },
         {
          "name": "id",
@@ -3114,7 +6824,7 @@
        ]
       },
       {
-       "id": 4013,
+       "id": 4143,
        "name": "crypt_return",
        "type": "player_spawn",
        "x": 640,
@@ -3128,7 +6838,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 13
+         "value": 143
         },
         {
          "name": "id",
@@ -3138,7 +6848,7 @@
        ]
       },
       {
-       "id": 4014,
+       "id": 4144,
        "name": "",
        "type": "light",
        "x": 612,
@@ -3152,7 +6862,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 14
+         "value": 144
         },
         {
          "name": "y",
@@ -3182,7 +6892,7 @@
        ]
       },
       {
-       "id": 4015,
+       "id": 4145,
        "name": "",
        "type": "light",
        "x": 668,
@@ -3196,7 +6906,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 15
+         "value": 145
         },
         {
          "name": "y",
@@ -3226,7 +6936,7 @@
        ]
       },
       {
-       "id": 4016,
+       "id": 4146,
        "name": "skeleton_warrior",
        "type": "spawn",
        "x": 600,
@@ -3240,7 +6950,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 16
+         "value": 146
         },
         {
          "name": "mob",
@@ -3255,7 +6965,7 @@
        ]
       },
       {
-       "id": 4017,
+       "id": 4147,
        "name": "skeleton_warrior",
        "type": "spawn",
        "x": 680,
@@ -3269,7 +6979,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 17
+         "value": 147
         },
         {
          "name": "mob",
