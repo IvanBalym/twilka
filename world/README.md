@@ -20,6 +20,8 @@ world/
 
 ```bash
 npm run world -- build                         # собрать + превью + проверки (≈2 с)
+npm run world -- build --world ossuary_1       # instance (dungeon floor): world/instances/ossuary_1 → public/worlds/ossuary_1
+npm run world -- build --all                   # open world + all instances
 npm run world -- preview --layer height        # full | biome | height | walk | ground
 npm run world -- preview --at 0,-100 --radius 25 --ppm 10   # крупный план
 npm run world -- inspect --at 12,-40           # что в точке: высота, биом, земля, проходимость, объекты
@@ -83,3 +85,12 @@ npm run world -- stats                         # тяжёлые чанки: де
 3. `npm run world -- build`, затем смотреть `previews/full.png`, `walk.png` и `REPORT.md`.
 4. Исправлять, пока проверки не станут зелёными и картинка не совпадёт с замыслом. Детали — через `preview --at` и `inspect`.
 5. Точечные доводки делать в `edits.json`, а не в рецепте.
+
+## Instances (dungeon floors)
+
+`world/instances/<id>/` holds a full world of its own — `world.jsonc`, `regions/`, optional `edits.json`, `previews/`,
+`tiled/` — built with the shared catalog, sets, biomes and materials from `world/`. Every command takes `--world <id>`.
+A zone in `packages/shared/src/data/zones.json` with `"world": "<id>"` (e.g. `dungeon` → `ossuary_1`) is loaded from
+`public/worlds/<id>`: the legacy room fields of that zone are ignored; spawns, interactables, lights and the camera come
+from the recipe. Rock-cut floors: `cliff` level 1 with `"shape": "all"`, then level 0 shapes for the halls (the last
+matching cliff step wins); biome `catacomb`. The validator's "unreachable area" warning counts the rock tops.

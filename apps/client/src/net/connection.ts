@@ -1,5 +1,6 @@
 import { Client, type Room } from "colyseus.js";
 import {
+  getZone,
   ELEMENT_COLOR,
   FORMS,
   totalPoints,
@@ -62,8 +63,10 @@ async function enterZone(zoneId: string, create: boolean, instanceKey?: string) 
   useUi.setState({ phase: "connecting", panel: null, error: null });
   const old = room;
   try {
-    // данные открытого мира (индекс ~10 КБ) — до входа, чтобы герой сразу стоял на земле
-    if (zoneId === OPEN_WORLD) await worldClient.init();
+    // world data (index ~10 KB) before joining, so the hero stands on the ground at once;
+    // dungeon instances built by the world builder have their own (zones.json → world)
+    const worldId = zoneId === OPEN_WORLD ? OPEN_WORLD : getZone(zoneId)?.world;
+    if (worldId) await worldClient.init(worldId);
     const opts = instanceKey ? { ...joinOpts, instanceKey } : joinOpts;
     const r = create ? await client.create(zoneId, opts) : await client.joinOrCreate(zoneId, opts);
     room = r;

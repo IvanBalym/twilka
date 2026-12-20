@@ -37,6 +37,8 @@ export interface WorldIndex {
   res: number;
   verts: number;
   cliffStep: number;
+  /** atmosphere before the first chunk is in (instances start dark, not in daylight) */
+  defaultBiome?: string;
   chunks: { x: number; z: number };
   biomes: {
     id: string;

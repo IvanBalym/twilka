@@ -517,6 +517,8 @@ export interface ZoneDef {
   name: string;
   safe: boolean;
   instanced?: boolean;
+  /** built by the world builder: world/instances/<world> → public/worlds/<world> (the legacy room fields are ignored) */
+  world?: string;
   width: number;
   depth: number;
   ground: string;
