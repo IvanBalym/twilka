@@ -21,6 +21,8 @@ export const urls = {
   props: `${ASSETS_URL}/props/props.glb?${VERSION}`,
   env: (group: string) => `${ASSETS_URL}/env/${group}.glb?${VERSION}`,
   ground: (material: string) => `${ASSETS_URL}/ground/${material}.png?${VERSION}`,
+  /** any file under assets/models (decal/<id>.png …) */
+  file: (rel: string) => `${ASSETS_URL}/${rel}?${VERSION}`,
 };
 
 /** props.glb и все env/*.glb — для поиска модели декора по id */

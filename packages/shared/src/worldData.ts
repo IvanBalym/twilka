@@ -69,6 +69,10 @@ export interface WorldIndex {
   lights: { x: number; y: number; z: number; color: string; intensity: number; radius: number; flicker?: boolean }[];
   emitters: unknown[];
   cameraRegions: { shape: WorldShape; distance: number; pitch: number }[];
+  /** ground decals: r — rotation (rad), s — scale */
+  decals?: { id: string; x: number; z: number; r: number; s: number }[];
+  /** decal textures used by this world (file is relative to assets/models/) */
+  decalDefs?: Record<string, { size: [number, number]; mode: "cutout" | "blend"; tint: "vegetation" | null; file: string }>;
   waters: { level: number; shape: WorldShape }[];
 }
 

@@ -47,6 +47,8 @@ npm run world -- stats                         # тяжёлые чанки: де
 | `water` | `{ "shape": { "polygon": … }, "level": -0.55 }` — вода там, где дно ниже уровня; мелко до 0.7 м |
 | `path` | `{ "spline": [[x,z], …], "width": 6, "material": "dirt_road" }` — красит землю, прорезает лес |
 | `clearing` | `{ "at": [x, z], "radius": 6 }` |
+| `decal` | `{ "id": "decal_tar_stain_01", "at": [x, z], "rot": 30, "scale": 1.2 }` — ground decal (`world/decals.jsonc`) |
+| `decals` | `{ "ids": ["decal_roots_01", …], "shape": {…}, "count": 6, "scale": [0.8, 1.2] }` — scattered decals |
 | `place` | `{ "model": "Tree_1_A", "at": [x, z], "rot": 30, "scale": 1.2 }`; optional `"solid": false` (walk-through, e.g. a gate frame) , `"radius"` (collision radius, m, instead of catalog radius × scale) and `"float": true` (pivot on the water surface: sunk/floating models) |
 | `scatter` | `{ "set": "crypt_ruins", "shape": …, "count": 8 }` |
 | `interactable` | `{ "id", "type", "name", "action", "at", "radius", … }` — костёр, торговец, вход в подземелье |
@@ -94,3 +96,7 @@ A zone in `packages/shared/src/data/zones.json` with `"world": "<id>"` (e.g. `du
 `public/worlds/<id>`: the legacy room fields of that zone are ignored; spawns, interactables, lights and the camera come
 from the recipe. Rock-cut floors: `cliff` level 1 with `"shape": "all"`, then level 0 shapes for the halls (the last
 matching cliff step wins); biome `catacomb`. The validator's "unreachable area" warning counts the rock tops.
+
+Interactables take `"body": false` when the recipe places a real model there (crypt door, altar, chest): the label and
+interaction stay, the placeholder body is not drawn. Biome `ambience` may set `sunColor` and `hemi`
+(`{ "sky", "ground", "intensity" }`) — interiors use them to kill the daylight bounce.

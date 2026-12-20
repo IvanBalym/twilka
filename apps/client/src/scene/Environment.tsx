@@ -325,9 +325,10 @@ function Npc({ it }: { it: Interactable }) {
   );
 }
 
-export function InteractableView({ it }: { it: Interactable }) {
+/** bare: the world recipe placed a real model here (`"body": false`) — keep the label, skip the placeholder body */
+export function InteractableView({ it, bare = false }: { it: Interactable; bare?: boolean }) {
   let body: ReactElement | null = null;
-  switch (it.type) {
+  if (!bare) switch (it.type) {
     case "campfire":
       body = <Campfire it={it} />;
       break;

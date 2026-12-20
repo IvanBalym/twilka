@@ -13,6 +13,7 @@
                       узел prop_<id> — LOD0, prop_<id>__lod1 — LOD1 (если есть); картинки и материалы
                       без повторов; группы — ENV_GROUPS
   ground/<id>.png   — (--env) albedo материалов земли 256² из twilka-assets/export/world/ground
+  decal/<id>.png    — (--env) декали на земле 256² RGBA из twilka-assets/export/world/decal
   fx/biome_*.json   — (--env) частицы биомов из twilka-assets/raw/fx/effects с их текстурами fx/*.png;
                       цвета палитры заранее переведены в linear rgb (поля rgb, colors_rgb, smoke_rgb),
                       "biome:fog" остаётся — клиент берёт туман биома игры
@@ -422,7 +423,17 @@ def build_env(assets, out):
         if f.endswith(".png"):
             shutil.copyfile(os.path.join(gsrc, f), os.path.join(gdst, f))
             n += 1
-    print(f"  env: {total // 1024}K всего; ground: {n} текстур")
+    # ground decals (world_export.py -- decals): RGBA 256², manifest world/decals.jsonc
+    dsrc = os.path.join(assets, "export", "world", "decal")
+    ddst = os.path.join(out, "decal")
+    nd = 0
+    if os.path.isdir(dsrc):
+        os.makedirs(ddst, exist_ok=True)
+        for f in sorted(os.listdir(dsrc)):
+            if f.endswith(".png"):
+                shutil.copyfile(os.path.join(dsrc, f), os.path.join(ddst, f))
+                nd += 1
+    print(f"  env: {total // 1024}K всего; ground: {n} текстур; decal: {nd}")
 
 
 def _lin(h):

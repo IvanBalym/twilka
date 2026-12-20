@@ -63,6 +63,9 @@
     { "spawn": { "mob": "skeleton_warrior", "at": [-4, -7], "count": 3, "radius": 2.5, "level": [7, 7], "respawnMs": null } },
     { "place": { "model": "ruin_rubble_01", "at": [-7.5, -2], "rot": -15 } },
 
+    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-10, 1, 10, 16] }, "count": 6 } },
+    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-6, 22, 6, 36] }, "count": 3 } },
+    { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "circle": [0, -24, 9] }, "count": 5, "scale": [1, 1.6] } },
     // --- Round hall of the Bone Lord: ring of columns, shrine at the back ---
     { "place": { "model": "ruin_column_01", "at": [-8, -21], "rot": 0 } },
     { "place": { "model": "ruin_column_03", "at": [8, -21], "rot": 45 } },
@@ -74,6 +77,7 @@
     { "place": { "model": "prop_chalice_01", "at": [0, -30.8] } },
     { "light": { "at": [-4.5, -28], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 9, "flicker": true } },
     { "light": { "at": [4.5, -28], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 9, "flicker": true } },
+    { "decal": { "id": "decal_blood_ooze_01", "at": [0, -29.5], "rot": 0, "scale": 1.5 } },
     { "spawn": { "mob": "skeleton_lord", "at": [0, -22], "count": 1, "radius": 0, "level": [10, 10], "respawnMs": null } },
     { "camera_region": { "shape": { "circle": [0, -22, 11] }, "distance": 21, "pitch": 52 } }
   ]
