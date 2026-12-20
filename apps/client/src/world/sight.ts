@@ -15,7 +15,9 @@ import { worldClient } from "./worldClient";
 
 const RAYS = 360;
 const START = 0.7; // m: the hero's own cell never blocks
-const SHADOW = 0.42; // brightness in sight shadow
+const SHADOW = 0.5; // brightness in sight shadow
+/** ?nosight: both effects off (art checks: tools/shots --no-sight measures lighting without the gameplay overlay) */
+const ENABLED = typeof location === "undefined" || !new URLSearchParams(location.search).has("nosight");
 const XRAY_RADIUS = 2.4; // m, see-through circle around the hero (world units at the hero's depth)
 const XRAY_KEEP = 0.12; // share of pixels kept at the circle centre
 
@@ -114,6 +116,7 @@ let lastAt = 0;
 
 /** Called every frame with the hero position (feet). Uniforms every frame; rays at most every 0.1 s. */
 export function updateSight(camera: THREE.Camera, gl: THREE.WebGLRenderer, x: number, y: number, z: number, now: number) {
+  if (!ENABLED) return; // uSightOn and uXrayR stay 0
   U.uSightHero.value.set(x, y, z);
   camera.getWorldPosition(U.uSightCam.value);
   camera.getWorldDirection(U.uSightFwd.value);

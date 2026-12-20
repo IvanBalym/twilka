@@ -12,7 +12,7 @@ import puppeteer from "puppeteer-core";
 export const SHOTS = [
   { name: "village", at: [0, 32] }, // Tarwell square, player spawn
   { name: "village_edge", biome: "village", at: [38, 44] },
-  { name: "forest", at: [-40, 56] }, // the Edge, west of Tarwell
+  { name: "forest", at: [-33, 40] }, // the Edge: west of Tarwell is solid spruce fill, shot from its walkable border
   { name: "cursed_forest", at: [24, -44] }, // Pitchwood
   { name: "lakeside", at: [-36, -16] }, // Stillpond shore
   { name: "crypt_approach", at: [0, -118] }, // Lantern Hill
@@ -28,6 +28,8 @@ const only = arg("only", "").split(",").filter(Boolean);
 const W = +arg("w", 390);
 const H = +arg("h", 844);
 const hud = process.argv.includes("--hud");
+// --no-sight: open the game with ?nosight (no see-through, no sight shadows) — for frame checks of the lighting
+const noSight = process.argv.includes("--no-sight");
 // --stats: per shot, renderer counters (dev client only): triangles, draw calls, programs, textures, lights,
 // geometry MB, materials per mesh group → <out>/stats.json
 const wantStats = process.argv.includes("--stats");
@@ -49,7 +51,7 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on("pageerror", (e) => console.log("pageerror:", e.message.slice(0, 160)));
-  await page.goto(`${url}/?lng=en`, { waitUntil: "networkidle2", timeout: 90000 });
+  await page.goto(`${url}/?lng=en${noSight ? "&nosight" : ""}`, { waitUntil: "networkidle2", timeout: 90000 });
   // start screen: the last button is "play" (the EN/RU switch buttons sit before it)
   const btns = await page.$$(".start button");
   await btns[btns.length - 1 - ((await page.$(".lang-switch")) ? 2 : 0)].click();

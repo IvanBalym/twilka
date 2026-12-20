@@ -17,4 +17,6 @@ node tools/shots/shots.mjs --url http://localhost:5173 --out /tmp/shots [--only 
   triangles, draw calls, programs, textures, meshes, visible instances, materials, lights, point lights, geometry MB.
   Budgets (phone): triangles ≤ 250k, draw calls ≤ 120, point lights ≤ 4.
 - `--at x,z --name n`: one ad-hoc point instead of the list.
+- `--no-sight`: opens the game with `?nosight` (see-through and sight shadows off). Frame checks of the lighting
+  use it: `frame_target` describes the art, not the gameplay overlay.
 - `DEV_TELEPORT=1` turns off the server's move-speed check. Never set it in production.
