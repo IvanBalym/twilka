@@ -275,7 +275,8 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
 
   log(`  декорации по биомам…`);
   const genCount = generateBiomeDoodads(model, { nx, nz, minX, minZ, maxX, maxZ, res, biome, slope, pathDist, height, cliffDist, waterDist }, fits, pickFromSet, scaleFor, addDoodad);
-  log(`  сгенерировано: ${genCount}`);
+  const decalCount = generateBiomeDecals(model, { nx, nz, minX, minZ, maxX, maxZ, res, biome, slope, pathDist, height, cliffDist, waterDist }, water, objects.decals, warnings);
+  log(`  сгенерировано: ${genCount}, декалей биомов: ${decalCount}`);
 
   // 6) ручные правки поверх всего
   applyEdits(edits, doodads, lib, hAt, warnings);
@@ -491,6 +492,39 @@ function generateBiomeDoodads(
         if (add({ id: `${hash.toString(36)}:${gx}:${gz}`, c: pk.c, x, z, rot: rnd() * Math.PI * 2, s, solid, src: "gen" })) count++;
       }
   }
+  return count;
+}
+
+/** Biome decals (biomes.jsonc → decals): a jittered grid per rule, chance = density × biome weight × where */
+function generateBiomeDecals(model: WorldModel, g: Grids, water: Float32Array, out: Baked["objects"]["decals"], warnings: string[]) {
+  const { lib, def } = model;
+  const nb = model.biomeIds.length;
+  let count = 0;
+  model.biomeIds.forEach((bid, b) =>
+    (lib.biomes[bid].decals || []).forEach((rule, ri) => {
+      const ids = rule.ids.filter((id) => lib.decals[id] || (warnings.push(`нет декали: ${id} (биом ${bid})`), false));
+      if (!ids.length) return;
+      const hash = strHash(`${bid}#decal${ri}`);
+      const spacing = rule.spacing ?? 6;
+      const [s0, s1] = rule.scale ?? [0.8, 1.2];
+      for (let gz = Math.floor(g.minZ / spacing); gz <= Math.ceil(g.maxZ / spacing); gz++)
+        for (let gx = Math.floor(g.minX / spacing); gx <= Math.ceil(g.maxX / spacing); gx++) {
+          const rnd = rngFrom(def.seed, hash, gx, gz);
+          const x = (gx + 0.5 + (rnd() - 0.5) * 0.9) * spacing;
+          const z = (gz + 0.5 + (rnd() - 0.5) * 0.9) * spacing;
+          if (x < g.minX + 1 || x > g.maxX - 1 || z < g.minZ + 1 || z > g.maxZ - 1) continue;
+          const i = Math.round((x - g.minX) / g.res), j = Math.round((z - g.minZ) / g.res);
+          const k = j * g.nx + i;
+          const wb = g.biome[k * nb + b];
+          if (wb < 0.05 || water[k] > 0.02) continue;
+          const ctx = { pathDist: g.pathDist[k], slope: g.slope[k], height: g.height[k], waterDist: g.waterDist[k], cliffDist: g.cliffDist[k] };
+          if (rnd() >= rule.density * wb * whereFactor(rule.where, ctx)) continue;
+          if (ctx.slope > (rule.maxSlope ?? 20) || model.cliffWallDist(x, z) < 1.5) continue;
+          out.push({ id: ids[Math.floor(rnd() * ids.length)], x, z, rot: rnd() * Math.PI * 2, s: s0 + rnd() * (s1 - s0) });
+          count++;
+        }
+    }),
+  );
   return count;
 }
 

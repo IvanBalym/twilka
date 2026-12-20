@@ -8,7 +8,8 @@ import { worldClient } from "./worldClient";
  * Ground decals (tar stains, cracks, roots, leaves…): textures from twilka-assets (world_export.py -- decals →
  * build_assets.py --env → assets/models/decal), placements from index.json (`decal` / `decals` recipe steps).
  * Per loaded chunk, all decals of one texture are merged into one mesh: a small grid that follows the terrain,
- * lifted a few cm, drawn after the ground without depth writes. Leaves take the biome's vegetation tint.
+ * lifted a few cm, drawn after the ground without depth writes. Leaves take the biome's vegetation tint; scorch and
+ * ooze glow through an emissive mask. Placements come from recipes and from biome rules (biomes.jsonc → decals).
  */
 
 const GRID = 6; // segments per side: enough to follow slopes on a 2–3 m decal
@@ -16,11 +17,11 @@ const LIFT = 0.04;
 
 const loader = new THREE.TextureLoader();
 const textures = new Map<string, THREE.Texture>();
-function decalTexture(file: string) {
+function decalTexture(file: string, srgb = true) {
   let t = textures.get(file);
   if (!t) {
     t = loader.load(urls.file(file));
-    t.colorSpace = THREE.SRGBColorSpace;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     textures.set(file, t);
   }
@@ -44,6 +45,12 @@ function decalMaterial(id: string, def: NonNullable<WorldIndex["decalDefs"]>[str
       metalness: 0,
       vertexColors: true,
     });
+    // scorch, ooze: grey mask × palette colour × strength (twilka-assets world_export.py DECAL_EMISSIVE)
+    if (def.emissive) {
+      m.emissiveMap = decalTexture(def.emissive.file, false);
+      m.emissive = new THREE.Color(def.emissive.color);
+      m.emissiveIntensity = def.emissive.strength;
+    }
     materials.set(id, m);
   }
   return m;

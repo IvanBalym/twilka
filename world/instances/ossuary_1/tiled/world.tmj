@@ -104,7 +104,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "9d0bc1356184"
+     "value": "2be7642d694d"
     }
    ],
    "layers": [
@@ -363,97 +363,7 @@
        ]
       },
       {
-       "id": 2040,
-       "name": "",
-       "type": "decals",
-       "x": 176,
-       "y": 392,
-       "width": 160,
-       "height": 120,
-       "rotation": 0,
-       "visible": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 40
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_cracks_01\",\"decal_cracks_02\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 6
-        }
-       ]
-      },
-      {
-       "id": 2041,
-       "name": "",
-       "type": "decals",
-       "x": 208,
-       "y": 560,
-       "width": 96,
-       "height": 112,
-       "rotation": 0,
-       "visible": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 41
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_cracks_01\",\"decal_cracks_02\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 3
-        }
-       ]
-      },
-      {
-       "id": 2042,
-       "name": "",
-       "type": "decals",
-       "x": 184,
-       "y": 120,
-       "width": 144,
-       "height": 144,
-       "rotation": 0,
-       "visible": true,
-       "ellipse": true,
-       "properties": [
-        {
-         "name": "step",
-         "type": "int",
-         "value": 42
-        },
-        {
-         "name": "ids",
-         "type": "string",
-         "value": "[\"decal_cracks_01\",\"decal_cracks_02\"]"
-        },
-        {
-         "name": "count",
-         "type": "int",
-         "value": 5
-        },
-        {
-         "name": "scale",
-         "type": "string",
-         "value": "[1,1.6]"
-        }
-       ]
-      },
-      {
-       "id": 2055,
+       "id": 2052,
        "name": "",
        "type": "camera_region",
        "x": 168,
@@ -467,7 +377,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 55
+         "value": 52
         },
         {
          "name": "distance",
@@ -1573,7 +1483,7 @@
        ]
       },
       {
-       "id": 2043,
+       "id": 2040,
        "name": "ruin_column_01",
        "type": "place",
        "x": 192,
@@ -1587,7 +1497,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 43
+         "value": 40
         },
         {
          "name": "model",
@@ -1602,7 +1512,7 @@
        ]
       },
       {
-       "id": 2044,
+       "id": 2041,
        "name": "ruin_column_03",
        "type": "place",
        "x": 320,
@@ -1616,7 +1526,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 44
+         "value": 41
         },
         {
          "name": "model",
@@ -1631,7 +1541,7 @@
        ]
       },
       {
-       "id": 2045,
+       "id": 2042,
        "name": "ruin_column_02",
        "type": "place",
        "x": 204,
@@ -1645,7 +1555,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 45
+         "value": 42
         },
         {
          "name": "model",
@@ -1660,7 +1570,7 @@
        ]
       },
       {
-       "id": 2046,
+       "id": 2043,
        "name": "ruin_column_04",
        "type": "place",
        "x": 308,
@@ -1674,7 +1584,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 46
+         "value": 43
         },
         {
          "name": "model",
@@ -1689,7 +1599,7 @@
        ]
       },
       {
-       "id": 2047,
+       "id": 2044,
        "name": "ruin_shrine_01",
        "type": "place",
        "x": 256,
@@ -1703,7 +1613,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 47
+         "value": 44
         },
         {
          "name": "model",
@@ -1718,7 +1628,7 @@
        ]
       },
       {
-       "id": 2048,
+       "id": 2045,
        "name": "prop_candles_02",
        "type": "place",
        "x": 236.8,
@@ -1732,7 +1642,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 48
+         "value": 45
         },
         {
          "name": "model",
@@ -1742,7 +1652,7 @@
        ]
       },
       {
-       "id": 2049,
+       "id": 2046,
        "name": "prop_candles_02",
        "type": "place",
        "x": 275.2,
@@ -1756,7 +1666,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 49
+         "value": 46
         },
         {
          "name": "model",
@@ -1766,7 +1676,7 @@
        ]
       },
       {
-       "id": 2050,
+       "id": 2047,
        "name": "prop_chalice_01",
        "type": "place",
        "x": 256,
@@ -1780,7 +1690,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 50
+         "value": 47
         },
         {
          "name": "model",
@@ -1790,7 +1700,7 @@
        ]
       },
       {
-       "id": 2051,
+       "id": 2048,
        "name": "",
        "type": "light",
        "x": 220,
@@ -1804,7 +1714,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 51
+         "value": 48
         },
         {
          "name": "y",
@@ -1834,7 +1744,7 @@
        ]
       },
       {
-       "id": 2052,
+       "id": 2049,
        "name": "",
        "type": "light",
        "x": 292,
@@ -1848,7 +1758,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 52
+         "value": 49
         },
         {
          "name": "y",
@@ -1878,7 +1788,7 @@
        ]
       },
       {
-       "id": 2053,
+       "id": 2050,
        "name": "decal_blood_ooze_01",
        "type": "decal",
        "x": 256,
@@ -1892,7 +1802,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 53
+         "value": 50
         },
         {
          "name": "id",
@@ -1912,7 +1822,7 @@
        ]
       },
       {
-       "id": 2054,
+       "id": 2051,
        "name": "skeleton_lord",
        "type": "spawn",
        "x": 256,
@@ -1926,7 +1836,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 54
+         "value": 51
         },
         {
          "name": "mob",

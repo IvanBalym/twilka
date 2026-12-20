@@ -62,12 +62,13 @@ export interface BiomeDef {
   shoreMaterial?: string;
   doodads?: DoodadRule[];
   particles?: { type: string; density: number }[];
+  decals?: DecalRule[];
   ambience?: { sky?: string; fog?: { color: string; near: number; far: number }; ambient?: number; sun?: number; sunColor?: string; hemi?: { sky: string; ground: string; intensity: number }; music?: string };
   /** множитель цвета tintable-материалов (листва) моделей окружения, "#hex" sRGB */
   vegetationTint?: string;
   mobs?: { pool: string[]; levelBand?: [number, number] };
   /** заменить, а не дополнить списки родителя */
-  replace?: ("ground" | "doodads" | "particles")[];
+  replace?: ("ground" | "doodads" | "particles" | "decals")[];
 }
 
 export interface CatalogEntry {
@@ -98,6 +99,20 @@ export interface DecalDef {
   mode: "cutout" | "blend";
   tint?: "vegetation";
   file: string;
+  /** grey mask × color (sRGB hex) × strength, added to the decal (scorch, ooze) */
+  emissive?: { file: string; color: string; strength: number };
+}
+
+/** Biome decals: candidates on a grid like doodads, random id from the list */
+export interface DecalRule {
+  ids: string[];
+  /** chance per grid node 0..1 */
+  density: number;
+  /** grid step, m (default 6) */
+  spacing?: number;
+  scale?: [number, number];
+  where?: Where;
+  maxSlope?: number;
 }
 
 export interface Library {
@@ -233,6 +248,7 @@ export function resolveBiomes(raw: Record<string, BiomeDef>): Record<string, Bio
         ground: rep.has("ground") ? b.ground : [...(p.ground || []), ...(b.ground || [])],
         doodads: rep.has("doodads") ? b.doodads : [...(p.doodads || []), ...(b.doodads || [])],
         particles: rep.has("particles") ? b.particles : [...(p.particles || []), ...(b.particles || [])],
+        decals: rep.has("decals") ? b.decals : [...(p.decals || []), ...(b.decals || [])],
         ambience: { ...p.ambience, ...b.ambience },
         mobs: b.mobs ?? p.mobs,
       };

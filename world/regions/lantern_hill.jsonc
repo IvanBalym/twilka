@@ -175,8 +175,6 @@
     // Cracks at the crypt door and in the chapel; dead leaves on the terraces
     { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-5, -117, 5, -112] }, "count": 3 } },
     { "decals": { "ids": ["decal_cracks_01", "decal_cracks_02"], "shape": { "rect": [-4, -138, 4, -129] }, "count": 4 } },
-    { "decals": { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_03"], "shape": { "rect": [-48, -96, -22, -116] }, "count": 8 } },
-    { "decals": { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_03"], "shape": { "rect": [12, -96, 46, -116] }, "count": 9 } },
 
     // --- Ossuary entrance ---
     { "clearing": { "at": [0, -113], "radius": 9 } },

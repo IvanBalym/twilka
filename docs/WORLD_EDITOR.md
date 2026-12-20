@@ -157,6 +157,11 @@ world/
 
 - `extends`: дочерний биом наследует всё и переопределяет нужное, например **forest** → **cursed_forest** → **cursed_forest_deep**. Списки дополняются, а при `"replace": true` заменяются.
 - `where` — условия по месту: близость к тропе, воде или утёсу, уклон, высота, расстояние до границы биома.
+- `decals` — ground decals by biome: `{ "ids": [...], "density": 0.2, "spacing": 7, "scale": [0.8, 1.2], "where": {...},
+  "maxSlope": 20 }`. Candidates on a jittered grid of `spacing` m; chance = density × biome weight × `where`; not in
+  water or within 1.5 m of a modular cliff wall. Lists extend the parent's (`replace: ["decals"]` to drop them).
+  Recipe `decal`/`decals` steps are for local detail (tar at a derrick, cracks at a door), general cover goes here.
+  Decals with `emissive` in `world/decals.jsonc` (scorch, ooze) glow through their mask.
 
 ### 3.3 Каталог моделей
 
