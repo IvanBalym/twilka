@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { addSight } from "./sight";
 import type { WorldIndex } from "@twilka/shared";
 import { urls } from "../scene/assets";
 
@@ -270,5 +271,5 @@ export function createTerrainMaterial(tex: GroundTextures, palette: string[]): T
   mat.customProgramCacheKey = () => "twilka-terrain-splat";
   // у каждого чанка свои слои — uniform-ы надо обновлять при смене материала
   (mat as unknown as { userData: { layers: number[]; scales: number[] } }).userData = { layers, scales };
-  return mat;
+  return addSight(mat, false);
 }

@@ -9,6 +9,7 @@ import { FORMS, MOBS, ZONES, generateProps, getObstacles, type FormType, type Ge
  * окружение из twilka-assets (build_assets.py --env).
  * VITE_ASSETS_URL позволяет отдавать их с CDN/отдельного репозитория без пересборки клиента.
  */
+import { addSight } from "../world/sight";
 export const ASSETS_URL = ((import.meta.env.VITE_ASSETS_URL as string | undefined) || "/assets/models").replace(/\/$/, "");
 const VERSION = "v5";
 
@@ -170,6 +171,7 @@ export function toLambert(m: THREE.Material, vertexColors = false): THREE.Materi
     });
     out.userData = { ...src.userData };   // extras glTF: tintable (листва красится цветом биома)
     applyModelTexture(out as THREE.MeshLambertMaterial);
+    addSight(out, true);
     lambertByUuid.set(key, out);
   }
   return out;
