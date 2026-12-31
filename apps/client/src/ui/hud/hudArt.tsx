@@ -1,3 +1,4 @@
+import { PaintedIcon } from "../PaintedIcon";
 import { useId, useState, type ReactElement } from "react";
 import type { FormType, InteractableType } from "@twilka/shared";
 import { playerModelId, urls } from "../../scene/assets";
@@ -188,13 +189,20 @@ const coin: Art = (u) => (
 const ART = { backpack, altar, party, swords, pause, chest, campfire, portal, talk, coins, gate, loop, coin } as const;
 export type HudIconName = keyof typeof ART;
 
+const painted: Record<HudIconName, number> = {
+  backpack: 0, altar: 1, party: 2, swords: 3, pause: 4, chest: 5, campfire: 6,
+  portal: 7, talk: 8, coins: 9, gate: 10, loop: 11, coin: 12,
+};
+
 export function HudIcon({ name, size = 28 }: { name: HudIconName; size?: number }) {
   const u = useUid();
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="bh-icon">
-      <Grads u={u} />
-      {ART[name](u)}
-    </svg>
+    <PaintedIcon slot={painted[name]} size={size}>
+      <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="bh-icon">
+        <Grads u={u} />
+        {ART[name](u)}
+      </svg>
+    </PaintedIcon>
   );
 }
 

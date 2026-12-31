@@ -72,7 +72,36 @@ export function itemRarity(def: ItemDef): Rarity {
   return (def.rarity as Rarity) || "common";
 }
 
+// Row-major slots in sources/nightfall/items.webp. IDs are stable across locales.
+const itemSlots: Record<string, number> = {
+  item_rusty_cleaver: 0,
+  item_ember_whetstone: 1,
+  item_cracked_buckler: 2,
+  item_forest_bile: 3,
+  item_satyr_bone_bracer: 4,
+  item_haste_rune: 5,
+  item_chieftain_blade: 6,
+  item_ancient_satyr_head: 7,
+  item_oak_staff: 8,
+  item_bone_dagger: 9,
+  item_iron_plate: 10,
+  item_wormwood: 11,
+  item_moss_charm: 12,
+  health_potion: 13,
+  mana_potion: 14,
+  bone_fragment: 15,
+  grave_dust: 16,
+};
+
 export function ItemIcon({ def, size = 26 }: { def: ItemDef; size?: number }) {
+  const slot = itemSlots[def.id];
+  if (slot !== undefined) {
+    return <span role="img" aria-label={cn(def.name)} style={{
+      display: "inline-block", verticalAlign: "middle", width: size, height: size, borderRadius: 3,
+      backgroundImage: 'url("/assets/models/ui/items.webp")', backgroundSize: "500% 400%",
+      backgroundPosition: `${(slot % 5) * 25}% ${Math.floor(slot / 5) * 100 / 3}%`,
+    }} />;
+  }
   return (
     <span className="item-ico" style={{ fontSize: size }}>
       {def.icon || (def.category === "CONSUMABLE" ? "🧪" : def.category === "MATERIAL" ? "🪨" : "❔")}

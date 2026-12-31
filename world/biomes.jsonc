@@ -1,12 +1,12 @@
 // vegetationTint — множитель цвета листвы и прочих tintable-материалов моделей twilka-assets
-// (style.json → vegetation_tints: green #6f9a4c, deep_green #4e7a3a, blue_teal #4f9a9a, dead #7a6a58).
+// (style.json → vegetation_tints: green #76aa56, deep_green #459567, blue_teal #42a8a4, dead #95757a).
 // Биомы. extends — наследование: списки ground/doodads/particles дополняются
 // (или заменяются, если перечислены в replace), остальные поля переопределяются.
 // ground: weight — обычная доля (пятнами по шуму); без weight + where — накладка поверх.
 // doodads: density — вероятность посадки в узле сетки набора; where — условия места.
 [
   {
-    "id": "wild", "name": "Дикая местность", "vegetationTint": "#6f9a4c", "abstract": true,
+    "id": "wild", "name": "Дикая местность", "vegetationTint": "#76aa56", "abstract": true,
     // только накладки: базовую траву задают потомки
     "ground": [
       { "material": "rock", "where": { "slopeAbove": 34 } }
@@ -16,21 +16,21 @@
       { "set": "rocks", "density": 0.05 },
       { "set": "cliff_edge_rocks", "density": 0.35, "where": { "nearCliff": 1.5 }, "maxSlope": 90 }
     ],
-    "ambience": { "sky": "#9fc5e8", "ambient": 0.7, "sun": 1.15 }
+    "ambience": { "sky": "#7397c6", "ambient": 0.7, "sun": 1.15 }
   },
   {
-    "id": "meadow", "name": "Луг", "vegetationTint": "#6f9a4c", "extends": "wild", "color": "#8cc04a",
+    "id": "meadow", "name": "Луг", "vegetationTint": "#76aa56", "extends": "wild", "color": "#8cc04a",
     "ground": [{ "material": "grass_lush", "weight": 100 }, { "material": "dirt", "weight": 6 }],
     "doodads": [
       { "set": "leafy_trees", "density": 0.12 },
       { "set": "flower_bushes", "density": 0.3, "where": { "nearPath": [0.5, 6] } },
       { "set": "grass_tufts", "density": 0.45, "where": { "nearPath": [-1.5, 40] } }
     ],
-    "ambience": { "fog": { "color": "#a9c7d8", "near": 40, "far": 110 } },
+    "ambience": { "fog": { "color": "#708db5", "near": 40, "far": 110 } },
     "particles": [{ "type": "butterflies", "density": 0.2 }]
   },
   {
-    "id": "village", "name": "Деревня", "vegetationTint": "#4e7a3a", "extends": "meadow", "color": "#d8b35a",
+    "id": "village", "name": "Деревня", "vegetationTint": "#459567", "extends": "meadow", "color": "#d8b35a",
     "replace": ["doodads"],
     "ground": [{ "material": "dirt", "weight": 18 }],
     "doodads": [
@@ -40,10 +40,10 @@
     "mobs": { "pool": [] },
     "particles": [{ "type": "chimney_smoke", "density": 0.3 }],
     // tuned to frame_target (twilka-assets style.json, median L* 24): tools/shots + style_check.py frame
-    "ambience": { "sky": "#9fc5e8", "ambient": 0.27, "sun": 0.55, "hemi": { "sky": "#b8c8d8", "ground": "#3a3a2a", "intensity": 0.2 } }
+    "ambience": { "sky": "#7397c6", "ambient": 0.24, "sun": 0.66, "sunColor": "#acccff", "hemi": { "sky": "#8cbfff", "ground": "#5a3650", "intensity": 0.2 } }
   },
   {
-    "id": "forest", "name": "Ельник", "vegetationTint": "#4e7a3a", "extends": "wild", "color": "#2f6b2a",
+    "id": "forest", "name": "Ельник", "vegetationTint": "#459567", "extends": "wild", "color": "#2f6b2a",
     "ground": [
       { "material": "grass_dark", "weight": 55 },
       { "material": "moss", "weight": 25 },
@@ -66,20 +66,20 @@
       { "ids": ["decal_leaves_scatter_01", "decal_leaves_scatter_02"], "density": 0.2, "spacing": 7, "where": { "nearPath": [-1, 5] } },
       { "ids": ["decal_roots_01", "decal_roots_02"], "density": 0.35, "spacing": 8, "where": { "nearPath": [1, 4] } }
     ],
-    "ambience": { "sky": "#7fa08a", "fog": { "color": "#5a7a65", "near": 28, "far": 80 }, "ambient": 0.8, "sun": 0.95, "hemi": { "sky": "#cfe3ff", "ground": "#3a4a2a", "intensity": 0.5 } },
+    "ambience": { "sky": "#7fa08a", "fog": { "color": "#285963", "near": 28, "far": 80 }, "ambient": 0.53, "sun": 1.08, "sunColor": "#a4dcff", "hemi": { "sky": "#cfe3ff", "ground": "#3a4a2a", "intensity": 0.5 } },
     "mobs": { "pool": ["skeleton_minion"], "levelBand": [1, 2] }
   },
   {
-    "id": "cursed_forest", "name": "Проклятый лес", "vegetationTint": "#4f9a9a", "extends": "forest", "color": "#2a4a3a",
+    "id": "cursed_forest", "name": "Проклятый лес", "vegetationTint": "#42a8a4", "extends": "forest", "color": "#2a4a3a",
     "ground": [{ "material": "grass_dead", "weight": 25 }, { "material": "mud", "weight": 10 }],
     "doodads": [{ "set": "dead_trees", "density": 0.22, "where": { "awayFromPath": 1.5 } }],
     "decals": [{ "ids": ["decal_tar_stain_01", "decal_tar_stain_03"], "density": 0.06, "spacing": 10, "scale": [0.8, 1.3] }],
     "particles": [{ "type": "fireflies", "density": 0.35 }, { "type": "ground_fog", "density": 0.4 }],
-    "ambience": { "sky": "#6f8f7a", "fog": { "color": "#4a6a55", "near": 24, "far": 68 }, "ambient": 0.17, "sun": 0.36, "music": "forest_dark" },
+    "ambience": { "sky": "#6f8f7a", "fog": { "color": "#304064", "near": 24, "far": 68 }, "ambient": 0.24, "sun": 0.5, "sunColor": "#72d7e3", "music": "forest_dark" },
     "mobs": { "pool": ["skeleton_minion", "skeleton_minion", "skeleton_mage"], "levelBand": [1, 5] }
   },
   {
-    "id": "crypt_approach", "name": "Подход к склепу", "vegetationTint": "#7a6a58", "extends": "cursed_forest", "color": "#4a4458",
+    "id": "crypt_approach", "name": "Подход к склепу", "vegetationTint": "#95757a", "extends": "cursed_forest", "color": "#4a4458",
     // ground replaced (not inherited): the chain wild → forest → cursed_forest added up to 10 materials, over the
     // 8-per-chunk limit; leaves are decals here now (decal_leaves_scatter on the terraces)
     "replace": ["doodads", "ground", "decals"],
@@ -102,11 +102,11 @@
       { "ids": ["decal_cracks_01", "decal_cracks_02"], "density": 0.12, "spacing": 7, "where": { "nearPath": [-2, 3] } }
     ],
     "particles": [{ "type": "ground_fog", "density": 0.8 }, { "type": "embers", "density": 0.1 }],
-    "ambience": { "sky": "#4a4a5a", "fog": { "color": "#3a3848", "near": 18, "far": 55 }, "ambient": 0.13, "sun": 0.28, "music": "crypt_approach" },
+    "ambience": { "sky": "#4a4a5a", "fog": { "color": "#382d53", "near": 18, "far": 55 }, "ambient": 0.19, "sun": 0.44, "sunColor": "#b19bff", "music": "crypt_approach" },
     "mobs": { "pool": ["skeleton_minion", "skeleton_mage"], "levelBand": [5, 6] }
   },
   {
-    "id": "lakeside", "name": "Берег озера", "vegetationTint": "#4f9a9a", "extends": "forest", "color": "#4a8a7a",
+    "id": "lakeside", "name": "Берег озера", "vegetationTint": "#42a8a4", "extends": "forest", "color": "#4a8a7a",
     "replace": ["doodads"],
     "ground": [{ "material": "sand", "where": { "nearWater": 3 } }, { "material": "moss", "weight": 30 }],
     "shoreMaterial": "sand",
@@ -118,12 +118,12 @@
       { "set": "grass_tufts", "density": 0.4 }
     ],
     "particles": [{ "type": "dragonflies", "density": 0.3 }],
-    "ambience": { "fog": { "color": "#6a8a85", "near": 30, "far": 85 } }
+    "ambience": { "fog": { "color": "#477d93", "near": 30, "far": 85 } }
   },
   {
     // The Ossuary and other crypt/catacomb interiors (twilka-assets style.json → biomes.catacomb, LUT crypt).
     // Floors carved into 3.5 m rock (cliff level 1 everywhere, halls at level 0). No biome mobs: spawns are placed.
-    "id": "catacomb", "name": "Катакомбы", "vegetationTint": "#7a6a58", "color": "#2a2630",
+    "id": "catacomb", "name": "Катакомбы", "vegetationTint": "#95757a", "color": "#2a2630",
     "ground": [{ "material": "crypt_tiles", "weight": 50 }, { "material": "gravel", "weight": 20 }, { "material": "rock_dark", "weight": 15 }],
     "cliffMaterial": "rock_dark",
     "doodads": [
@@ -136,7 +136,7 @@
       { "ids": ["decal_blood_ooze_01"], "density": 0.04, "spacing": 6, "where": { "heightBelow": 1 } }
     ],
     "particles": [{ "type": "ground_fog", "density": 0.6 }, { "type": "embers", "density": 0.05 }],
-    "ambience": { "sky": "#0b0a10", "fog": { "color": "#120e18", "near": 14, "far": 34 }, "ambient": 0.28, "sun": 0.3, "sunColor": "#b09878",
-      "hemi": { "sky": "#2a2622", "ground": "#0e0c0a", "intensity": 0.2 }, "music": "crypt_approach" }
+    "ambience": { "sky": "#0b0a10", "fog": { "color": "#15132c", "near": 14, "far": 34 }, "ambient": 0.28, "sun": 0.3, "sunColor": "#abaff6",
+      "hemi": { "sky": "#44416c", "ground": "#0e0c0a", "intensity": 0.2 }, "music": "crypt_approach" }
   }
 ]

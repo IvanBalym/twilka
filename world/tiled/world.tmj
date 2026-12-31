@@ -310,7 +310,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "1d97cb21abdf"
+     "value": "ac43a7c5a8f9"
     }
    ],
    "layers": [
@@ -551,7 +551,7 @@
         {
          "name": "color",
          "type": "string",
-         "value": "#ff9a4a"
+         "value": "#ff9635"
         },
         {
          "name": "intensity",
@@ -626,7 +626,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "c7e420ecb4ca"
+     "value": "702f1cd0b043"
     }
    ],
    "layers": [
@@ -1931,7 +1931,7 @@
         {
          "name": "color",
          "type": "string",
-         "value": "#ff9a4a"
+         "value": "#ff7738"
         },
         {
          "name": "intensity",
@@ -2643,7 +2643,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "78c65759a589"
+     "value": "d3b49302d622"
     }
    ],
    "layers": [
@@ -6492,7 +6492,7 @@
         {
          "name": "color",
          "type": "string",
-         "value": "#ff8a3a"
+         "value": "#ffa542"
         },
         {
          "name": "intensity",
@@ -6536,7 +6536,7 @@
         {
          "name": "color",
          "type": "string",
-         "value": "#ff8a3a"
+         "value": "#ffa542"
         },
         {
          "name": "intensity",
@@ -7137,7 +7137,7 @@
         {
          "name": "color",
          "type": "string",
-         "value": "#78d9e4"
+         "value": "#48ffdc"
         },
         {
          "name": "intensity",
@@ -7181,7 +7181,7 @@
         {
          "name": "color",
          "type": "string",
-         "value": "#78d9e4"
+         "value": "#48ffdc"
         },
         {
          "name": "intensity",
@@ -7285,7 +7285,7 @@
     {
      "name": "hash",
      "type": "string",
-     "value": "c200b1ecfeeb"
+     "value": "9e385f435984"
     }
    ],
    "layers": [
@@ -7646,7 +7646,62 @@
        ]
       },
       {
-       "id": 5121,
+       "id": 5108,
+       "name": "company_walk",
+       "type": "path",
+       "x": 640,
+       "y": 1328,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "polyline": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 0,
+         "y": 80
+        },
+        {
+         "x": 0,
+         "y": 144
+        },
+        {
+         "x": 0,
+         "y": 176
+        },
+        {
+         "x": 56,
+         "y": 176
+        }
+       ],
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 108
+        },
+        {
+         "name": "id",
+         "type": "string",
+         "value": "company_walk"
+        },
+        {
+         "name": "material",
+         "type": "string",
+         "value": "cobble"
+        },
+        {
+         "name": "width",
+         "type": "int",
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": 5128,
        "name": "village_clutter",
        "type": "scatter",
        "x": 464,
@@ -7660,7 +7715,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 121
+         "value": 128
         },
         {
          "name": "set",
@@ -7675,7 +7730,7 @@
        ]
       },
       {
-       "id": 5122,
+       "id": 5129,
        "name": "village_clutter",
        "type": "scatter",
        "x": 800,
@@ -7689,7 +7744,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 122
+         "value": 129
         },
         {
          "name": "set",
@@ -7704,7 +7759,7 @@
        ]
       },
       {
-       "id": 5123,
+       "id": 5130,
        "name": "village_clutter",
        "type": "scatter",
        "x": 848,
@@ -7718,7 +7773,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 123
+         "value": 130
         },
         {
          "name": "set",
@@ -7733,7 +7788,7 @@
        ]
       },
       {
-       "id": 5124,
+       "id": 5131,
        "name": "grass_tufts",
        "type": "scatter",
        "x": 480,
@@ -7747,7 +7802,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 124
+         "value": 131
         },
         {
          "name": "set",
@@ -10750,7 +10805,221 @@
        ]
       },
       {
-       "id": 5108,
+       "id": 5109,
+       "name": "prop_banner_01",
+       "type": "place",
+       "x": 610.4,
+       "y": 1360,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 109
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_banner_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": 28
+        },
+        {
+         "name": "solid",
+         "type": "bool",
+         "value": false
+        }
+       ]
+      },
+      {
+       "id": 5110,
+       "name": "prop_banner_01",
+       "type": "place",
+       "x": 669.6,
+       "y": 1360,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 110
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_banner_01"
+        },
+        {
+         "name": "rot",
+         "type": "int",
+         "value": -28
+        },
+        {
+         "name": "solid",
+         "type": "bool",
+         "value": false
+        }
+       ]
+      },
+      {
+       "id": 5111,
+       "name": "prop_lantern_01",
+       "type": "place",
+       "x": 615.2,
+       "y": 1392,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 111
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_lantern_01"
+        },
+        {
+         "name": "solid",
+         "type": "bool",
+         "value": false
+        }
+       ]
+      },
+      {
+       "id": 5112,
+       "name": "prop_lantern_01",
+       "type": "place",
+       "x": 664.8,
+       "y": 1432,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 112
+        },
+        {
+         "name": "model",
+         "type": "string",
+         "value": "prop_lantern_01"
+        },
+        {
+         "name": "solid",
+         "type": "bool",
+         "value": false
+        }
+       ]
+      },
+      {
+       "id": 5113,
+       "name": "",
+       "type": "light",
+       "x": 615.2,
+       "y": 1392,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 113
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 2.2
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#ff9e38"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 12
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 8
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 5114,
+       "name": "",
+       "type": "light",
+       "x": 664.8,
+       "y": 1432,
+       "width": 0,
+       "height": 0,
+       "rotation": 0,
+       "visible": true,
+       "point": true,
+       "properties": [
+        {
+         "name": "step",
+         "type": "int",
+         "value": 114
+        },
+        {
+         "name": "y",
+         "type": "float",
+         "value": 2.2
+        },
+        {
+         "name": "color",
+         "type": "string",
+         "value": "#ff9e38"
+        },
+        {
+         "name": "intensity",
+         "type": "int",
+         "value": 12
+        },
+        {
+         "name": "radius",
+         "type": "int",
+         "value": 8
+        },
+        {
+         "name": "flicker",
+         "type": "bool",
+         "value": true
+        }
+       ]
+      },
+      {
+       "id": 5115,
        "name": "village",
        "type": "player_spawn",
        "x": 640,
@@ -10764,7 +11033,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 108
+         "value": 115
         },
         {
          "name": "id",
@@ -10774,7 +11043,7 @@
        ]
       },
       {
-       "id": 5109,
+       "id": 5116,
        "name": "v_fire",
        "type": "interactable",
        "x": 640,
@@ -10788,7 +11057,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 109
+         "value": 116
         },
         {
          "name": "id",
@@ -10818,7 +11087,7 @@
        ]
       },
       {
-       "id": 5110,
+       "id": 5117,
        "name": "",
        "type": "light",
        "x": 640,
@@ -10832,7 +11101,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 110
+         "value": 117
         },
         {
          "name": "y",
@@ -10862,7 +11131,7 @@
        ]
       },
       {
-       "id": 5111,
+       "id": 5118,
        "name": "prop_well_01",
        "type": "place",
        "x": 600,
@@ -10876,7 +11145,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 111
+         "value": 118
         },
         {
          "name": "model",
@@ -10891,7 +11160,7 @@
        ]
       },
       {
-       "id": 5112,
+       "id": 5119,
        "name": "v_merchant",
        "type": "interactable",
        "x": 696,
@@ -10905,7 +11174,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 112
+         "value": 119
         },
         {
          "name": "id",
@@ -10940,7 +11209,7 @@
        ]
       },
       {
-       "id": 5113,
+       "id": 5120,
        "name": "bld_market_stall_01",
        "type": "place",
        "x": 704,
@@ -10954,7 +11223,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 113
+         "value": 120
         },
         {
          "name": "model",
@@ -10969,7 +11238,7 @@
        ]
       },
       {
-       "id": 5114,
+       "id": 5121,
        "name": "v_stash",
        "type": "interactable",
        "x": 696,
@@ -10983,7 +11252,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 114
+         "value": 121
         },
         {
          "name": "id",
@@ -11018,7 +11287,7 @@
        ]
       },
       {
-       "id": 5115,
+       "id": 5122,
        "name": "prop_chest_02",
        "type": "place",
        "x": 704,
@@ -11032,7 +11301,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 115
+         "value": 122
         },
         {
          "name": "model",
@@ -11047,7 +11316,7 @@
        ]
       },
       {
-       "id": 5116,
+       "id": 5123,
        "name": "Ranger",
        "type": "interactable",
        "x": 720,
@@ -11061,7 +11330,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 116
+         "value": 123
         },
         {
          "name": "id",
@@ -11096,7 +11365,7 @@
        ]
       },
       {
-       "id": 5117,
+       "id": 5124,
        "name": "Knight",
        "type": "interactable",
        "x": 664,
@@ -11110,7 +11379,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 117
+         "value": 124
         },
         {
          "name": "id",
@@ -11145,7 +11414,7 @@
        ]
       },
       {
-       "id": 5118,
+       "id": 5125,
        "name": "Mage",
        "type": "interactable",
        "x": 616,
@@ -11159,7 +11428,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 118
+         "value": 125
         },
         {
          "name": "id",
@@ -11194,7 +11463,7 @@
        ]
       },
       {
-       "id": 5119,
+       "id": 5126,
        "name": "v_altar",
        "type": "interactable",
        "x": 592,
@@ -11208,7 +11477,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 119
+         "value": 126
         },
         {
          "name": "id",
@@ -11243,7 +11512,7 @@
        ]
       },
       {
-       "id": 5120,
+       "id": 5127,
        "name": "ruin_altar_01",
        "type": "place",
        "x": 584,
@@ -11257,7 +11526,7 @@
         {
          "name": "step",
          "type": "int",
-         "value": 120
+         "value": 127
         },
         {
          "name": "model",

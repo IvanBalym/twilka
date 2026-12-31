@@ -24,13 +24,13 @@
     // --- Entrance hall: way out, checkpoint altar ---
     { "player_spawn": { "id": "default", "at": [0, 28] } },
     { "interactable": { "id": "d_exit", "type": "portal", "name": "Crypt exit", "action": "Leave the crypt", "at": [0, 34], "radius": 2.4, "targetZone": "world", "targetSpawn": "crypt_return" } },
-    { "light": { "at": [0, 34], "y": 2, "color": "#78d9e4", "intensity": 4, "radius": 8, "flicker": true } },
+    { "light": { "at": [0, 34], "y": 2, "color": "#53ffe1", "intensity": 4, "radius": 8, "flicker": true } },
     { "place": { "model": "ruin_column_01", "at": [-3.5, 33], "rot": 0 } },
     { "place": { "model": "ruin_column_02", "at": [3.5, 33], "rot": 180 } },
     { "interactable": { "id": "d_fire", "type": "campfire", "name": "Checkpoint altar", "action": "Touch the altar", "at": [4, 26.5], "radius": 2.2 } },
     { "place": { "model": "ruin_altar_01", "at": [5.4, 26.5], "rot": -90 } },
     { "place": { "model": "prop_candles_01", "at": [5.6, 24.8] } },
-    { "light": { "at": [4.5, 26.5], "y": 1.4, "color": "#ffb45a", "intensity": 3, "radius": 7, "flicker": true } },
+    { "light": { "at": [4.5, 26.5], "y": 1.4, "color": "#ff9938", "intensity": 3, "radius": 7, "flicker": true } },
     { "place": { "model": "ruin_rubble_01", "at": [-5, 24], "rot": 30 } },
 
     // --- Corridor ---
@@ -51,7 +51,7 @@
     { "place": { "model": "grave_stone_04", "at": [9.3, 3], "rot": -90 } },
     { "place": { "model": "prop_candles_02", "at": [-8.8, 9] } },
     { "place": { "model": "prop_candles_01", "at": [8.8, 13] } },
-    { "light": { "at": [0, 8], "y": 2.5, "color": "#78d9e4", "intensity": 3, "radius": 9, "flicker": true } },
+    { "light": { "at": [0, 8], "y": 2.5, "color": "#53ffe1", "intensity": 3, "radius": 9, "flicker": true } },
     { "spawn": { "mob": "skeleton_warrior", "at": [-4, 14], "count": 2, "radius": 2, "level": [6, 6], "respawnMs": null } },
     { "spawn": { "mob": "skeleton_warrior", "at": [1.5, 5], "count": 2, "radius": 2, "level": [6, 7], "respawnMs": null } },
     // East niche: the Company's burial ledger and a chest
@@ -72,8 +72,8 @@
     { "place": { "model": "prop_candles_02", "at": [-2.4, -31] } },
     { "place": { "model": "prop_candles_02", "at": [2.4, -31] } },
     { "place": { "model": "prop_chalice_01", "at": [0, -30.8] } },
-    { "light": { "at": [-4.5, -28], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 9, "flicker": true } },
-    { "light": { "at": [4.5, -28], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 9, "flicker": true } },
+    { "light": { "at": [-4.5, -28], "y": 2.5, "color": "#53ffe1", "intensity": 4, "radius": 9, "flicker": true } },
+    { "light": { "at": [4.5, -28], "y": 2.5, "color": "#53ffe1", "intensity": 4, "radius": 9, "flicker": true } },
     { "decal": { "id": "decal_blood_ooze_01", "at": [0, -29.5], "rot": 0, "scale": 1.5 } },
     { "spawn": { "mob": "skeleton_lord", "at": [0, -22], "count": 1, "radius": 0, "level": [10, 10], "respawnMs": null } },
     { "camera_region": { "shape": { "circle": [0, -22, 11] }, "distance": 21, "pitch": 52 } }

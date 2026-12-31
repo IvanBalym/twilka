@@ -1,3 +1,4 @@
+import { PaintedIcon } from "../PaintedIcon";
 import { useId, type ReactElement } from "react";
 import { SKILLS } from "@twilka/shared";
 
@@ -272,10 +273,13 @@ export function SkillIcon({ id, fallback }: { id: string; fallback?: string }) {
     brass: `url(#brass${u})`,
     flesh: `url(#flesh${u})`,
   };
-  return (
+  const icon = (
     <svg viewBox="0 0 64 64" className="rg-icon" aria-hidden>
       <Defs u={u} />
       {draw(g)}
     </svg>
   );
+  if (id === "human_strike") return <PaintedIcon slot={14}>{icon}</PaintedIcon>;
+  if (id === "rough_lantern_toss") return <PaintedIcon slot={13}>{icon}</PaintedIcon>;
+  return icon;
 }

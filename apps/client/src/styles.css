@@ -273,3 +273,59 @@ input { user-select: text; -webkit-user-select: text; }
 .ribbon__mods { display: flex; flex-direction: column; gap: 2px; align-self: center; padding: 3px; border-radius: 4px; background: rgba(10, 10, 14, 0.8); box-shadow: 0 0 0 1px #000, 0 0 8px rgba(201, 160, 78, 0.7); font-size: 14px; line-height: 1; animation: vein-pulse 1s ease-in-out infinite; --vein: #c9a04e; }
 @keyframes vein-pulse { 50% { box-shadow: 0 0 0 1px #000, 0 0 14px var(--vein); } }
 .ribbon__slot--next { opacity: 0.4; filter: saturate(0.4); transform: scale(0.85); }
+
+/* Nightfall. Keep the moon and roofline above the sign-in panel on phones. */
+:root {
+  --bg: #080f1d;
+  --panel: #101929f5;
+  --border: #a97841;
+  --gold: #efbf6c;
+  --text: #fff1d6;
+  --muted: #b3bfd0;
+}
+.start {
+  background: linear-gradient(180deg, #07112100 14%, #07112442 38%, #02050b7d),
+    url("/assets/models/ui/nightfall.webp") center 18% / cover no-repeat, #091323;
+  align-items: safe center;
+  padding-top: max(env(safe-area-inset-top), 18vh);
+  padding-bottom: max(env(safe-area-inset-bottom), 18px);
+  touch-action: pan-y;
+}
+.start-card { max-width: 354px; gap: 24px; }
+.start .logo {
+  font: 800 clamp(36px, 11vw, 54px)/1 var(--wc-font-title);
+  letter-spacing: .15em;
+  text-indent: .15em;
+  color: #ffe7a9;
+  text-shadow: 0 2px #ac692c, 0 4px #3f2015, 0 5px 12px #000, 0 0 22px #000;
+}
+.start .lore { color: #dfebf6; text-shadow: 0 1px 2px black; text-wrap: balance; }
+.start .wc-input { border-color: #977447; background: #060e1b; color: #fff3dc; }
+.start .wc-input::placeholder { color: #a4b4ca; }
+.wc-root .wc-stone-surface, .rt .rt-sheet, .rt .rt-head {
+  background: linear-gradient(#172b44ed, #090e1af5), url("/assets/models/ui/iron.png");
+  background-blend-mode: normal;
+}
+.wc-root .wc-panel { outline: 1px solid #b68145; outline-offset: -7px; }
+.wc-root .wc-panel__header-inner { background: linear-gradient(#25486b,#10182c); color: #ffdc91; }
+.bh, .rt { --gold: #edba67; --gold-hi: #ffe6a2; --frame: #16243b; --frame-hi: #617e95; }
+.rt { --ink: #070f1c; --muted: #bcc7d8; --copper: #b97942; }
+.bh .bh-portrait { background: linear-gradient(145deg,#ffdf90,#855226 49%,#f2c475 70%,#613b21); }
+.bh .bh-sq, .bh .bh-fight, .bh .bh-interact__btn {
+  background: radial-gradient(ellipse at top,#284c69ed,#0c1627ee 68%), url("/assets/models/ui/iron.png");
+  border: 1px solid #bc9050;
+}
+.bh .bh-fight--on { background: radial-gradient(ellipse at bottom,#9a401b,#351919 80%); }
+.bh .bh-bar { outline: 1px solid #967648; }
+.bh .bh-slot { border-color: #ba9251; }
+.joystick-ring { border-color: #d7ad6877; background: radial-gradient(#0a122000,#17263a66); }
+.joystick-knob { background: radial-gradient(at 35% 20%,#6597ae,#11253f); box-shadow: 0 0 0 2px #ca995f; }
+@media (max-height: 670px) {
+  .start { padding-top: 24px; }
+  .start-card { gap: 18px; }
+  .start .lore { font-size: 12px; }
+}
+@media (min-aspect-ratio: 1/1) {
+  .start { padding-top: 28px; background-position: center, center 25%; }
+  .start-card { justify-self: end; margin-right: 8vw; }
+}

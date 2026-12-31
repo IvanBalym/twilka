@@ -187,7 +187,7 @@ function buildWaterGeometry(shape: WorldShape, level: number, index: WorldIndex)
 function Water({ index }: { index: WorldIndex }) {
   const geos = useMemo(() => index.waters.map((w) => buildWaterGeometry(w.shape, w.level, index)), [index]);
   const mat = useMemo(
-    () => new THREE.MeshLambertMaterial({ color: "#3f7f98", emissive: "#0d2a38", transparent: true, opacity: 0.62, depthWrite: false }),
+    () => new THREE.MeshLambertMaterial({ color: "#188598", emissive: "#08304a", transparent: true, opacity: 0.72, depthWrite: false }),
     [],
   );
   useFrame(({ clock }) => {
