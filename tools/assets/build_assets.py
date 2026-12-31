@@ -6,7 +6,7 @@
   python3 tools/assets/build_assets.py --env <twilka-assets> [выход]               # наше окружение
 
 Выход по умолчанию: apps/client/public/assets/models
-  characters/*.glb  — персонажи как есть (одна текстура внутри)
+  characters/*.glb  — Nightfall meshes on Rig_Medium
   anims/rig_medium.glb — только нужные анимации из разных файлов, без мешей манекена
   props/props.glb   — оружие/щиты одним файлом, корневые узлы названы prop_<id>
   env/<группа>.glb  — (--env) модели окружения из twilka-assets/raw по каталогу export/world/catalog.jsonc:
@@ -234,7 +234,11 @@ def build_props(root, out):
              "textures": [], "images": [], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
     image_by_file = {}
     material_by_key = {}
+    from nightfall import add_armament
     for pid, pattern in PROPS.items():
+        if pid.startswith("Skeleton_") or pid in ("sword_1handed", "axe_2handed", "staff", "dagger", "shield_round"):
+            add_armament(pid, out_j, b)
+            continue
         path = find(root, pattern)
         j, bufs, base = read_gltf(path)
         cache = {}
@@ -524,16 +528,21 @@ def main():
         if len(sys.argv) < 3:
             raise SystemExit(__doc__)
         out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(here, "../../apps/client/public/assets/models")
+        overlay = os.path.join(sys.argv[2], "export", "nightfall")
+        if not os.path.isdir(overlay):
+            raise SystemExit("Run bash tools/nightfall.sh in twilka-assets first")
         build_env(sys.argv[2], out)
         build_fx(sys.argv[2], out)
+        shutil.copytree(overlay, out, dirs_exist_ok=True)
         return
     root = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "../../apps/client/public/assets/models")
     for d in ("characters", "anims", "props"):
         os.makedirs(os.path.join(out, d), exist_ok=True)
+    from nightfall import build
     for mid, pattern in CHARACTERS.items():
         src = find(root, pattern)
-        shutil.copyfile(src, os.path.join(out, "characters", f"{mid}.glb"))
+        build(src, os.path.join(out, "characters", f"{mid}.glb"))
     print(f"  characters: {len(CHARACTERS)}")
     build_anims(root, os.path.join(out, "anims", "rig_medium.glb"))
     build_props(root, os.path.join(out, "props", "props.glb"))

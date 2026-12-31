@@ -22,7 +22,7 @@ function findBone(root: THREE.Object3D, names: string[]) {
 }
 
 /**
- * Скиннед-персонаж KayKit: клон модели + общий набор анимаций Rig_Medium + пропы в руках.
+ * Nightfall character: клон модели + общий набор анимаций Rig_Medium + пропы в руках.
  * select() вызывается каждый кадр и возвращает нужный клип.
  */
 export function CharacterModel({
@@ -76,7 +76,7 @@ export function CharacterModel({
         const m = o as THREE.Mesh;
         if (m.isMesh) {
           const s = m.material as THREE.MeshStandardMaterial;
-          m.material = new THREE.MeshLambertMaterial({ map: s.map ?? null, color: s.color?.clone() });
+          m.material = new THREE.MeshLambertMaterial({ map: s.map ?? null, color: s.color?.clone(), vertexColors: s.vertexColors });
         }
       });
       bone.add(p);

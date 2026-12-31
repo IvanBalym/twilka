@@ -88,6 +88,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
   const height = new Float32Array(N);
   const water = new Float32Array(N);
   const pathDist = new Float32Array(N);
+  const roadDist = new Float32Array(N);
   const biome = new Float32Array(N * nb);
   const pathMat: (string | null)[] = new Array(N);
   const tmpB = new Float32Array(nb);
@@ -101,6 +102,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
       water[k] = wl != null ? Math.max(0, wl - h) : 0;
       const p = model.pathInfo(x, z);
       pathDist[k] = p.d;
+      roadDist[k] = p.roadDist;
       pathMat[k] = p.material;
       model.biomeWeights(x, z, tmpB);
       biome.set(tmpB, k * nb);
@@ -132,7 +134,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
       const k = j * nx + i;
       const x = X(i), z = Z(j);
       const ctx: Ctx = { pathDist: pathDist[k], slope: slope[k], height: height[k], waterDist: waterDist[k], cliffDist: cliffDist[k] };
-      materialAt(model, x, z, ctx, biome.subarray(k * nb, k * nb + nb), pathMat[k], water[k], acc);
+      materialAt(model, x, z, ctx, biome.subarray(k * nb, k * nb + nb), pathMat[k], roadDist[k], water[k], acc);
       for (let m = 0; m < nm; m++) material[k * nm + m] = Math.round(acc[m] * 255);
     }
 
@@ -364,7 +366,7 @@ export function whereFactor(w: Where | undefined, c: Ctx): number {
   return f;
 }
 
-function materialAt(model: WorldModel, x: number, z: number, ctx: Ctx, bw: Float32Array, pathMat: string | null, depth: number, out: Float32Array) {
+function materialAt(model: WorldModel, x: number, z: number, ctx: Ctx, bw: Float32Array, pathMat: string | null, roadDist: number, depth: number, out: Float32Array) {
   const { lib } = model;
   const mids = model.materialIds;
   out.fill(0);
@@ -415,7 +417,7 @@ function materialAt(model: WorldModel, x: number, z: number, ctx: Ctx, bw: Float
   if (pathMat) {
     const m = mids.indexOf(pathMat);
     const jitter = (fbm(x * 0.35, z * 0.35, 77) - 0.5) * 1.6;
-    const s = smooth(clamp(0.5 - (ctx.pathDist + jitter) / 1.6));
+    const s = smooth(clamp(0.5 - (roadDist + jitter) / 1.6));
     if (m >= 0 && s > 0) {
       for (let i = 0; i < out.length; i++) out[i] *= 1 - s;
       out[m] += s;

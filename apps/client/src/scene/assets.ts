@@ -5,13 +5,13 @@ import { FORMS, MOBS, ZONES, generateProps, getObstacles, type FormType, type Ge
 
 /**
  * Модели лежат в apps/client/public/assets/models (собираются tools/assets/build_assets.py):
- * персонажи, анимации и props.glb — из паков KayKit; env/<группа>.glb и ground/<материал>.png — наше
+ * Nightfall figures and weapons, KayKit rigs, animations and legacy props; env/<группа>.glb и ground/<материал>.png — наше
  * окружение из twilka-assets (build_assets.py --env).
  * VITE_ASSETS_URL позволяет отдавать их с CDN/отдельного репозитория без пересборки клиента.
  */
 import { addSight } from "../world/sight";
 export const ASSETS_URL = ((import.meta.env.VITE_ASSETS_URL as string | undefined) || "/assets/models").replace(/\/$/, "");
-const VERSION = "v5";
+const VERSION = "nightfall-1";
 
 /** Группы окружения (build_assets.py → ENV_GROUPS) */
 export const ENV_GROUPS = ["veg", "rock", "cliff", "cave", "bld", "prop"] as const;
@@ -105,6 +105,17 @@ export function prepareCharacter(scene: THREE.Object3D): THREE.Object3D {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(toLambert) : toLambert(mesh.material);
+    if (!Array.isArray(mesh.material) && mesh.geometry.hasAttribute("color")) {
+      mesh.material.vertexColors = true;
+      // A cool contour keeps silhouettes visible beneath the tree canopy.
+      mesh.material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+          float rim = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);
+          outgoingLight += vec3(0.06, 0.21, 0.24) * rim * rim * rim + diffuseColor.rgb * 0.24;
+          #include <opaque_fragment>
+        `);
+      };
+    }
     mesh.frustumCulled = false;
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
   });
@@ -150,6 +161,14 @@ export interface PropPart {
   material: THREE.Material;
 }
 const partsCache = new Map<string, PropPart[]>();
+// Named materials are shared by the near models and their LODs.
+const finishes: Record<string, string> = {
+  bld_iron: "#526180", bld_bronze: "#ce8844", bld_banner: "#b12b48", bld_cloth: "#3157a1",
+  bld_timber: "#74442e", bld_planks: "#a16a43", bld_log: "#79523b", bld_slate: "#425891",
+  bld_masonry: "#8491ab", bld_ruin: "#7a7793", bld_plaster: "#c6aa86", bld_thatch: "#b27b42",
+  rock_stone: "#717e99", cliff_stone: "#697893", cave_cliff: "#655e81", ruin_rubble: "#756886",
+  veg_bark: "#724938", bld_mush_cap: "#c8453e", bld_bone: "#d9c798", ice_chunk: "#6ec9d4",
+};
 const lambertByUuid = new Map<string, THREE.Material>();
 
 /** Standard → Lambert; vertexColors — если у геометрии есть COLOR_0 (у моделей twilka-assets это запечённый
@@ -170,7 +189,14 @@ export function toLambert(m: THREE.Material, vertexColors = false): THREE.Materi
       vertexColors,
     });
     out.userData = { ...src.userData };   // extras glTF: tintable (листва красится цветом биома)
-    applyModelTexture(out as THREE.MeshLambertMaterial);
+    const surface = out as THREE.MeshLambertMaterial;
+    const paint = finishes[src.name];
+    if (paint) surface.color.set(paint);
+    if (src.userData.preset === "foliage") {
+      // Lift shaded spruce tiers without washing out the meadow grass.
+      surface.emissive.set("#0b211f");
+    }
+    applyModelTexture(surface);
     addSight(out, true);
     lambertByUuid.set(key, out);
   }
@@ -273,6 +299,20 @@ export function getPropParts(propsScene: THREE.Object3D, id: string): PropPart[]
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
       const rel = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
       const g = mesh.geometry.clone().applyMatrix4(rel);
+      if (id.startsWith("veg_spruce") && mesh.material.userData.preset === "foliage") {
+        // Paint each tier once in model space, shared by all instances and both LODs.
+        const pos = g.getAttribute("position");
+        const col = g.getAttribute("color");
+        if (col) {
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
+            const tips = 0.5 + 0.5 * Math.cos(5 * y + 2.8 * Math.hypot(x, z));
+            const light = 0.86 + 0.52 * tips;
+            col.setXYZ(i, Math.min(1, col.getX(i) * light + 0.09),
+              Math.min(1, col.getY(i) * light + 0.13), Math.min(1, col.getZ(i) * light + 0.12));
+          }
+        }
+      }
       g.computeBoundingSphere();
       parts.push({ geometry: g, material: toLambert(mesh.material, !!g.getAttribute("color")) });
     });

@@ -4,22 +4,22 @@
  */
 :root {
   /* Камень — подложки окон */
-  --wc-stone-dark: #151618;
-  --wc-stone-base: #26282b;
-  --wc-stone-light: #34373a;
+  --wc-stone-dark: #080f1c;
+  --wc-stone-base: #152438;
+  --wc-stone-light: #29405b;
 
   /* Металл — рамки, уголки, заклёпки */
-  --wc-iron-dark: #2c3038;
-  --wc-iron-mid: #5a6270;
-  --wc-iron-highlight: #9aa5b8;
-  --wc-gold-trim: #c89b3c;
-  --wc-gold-bright: #f0e6d2;
-  --wc-gold-deep: #7a5a1e;
+  --wc-iron-dark: #222c40;
+  --wc-iron-mid: #647994;
+  --wc-iron-highlight: #b7ccda;
+  --wc-gold-trim: #d4a353;
+  --wc-gold-bright: #ffdf9c;
+  --wc-gold-deep: #774523;
 
   /* Синие кнопки (Human / Classic Blue) */
-  --wc-btn-blue-top: #2b5899;
-  --wc-btn-blue-mid: #1a3a6c;
-  --wc-btn-blue-bot: #0f2242;
+  --wc-btn-blue-top: #316fa2;
+  --wc-btn-blue-mid: #163e69;
+  --wc-btn-blue-bot: #0b1b37;
   --wc-btn-blue-hover: #386fc2;
   --wc-btn-bevel-light: rgba(145, 195, 255, 0.45);
   --wc-btn-bevel-dark: rgba(5, 10, 20, 0.85);
@@ -27,8 +27,8 @@
   /* Багровая (опасное действие) и золотая (ритуал/подтверждение) */
   --wc-btn-red-top: #8e2b23;
   --wc-btn-red-bot: #3e0f0b;
-  --wc-btn-gold-top: #d7a94a;
-  --wc-btn-gold-bot: #6b4a12;
+  --wc-btn-gold-top: #fac65f;
+  --wc-btn-gold-bot: #995421;
 
   /* Семантика: полоски */
   --wc-hp-from: #1e7e34;
@@ -53,7 +53,7 @@
 
   /* Текст */
   --wc-text: #e8e2d4;
-  --wc-text-muted: #9a958a;
+  --wc-text-muted: #b2bfd2;
   --wc-text-title: var(--wc-gold-bright);
   --wc-valid: rgba(46, 204, 113, 0.28);
   --wc-invalid: rgba(231, 76, 60, 0.26);

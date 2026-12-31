@@ -14,7 +14,7 @@ export interface Box {
  * Замер элементов с data-key внутри контейнера: координаты относительно контейнера.
  * По ним рисуются трубы и связи поверх сетки. Пересчёт при ресайзе и при смене deps.
  */
-export function useBoxes(deps: unknown[]): [RefObject<HTMLDivElement | null>, Record<string, Box>, { w: number; h: number }] {
+export function useBoxes(deps: unknown[]): [RefObject<HTMLDivElement>, Record<string, Box>, { w: number; h: number }] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [boxes, setBoxes] = useState<Record<string, Box>>({});
   const [size, setSize] = useState({ w: 0, h: 0 });

@@ -156,6 +156,14 @@
     { "place": { "model": "bld_house_S_01", "at": [14, 59], "rot": 160 } },
     { "place": { "model": "bld_house_S_01", "at": [38, 56], "rot": -90 } },
 
+    // The company walk connects the gate, spawn and market without moving the interactables.
+    { "path": { "id": "company_walk", "material": "cobble", "width": 5, "spline": [[0, 22], [0, 32], [0, 40], [0, 44], [7, 44]] } },
+    { "place": { "model": "prop_banner_01", "at": [-3.7, 26], "rot": 28, "solid": false } },
+    { "place": { "model": "prop_banner_01", "at": [3.7, 26], "rot": -28, "solid": false } },
+    { "place": { "model": "prop_lantern_01", "at": [-3.1, 30], "solid": false } },
+    { "place": { "model": "prop_lantern_01", "at": [3.1, 35], "solid": false } },
+    { "light": { "at": [-3.1, 30], "y": 2.2, "color": "#ff9e38", "intensity": 12, "radius": 8, "flicker": true } },
+    { "light": { "at": [3.1, 35], "y": 2.2, "color": "#ff9e38", "intensity": 12, "radius": 8, "flicker": true } },
     // --- Central plaza (points of interest) ---
     { "player_spawn": { "id": "village", "at": [0, 32] } },
     { "interactable": { "id": "v_fire", "type": "campfire", "name": "Campfire", "action": "Rest by the fire", "at": [0, 44], "radius": 2.6 } },

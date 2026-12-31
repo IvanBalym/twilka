@@ -259,7 +259,7 @@ export class WorldModel {
   }
 
   /** Расстояние до ближайшей тропы (<0 — на тропе) и её материал */
-  pathInfo(x: number, z: number): { d: number; material: string | null } {
+  pathInfo(x: number, z: number): { d: number; roadDist: number; material: string | null } {
     let d = Infinity;
     let material: string | null = null;
     for (const p of this.paths) {
@@ -270,14 +270,13 @@ export class WorldModel {
         material = p.material;
       }
     }
+    // Clearings suppress scatter, but must not erase paved roads through a plaza.
+    const roadDist = d;
     for (const c of this.clearings) {
       const cd = Math.hypot(x - c.x, z - c.z) - c.r;
-      if (cd < d) {
-        d = cd;
-        material = null;
-      }
+      d = Math.min(d, cd);
     }
-    return { d, material };
+    return { d, material, roadDist };
   }
 
   keepoutDist(x: number, z: number) {

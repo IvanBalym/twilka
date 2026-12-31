@@ -148,8 +148,8 @@
     { "place": { "model": "grave_stone_03", "at": [45.6, -111.1], "rot": 0 } },
     { "place": { "model": "prop_grave_lantern_01", "at": [46.5, -110.5] } },
     // Lantern glow over the terraces (tar flames, fire_orange)
-    { "light": { "at": [-35, -104], "y": 1.6, "color": "#ff8a3a", "intensity": 3, "radius": 10, "flicker": true } },
-    { "light": { "at": [30, -104], "y": 1.6, "color": "#ff8a3a", "intensity": 3, "radius": 10, "flicker": true } },
+    { "light": { "at": [-35, -104], "y": 1.6, "color": "#ffa542", "intensity": 3, "radius": 10, "flicker": true } },
+    { "light": { "at": [30, -104], "y": 1.6, "color": "#ffa542", "intensity": 3, "radius": 10, "flicker": true } },
     // Ruins along the path
     { "place": { "model": "ruin_column_01", "at": [-6, -104], "rot": 12 } },
     { "place": { "model": "ruin_column_02", "at": [7, -107], "rot": -23 } },
@@ -182,8 +182,8 @@
     { "interactable": { "id": "crypt_door", "type": "dungeon_entrance", "body": false, "name": "Crypt", "action": "Enter the crypt", "at": [0, -117.5], "radius": 3.5, "targetZone": "dungeon", "targetSpawn": "default" } },
     { "player_spawn": { "id": "crypt_return", "at": [0, -111] } },
     // Entrance light: spirit_cyan, matches the crypt braziers (style.json → emissive)
-    { "light": { "at": [-3.5, -116.5], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 7, "flicker": true } },
-    { "light": { "at": [3.5, -116.5], "y": 2.5, "color": "#78d9e4", "intensity": 4, "radius": 7, "flicker": true } },
+    { "light": { "at": [-3.5, -116.5], "y": 2.5, "color": "#48ffdc", "intensity": 4, "radius": 7, "flicker": true } },
+    { "light": { "at": [3.5, -116.5], "y": 2.5, "color": "#48ffdc", "intensity": 4, "radius": 7, "flicker": true } },
 
     // --- Enemies ---
     // Entrance guards (elite)

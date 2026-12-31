@@ -1,0 +1,80 @@
+{
+  "village": {
+    "triangles": 92467,
+    "calls": 82,
+    "programs": 12,
+    "textures": 16,
+    "geometries": 82,
+    "meshes": 781,
+    "instances": 102,
+    "materials": 168,
+    "lights": 7,
+    "pointLights": 4,
+    "geometryMB": 9.9
+  },
+  "village_edge": {
+    "triangles": 78567,
+    "calls": 76,
+    "programs": 16,
+    "textures": 23,
+    "geometries": 173,
+    "meshes": 698,
+    "instances": 95,
+    "materials": 163,
+    "lights": 7,
+    "pointLights": 4,
+    "geometryMB": 8.8
+  },
+  "forest": {
+    "triangles": 155272,
+    "calls": 51,
+    "programs": 17,
+    "textures": 23,
+    "geometries": 209,
+    "meshes": 714,
+    "instances": 160,
+    "materials": 164,
+    "lights": 7,
+    "pointLights": 4,
+    "geometryMB": 9.8
+  },
+  "cursed_forest": {
+    "triangles": 189638,
+    "calls": 77,
+    "programs": 18,
+    "textures": 28,
+    "geometries": 261,
+    "meshes": 849,
+    "instances": 216,
+    "materials": 174,
+    "lights": 7,
+    "pointLights": 4,
+    "geometryMB": 9.2
+  },
+  "lakeside": {
+    "triangles": 174233,
+    "calls": 86,
+    "programs": 20,
+    "textures": 30,
+    "geometries": 302,
+    "meshes": 850,
+    "instances": 228,
+    "materials": 174,
+    "lights": 7,
+    "pointLights": 4,
+    "geometryMB": 10.4
+  },
+  "crypt_approach": {
+    "triangles": 95488,
+    "calls": 84,
+    "programs": 20,
+    "textures": 37,
+    "geometries": 342,
+    "meshes": 555,
+    "instances": 102,
+    "materials": 154,
+    "lights": 7,
+    "pointLights": 4,
+    "geometryMB": 7
+  }
+}

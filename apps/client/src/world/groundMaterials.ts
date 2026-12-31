@@ -244,13 +244,15 @@ export function createTerrainMaterial(tex: GroundTextures, palette: string[]): T
         ws[4] = vW1.x; ws[5] = vW1.y; ws[6] = vW1.z; ws[7] = vW1.w;
         // height blend (twilka-assets preview_world_ground.py): a = w + HB·h, w' = max(a − max(a) + DEPTH, 0)
         // — stones and clods stick out of the neighbour material instead of fading through it
+        // Low-frequency variation in world coordinates stays continuous at chunk boundaries.
+        vec2 brush = vXZ + 0.32 * sin(vXZ.yx * 0.87 + vXZ * 0.31);
         vec4 smp[8];
         float a[8];
         float amax = -1.0;
         for (int i = 0; i < 8; i++) {
           a[i] = -1.0;
           if (ws[i] > 0.004) {
-            smp[i] = texture(uMats, vec3(vXZ * uScale[i], uLayer[i]));
+            smp[i] = texture(uMats, vec3(brush * uScale[i], uLayer[i]));
             a[i] = ws[i] + 0.6 * smp[i].a;
             amax = max(amax, a[i]);
           }
@@ -264,7 +266,8 @@ export function createTerrainMaterial(tex: GroundTextures, palette: string[]): T
             wsum += w;
           }
         }
-        diffuseColor.rgb *= splat / max(wsum, 0.001);
+        float patchLight = sin(vXZ.x * .73 + vXZ.y * .18) * sin(vXZ.y * .58 - vXZ.x * .12);
+        diffuseColor.rgb *= (1.0 + .17 * patchLight) * splat / max(wsum, 0.001);
         `,
       );
   };
