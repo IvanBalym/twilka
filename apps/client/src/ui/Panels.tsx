@@ -20,6 +20,7 @@ import {
   isGear,
   ITEMS,
   shapeCells,
+  shapeSize,
   starCells,
   OVERWEIGHT_THRESHOLD,
   canMerge,
@@ -32,7 +33,7 @@ import {
 import { createPortal } from "react-dom";
 import { net } from "../net/connection";
 import { pushToast, useUi } from "../state/ui";
-import { ItemIcon, itemCard, itemRarity, statLines } from "./itemVisual";
+import { GridArt, ItemIcon, itemCard, itemRarity, statLines } from "./itemVisual";
 import { PartyPanel } from "./Party";
 import { QuestPanel } from "./Quests";
 import { RitualWindow } from "./ritual/RitualWindow";
@@ -68,7 +69,7 @@ function toShapes(items: ItemInstance[], storage: "ACTIVE" | "BACKPACK", activeS
         rarity: itemRarity(def),
         qty: i.qty,
         tier: tierOf(i),
-        icon: <ItemIcon def={def} size={22} />,
+        footprint: <GridArt def={def} rot={i.rot || 0} />,
         glow: storage === "ACTIVE" && activeSyn.has(i.id),
         stars: starsFor(i),
       };
@@ -229,6 +230,7 @@ function InventoryBody() {
     const def = ITEMS[drag.itemId];
     const cells = shapeCells(drag.itemId, drag.rot);
     const grab = cells[drag.grabIdx];
+    const { w, h } = shapeSize(drag.itemId, drag.rot);
     const stars = (def.synergy || []).flatMap((_, ri) => starCells(drag.itemId, ri, drag.rot));
     ghost = (
       <div className={`wc-shape-ghost wc-shape ${"wc-rarity--" + itemRarity(def)}${target && !target.ok ? " wc-shape-ghost--bad" : ""}`} style={{ transform: `translate(${drag.px}px, ${drag.py}px)` }}>
@@ -247,8 +249,8 @@ function InventoryBody() {
             ★
           </div>
         ))}
-        <div className="wc-shape__icon" style={{ left: (cells[0][0] - grab[0] - 0.5) * cell, top: (cells[0][1] - grab[1] - 0.5) * cell, width: cell, height: cell, fontSize: cell * 0.55 }}>
-          <ItemIcon def={def} size={22} />
+        <div className="wc-shape__icon" style={{ left: (-grab[0] - .5) * cell, top: (-grab[1] - .5) * cell, width: w * cell, height: h * cell }}>
+          <GridArt def={def} rot={drag.rot} />
         </div>
       </div>
     );

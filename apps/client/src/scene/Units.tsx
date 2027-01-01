@@ -142,17 +142,22 @@ export function MobView({ id }: { id: string }) {
   const inner = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
   const ringMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ff4040", transparent: true, opacity: 0.75, depthWrite: false }), []);
-  const ent0 = world.mobs.get(id);
+  const ent0 = world.mobs.get(id) ?? world.fading.get(id);
   const def = ent0 ? MOBS[ent0.key] : undefined;
   const scale = def?.scale ?? 1;
-  // появился после загрузки зоны → восстаёт из земли
-  const spawnedAt = useMemo(() => (performance.now() - world.zoneLoadedAt > 1500 ? performance.now() : 0), []);
+  const reveal = useMemo(() => ({ value: 0 }), []);
   const attack = def?.ranged ? "Ranged_Magic_Shoot" : "Melee_1H_Attack_Chop";
   const move = (def?.moveSpeed ?? 3) < 3 ? "Walking_A" : "Running_A";
 
-  useFrame(() => {
+  useFrame((_, dt) => {
     const e = world.mobs.get(id);
-    if (!e || !group.current) return;
+    if (!group.current) return;
+    reveal.value = THREE.MathUtils.clamp(reveal.value + (e ? 1 : -1) * dt / .15, 0, 1);
+    group.current.visible = reveal.value > 0;
+    if (!e) {
+      if (ring.current) ring.current.visible = false;
+      return;
+    }
     place(e, group.current, inner.current);
     const me = world.players.get(world.selfId);
     const targeted = !!me && me.targetId === id && e.hp > 0;
@@ -166,7 +171,7 @@ export function MobView({ id }: { id: string }) {
     const e = world.mobs.get(id);
     if (!e) return { clip: "Skeletons_Idle", key: "idle" };
     if (e.hp <= 0 || e.anim === "dead") return { clip: "Skeletons_Death", key: "dead", once: true };
-    if (spawnedAt && performance.now() - spawnedAt < 1600) return { clip: "Skeletons_Awaken_Standing", key: "spawn", once: true, speed: 1.4 };
+
     if (performance.now() - e.attackAt < 700) return { clip: attack, key: `atk${e.attackAt}`, once: true, speed: 1.2 };
     if (e.anim === "cast") return { clip: "Skeletons_Taunt", key: "cast" };
     if (e.anim === "run") return { clip: move, key: "run" };
@@ -180,7 +185,7 @@ export function MobView({ id }: { id: string }) {
         <mesh ref={ring} geometry={ringGeo} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} visible={false} />
         <group ref={inner}>
           <Suspense fallback={null}>
-            <CharacterModel model={def?.model ?? "Skeleton_Minion"} weapon={def?.weapon} offhand={def?.offhand} tint={def?.tint} scale={CHARACTER_SCALE} select={select} />
+            <CharacterModel reveal={reveal} model={def?.model ?? "Skeleton_Minion"} weapon={def?.weapon} offhand={def?.offhand} tint={def?.tint} scale={CHARACTER_SCALE} select={select} />
           </Suspense>
         </group>
       </group>

@@ -1,3 +1,4 @@
+import { visibility } from "../world/sight";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
@@ -102,7 +103,7 @@ export function Controller({ view }: { view: ZoneView }) {
       let best = Infinity;
       for (const it of view.interactables) {
         const d = dist2(me.x, me.z, it.x, it.z);
-        if (d <= it.radius * it.radius && d < best) {
+        if (d <= it.radius * it.radius && d < best && visibility(it.x, it.z) > .25) {
           best = d;
           near = it;
         }

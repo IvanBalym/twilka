@@ -1,3 +1,5 @@
+import { SpellBatch } from "./SpellBatch";
+import { visibility } from "../world/sight";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
@@ -63,6 +65,9 @@ function TelegraphView({ id }: { id: string }) {
     root.current.position.set(t.x, groundY(t.x, t.z) + 0.05, t.z);
     const p = 1 - Math.max(0, t.endsAt - performance.now()) / Math.max(1, t.dur);
     inner.current.scale.setScalar(Math.max(0.01, p));
+    const mat = inner.current.material as THREE.MeshBasicMaterial;
+    mat.color.setRGB(1, .08 + .37*p*p, .02);
+    mat.opacity = .26 + p*.29 + .09*Math.sin(18*p*p);
   });
   return (
     <group ref={root} rotation={[-Math.PI / 2, 0, 0]}>
@@ -119,37 +124,6 @@ function SurfaceView({ id }: { id: string }) {
   );
 }
 
-/** Вспышки реакций стихий: расходящееся кольцо + столб света */
-const REACT_COLOR: Record<string, string> = { flashfire: "#ff8a2a", blast: "#9dff5a", shatter: "#d8f6ff", quench: "#e8eef5", freeze: "#7fd8ff" };
-function Reactions() {
-  const pool = 12;
-  const rings = useRef<(THREE.Mesh | null)[]>([]);
-  const mats = useMemo(() => Array.from({ length: pool }, () => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })), []);
-  const geo = useMemo(() => new THREE.RingGeometry(0.7, 1, 36), []);
-  useFrame(() => {
-    const now = performance.now();
-    world.reacts = world.reacts.filter((r) => now - r.born < 600);
-    rings.current.forEach((m, i) => {
-      if (!m) return;
-      const r = world.reacts[i];
-      m.visible = !!r;
-      if (!r) return;
-      const t = (now - r.born) / 600;
-      m.position.set(r.x, groundY(r.x, r.z) + 0.2, r.z);
-      m.scale.setScalar(Math.max(0.01, r.r * (0.3 + t * 0.9)));
-      mats[i].color.set(REACT_COLOR[r.k] ?? "#fff");
-      mats[i].opacity = (1 - t) * 0.9;
-    });
-  });
-  return (
-    <>
-      {mats.map((mat, i) => (
-        <mesh key={i} ref={(m) => (rings.current[i] = m)} geometry={geo} material={mat} rotation={[-Math.PI / 2, 0, 0]} visible={false} frustumCulled={false} />
-      ))}
-    </>
-  );
-}
-
 /**
  * Всплывающие цифры урона и имена игроков — DOM-оверлей поверх канваса,
  * позиции проецируются каждый кадр без участия React.
@@ -195,6 +169,7 @@ function OverlayText() {
 
     world.floats = world.floats.filter((f) => now - f.born < 1000);
     for (const f of world.floats) {
+      if (visibility(f.x, f.z) < .2) continue;
       const age = (now - f.born) / 1000;
       place(`f${f.id}`, f.x, groundY(f.x, f.z) + f.y + age * 1.4, f.z, f.text, f.big ? "float big" : "float", f.color, 1 - age * age);
     }
@@ -212,131 +187,6 @@ function OverlayText() {
   return null;
 }
 
-/** Снаряды дальнего боя: пул из 16 светящихся сфер */
-function Bolts() {
-  const meshes = useRef<(THREE.Mesh | null)[]>([]);
-  const geo = useMemo(() => new THREE.SphereGeometry(0.14, 8, 6), []);
-  const mats = useMemo(() => Array.from({ length: 16 }, () => new THREE.MeshBasicMaterial({ color: "#fff" })), []);
-  useFrame(() => {
-    const now = performance.now();
-    world.bolts = world.bolts.filter((b) => now - b.born < 260);
-    meshes.current.forEach((m, i) => {
-      if (!m) return;
-      const b = world.bolts[i];
-      m.visible = !!b;
-      if (!b) return;
-      const t = (now - b.born) / 260;
-      m.position.set(b.fx + (b.tx - b.fx) * t, groundY(b.fx + (b.tx - b.fx) * t, b.fz + (b.tz - b.fz) * t) + 1.3 + Math.sin(t * Math.PI) * 0.4, b.fz + (b.tz - b.fz) * t);
-      mats[i].color.set(b.color);
-    });
-  });
-  return (
-    <>
-      {mats.map((mat, i) => (
-        <mesh key={i} ref={(m) => (meshes.current[i] = m)} geometry={geo} material={mat} visible={false} />
-      ))}
-    </>
-  );
-}
-
-/**
- * Эффекты скиллов: дуга взмаха (Страж), шар со шлейфом (Адепт), костяные иглы (Отрекшийся),
- * дым над головой (негативная карта), волна, рывок. Пул мешей, аддитивное смешивание.
- */
-function SkillVfx() {
-  const pool = 24;
-  const meshes = useRef<(THREE.Mesh | null)[]>([]);
-  const geos = useMemo(
-    () => ({
-      swing: new THREE.TorusGeometry(0.9, 0.06, 4, 18, Math.PI * 0.9),
-      ball: new THREE.SphereGeometry(0.18, 10, 8),
-      needle: new THREE.ConeGeometry(0.05, 0.5, 5),
-      smoke: new THREE.SphereGeometry(0.35, 10, 8),
-      ring: new THREE.RingGeometry(0.85, 1, 32),
-    }),
-    [],
-  );
-  const mats = useMemo(() => Array.from({ length: pool }, () => new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })), []);
-  useFrame(() => {
-    const now = performance.now();
-    world.vfx = world.vfx.filter((v) => now - v.born < v.dur);
-    // иглы — по 3 меша на эффект
-    const parts: { v: (typeof world.vfx)[number]; k: number }[] = [];
-    for (const v of world.vfx) {
-      const n = v.kind === "needles" ? 3 : 1;
-      for (let k = 0; k < n; k++) parts.push({ v, k });
-    }
-    meshes.current.forEach((m, i) => {
-      if (!m) return;
-      const p = parts[i];
-      m.visible = !!p;
-      if (!p) return;
-      const { v, k } = p;
-      const t = Math.min(1, (now - v.born) / v.dur);
-      const mat = mats[i];
-      mat.color.set(v.color);
-      const src = world.players.get(v.src) || world.mobs.get(v.src);
-      const sx = src?.x ?? v.x, sz = src?.z ?? v.z;
-      const gy = groundY(sx, sz);
-      m.rotation.set(0, 0, 0);
-      m.scale.setScalar(1);
-      switch (v.kind) {
-        case "swing":
-        case "bash": {
-          m.geometry = geos.swing;
-          const ang = Math.atan2(v.tx - sx, v.tz - sz);
-          m.position.set(sx + Math.sin(ang) * 0.6, gy + 1.0, sz + Math.cos(ang) * 0.6);
-          m.rotation.set(Math.PI / 2, 0, -ang + Math.PI * 0.05 + t * 1.6 - 0.8);
-          m.scale.setScalar(v.kind === "bash" ? 0.8 + t * 0.6 : 1 + t * 0.3);
-          mat.opacity = (1 - t) * 0.9;
-          break;
-        }
-        case "bolt":
-        case "needles": {
-          m.geometry = v.kind === "bolt" ? geos.ball : geos.needle;
-          const dst = v.dst ? world.mobs.get(v.dst) || world.players.get(v.dst) : undefined;
-          const tx = dst?.x ?? v.tx, tz = dst?.z ?? v.tz;
-          const ang = Math.atan2(tx - sx, tz - sz) + (v.kind === "needles" ? (k - 1) * 0.18 * (1 - t) : 0);
-          const dist = Math.hypot(tx - sx, tz - sz) * t;
-          const x = sx + Math.sin(ang) * dist, z = sz + Math.cos(ang) * dist;
-          m.position.set(x, groundY(x, z) + 1.2 + Math.sin(t * Math.PI) * 0.3, z);
-          if (v.kind === "needles") m.rotation.set(Math.PI / 2, 0, -ang);
-          mat.opacity = 1;
-          break;
-        }
-        case "smoke":
-          m.geometry = geos.smoke;
-          m.position.set(sx, gy + 2.2 + t * 0.6, sz);
-          m.scale.setScalar(0.6 + t * 1.4);
-          mat.opacity = (1 - t) * 0.7;
-          break;
-        case "nova":
-          m.geometry = geos.ring;
-          m.position.set(v.tx, groundY(v.tx, v.tz) + 0.15, v.tz);
-          m.rotation.set(-Math.PI / 2, 0, 0);
-          m.scale.setScalar(0.3 + t * 4);
-          mat.opacity = (1 - t) * 0.8;
-          break;
-        case "dash":
-        case "buff":
-          m.geometry = geos.ring;
-          m.position.set(sx, gy + 0.1 + t * 1.5, sz);
-          m.rotation.set(-Math.PI / 2, 0, 0);
-          m.scale.setScalar(0.7);
-          mat.opacity = (1 - t) * 0.8;
-          break;
-      }
-    });
-  });
-  return (
-    <>
-      {mats.map((mat, i) => (
-        <mesh key={i} ref={(m) => (meshes.current[i] = m)} geometry={geos.ball} material={mat} visible={false} frustumCulled={false} />
-      ))}
-    </>
-  );
-}
-
 export function Effects() {
   const lootIds = useUi((s) => s.lootIds);
   const teleIds = useUi((s) => s.teleIds);
@@ -352,9 +202,7 @@ export function Effects() {
       {surfIds.map((id) => (
         <SurfaceView key={id} id={id} />
       ))}
-      <Reactions />
-      <Bolts />
-      <SkillVfx />
+      <SpellBatch />
       <OverlayText />
     </>
   );

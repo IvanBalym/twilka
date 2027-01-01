@@ -10,6 +10,7 @@ export interface ShapeGridItem {
   rarity?: Rarity;
   qty?: number;
   icon?: ReactNode;
+  footprint?: ReactNode;
   /** звёзды синергии в координатах сетки */
   stars?: { x: number; y: number; filled: boolean }[];
   /** синергия предмета активна — золотое свечение */
@@ -100,6 +101,11 @@ export function ShapeGrid({ cols, rows, cell = 44, items, selectedId, onSelect, 
                 />
               );
             })}
+            {it.footprint && <div className="wc-shape__icon" style={{
+              left: PAD + Math.min(...xs) * cell, top: PAD + Math.min(...ys) * cell,
+              width: (Math.max(...xs) - Math.min(...xs) + 1) * cell,
+              height: (Math.max(...ys) - Math.min(...ys) + 1) * cell,
+            }}>{it.footprint}</div>}
             <div className="wc-shape__icon" style={{ left: PAD + anchor[0] * cell, top: PAD + anchor[1] * cell, width: cell, height: cell, fontSize: cell * 0.55 }}>
               {it.icon}
               {it.qty && it.qty > 1 ? <span className="wc-grid__qty">{it.qty}</span> : null}
