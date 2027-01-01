@@ -1,39 +1,38 @@
 import * as THREE from "three";
-import { SIGHT_RANGE, SIGHT_STEP, sightBlocked } from "@twilka/shared";
-import { worldClient } from "./worldClient";
+import { worldClient, useWorld } from "./worldClient";
+import { CELL, Veil, rayBlocker } from "./veil";
 
-/**
- * Hero sight, two effects shared by the world materials (docs/SIGHT.md):
- *
- * - **See-through**: environment meshes between the camera and the hero dissolve (screen-door dither) inside a
- *   soft circle around the hero, so the hero is never lost behind a roof, a crown or a cliff.
- * - **Line of sight**: rays from the hero over the nav grid; ground and environment behind an obstacle (or past
- *   the sight range) are darkened, so obstacles cast "sight shadows" away from the hero.
- *
- * One set of uniforms (objects shared by every patched program) is updated once per frame by updateSight().
- */
-
-const RAYS = 360;
-const START = 0.7; // m: the hero's own cell never blocks
-const SHADOW = 0.5; // brightness in sight shadow
 /** ?nosight: both effects off (art checks: tools/shots --no-sight measures lighting without the gameplay overlay) */
 const ENABLED = typeof location === "undefined" || !new URLSearchParams(location.search).has("nosight");
-const XRAY_RADIUS = 2.4; // m, see-through circle around the hero (world units at the hero's depth)
-const XRAY_KEEP = 0.12; // share of pixels kept at the circle centre
+const XRAY_RADIUS = 2.85; // m, see-through circle around the hero (world units at the hero's depth)
+const XRAY_KEEP = 0.025; // share of pixels kept at the circle centre
 
-const losData = new Uint8Array(RAYS * 4);
-const losTex = new THREE.DataTexture(losData, RAYS, 1, THREE.RGBAFormat);
-losTex.wrapS = THREE.RepeatWrapping;
-losTex.magFilter = THREE.LinearFilter;
-losTex.minFilter = THREE.LinearFilter;
-losTex.needsUpdate = true;
+const maps = new Map<string, Veil>();
+let veil: Veil | undefined;
+let fieldRef: typeof worldClient.field = null;
+let lastCount = 0;
+let instant = false;
+const interval = 100;
+function texture(v: Veil) {
+  const t = new THREE.DataTexture(v.data, v.width, v.height, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+export function visibility(x: number, z: number) {
+  if (!ENABLED || !worldClient.index) return 1;
+  if (!veil || worldClient.field !== fieldRef) return 0;
+  const k = veil.offset(x, z);
+  return k < 0 ? 0 : (veil.data[k] + (veil.data[k + 1] - veil.data[k]) * U.uSightMix.value) / 255;
+}
 
 const U = {
   uSightHero: { value: new THREE.Vector3() }, // world position (feet)
   uSightCam: { value: new THREE.Vector3() },
   uSightFwd: { value: new THREE.Vector3(0, 0, -1) },
-  uSightLos: { value: losTex },
-  uSightRange: { value: SIGHT_RANGE },
+  uSightLos: { value: null as THREE.DataTexture | null },
+  uSightBounds: { value: new THREE.Vector4() },
+  uSightMix: { value: 0 },
   uSightOn: { value: 0 }, // 0 until the first ray pass (no darkening while loading)
   uXrayPx: { value: new THREE.Vector2() }, // hero chest in drawing-buffer pixels
   uXrayR: { value: 0 }, // circle radius, px
@@ -54,7 +53,8 @@ uniform vec3 uSightHero;
 uniform vec3 uSightCam;
 uniform vec3 uSightFwd;
 uniform sampler2D uSightLos;
-uniform float uSightRange;
+uniform vec4 uSightBounds;
+uniform float uSightMix;
 uniform float uSightOn;
 uniform vec2 uXrayPx;
 uniform float uXrayR;
@@ -65,18 +65,21 @@ const FRAG_XRAY = `
     float df = dot(vSightW - uSightCam, uSightFwd);
     if (df < dh - 0.6) {
       float r = length(gl_FragCoord.xy - uXrayPx) / uXrayR;
-      float keep = mix(${XRAY_KEEP.toFixed(2)}, 1.0, smoothstep(0.55, 1.0, r));
+      float keep = mix(${XRAY_KEEP.toFixed(2)}, 1.0, smoothstep(0.47, 1.0, r));
+      keep = mix(1.0, keep, smoothstep(0.6, 1.35, dh - df));
       if (sightNoise(gl_FragCoord.xy) > keep) discard;
     }
   }`;
 const FRAG_LOS = `
   if (uSightOn > 0.5) {
-    vec2 sd = vSightW.xz - uSightHero.xz;
-    float sl = length(sd);
-    float sa = atan(sd.y, sd.x) / 6.2831853 + 0.5;
-    float reach = texture2D(uSightLos, vec2(sa, 0.5)).r * uSightRange;
-    float shade = max(smoothstep(reach + 0.6, reach + 2.2, sl), smoothstep(uSightRange - 3.0, uSightRange, sl));
-    gl_FragColor.rgb *= mix(1.0, ${SHADOW.toFixed(2)}, shade);
+    vec2 uv = (vSightW.xz - uSightBounds.xy) * uSightBounds.zw;
+    vec4 fogState = texture2D(uSightLos, uv);
+    float visibleNow = smoothstep(0.0, 1.0, mix(fogState.r, fogState.g, uSightMix));
+    float explored = mix(fogState.b, fogState.a, uSightMix);
+    float value = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
+    vec3 memory = mix(gl_FragColor.rgb, vec3(value), .75) * vec3(.19,.26,.39) + vec3(.012,.019,.035);
+    vec3 veilColor = mix(vec3(.004,.006,.014), memory, explored);
+    gl_FragColor.rgb = mix(veilColor, gl_FragColor.rgb, visibleNow);
   }`;
 
 /**
@@ -131,31 +134,33 @@ export function updateSight(camera: THREE.Camera, gl: THREE.WebGLRenderer, x: nu
   tmp2.project(camera);
   U.uXrayR.value = Math.abs((tmp2.x * 0.5 + 0.5) * buf.x - cx);
 
-  // re-cast at most 10×/s while walking, 4×/s standing (mobs don't block, the world is static)
-  const moved = Math.hypot(x - lastX, z - lastZ) > 0.2;
-  if (now - lastAt < (moved ? 100 : 250)) return;
-  if (castRays(x, y, z)) {
-    lastX = x;
-    lastZ = z;
-    lastAt = now;
-    U.uSightOn.value = 1;
+  const field = worldClient.field, index = worldClient.index;
+  if (!field || !index || !field.chunkAt(x, z)) {
+    U.uSightOn.value = 0;
+    return;
   }
-}
-
-/** Fill the ray texture: R = free distance / range per angle (angle 0 → atan2 = −π, as the shader reads it). */
-function castRays(x: number, y: number, z: number): boolean {
-  const field = worldClient.field;
-  const index = worldClient.index;
-  if (!field || !index || !field.chunkAt(x, z)) return false;
-  const blocks = (px: number, pz: number) => sightBlocked(field, index.waters, px, pz, y); // shared with the server
-  for (let i = 0; i < RAYS; i++) {
-    const a = ((i + 0.5) / RAYS - 0.5) * Math.PI * 2;
-    const dx = Math.cos(a);
-    const dz = Math.sin(a);
-    let d = START;
-    for (; d < SIGHT_RANGE; d += SIGHT_STEP) if (blocks(x + dx * d, z + dz * d)) break;
-    losData[i * 4] = Math.min(255, Math.round((Math.min(d, SIGHT_RANGE) / SIGHT_RANGE) * 255));
+  const changed = field !== fieldRef || !U.uSightOn.value;
+  if (changed) {
+    fieldRef = field;
+    const id = useWorld.getState().id ?? index.name;
+    veil = maps.get(id) ?? new Veil(index.bounds);
+    maps.set(id, veil);
+    U.uSightLos.value?.dispose();
+    U.uSightLos.value = texture(veil);
+    U.uSightBounds.value.set(index.bounds[0], index.bounds[1], 1 / (veil.width * CELL), 1 / (veil.height * CELL));
   }
-  losTex.needsUpdate = true;
-  return true;
+  const elapsed = now - lastAt;
+  const moved = Math.hypot(x - lastX, z - lastZ);
+  const jump = changed || moved > 4 || elapsed < 0;
+  U.uSightMix.value = instant ? 1 : THREE.MathUtils.smoothstep(elapsed, 0, interval);
+  if (!jump && (elapsed < interval || (moved < .08 && field.chunks.size === lastCount))) return;
+  veil!.cast(x, z, rayBlocker(field, y), jump);
+  instant = jump;
+  lastX = x;
+  lastZ = z;
+  lastCount = field.chunks.size;
+  lastAt = now;
+  U.uSightMix.value = jump ? 1 : 0;
+  U.uSightOn.value = 1;
+  U.uSightLos.value!.needsUpdate = true;
 }

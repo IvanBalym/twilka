@@ -1,3 +1,4 @@
+import { visibility } from "./sight";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -451,7 +452,7 @@ class Layer {
         const i = Math.floor((p.age * (e.flap_hz ?? 6) + p.frame0 * 3) * seq.length) % seq.length;
         f = Math.floor(p.frame0 * rows) * cols + seq[i];
       }
-      let alpha = curve(e.alpha_curve, lt) * this.weight;
+      let alpha = curve(e.alpha_curve, lt) * this.weight * visibility(p.x, p.z);
       if (e.blink) {
         const ph = (this.t / (e.blink[0] * (p.period ?? 1)) + p.seed) % 1;
         const on = e.blink[1];

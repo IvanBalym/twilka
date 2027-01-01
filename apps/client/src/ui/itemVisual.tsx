@@ -142,3 +142,29 @@ export function itemCard(inst: Pick<ItemInstance, "itemId"> & { rot?: number; ti
     />
   );
 }
+
+/** Draw once in the unrotated footprint, then rotate around the bounding box centre. */
+export function GridArt({ def, rot }: { def: ItemDef; rot: number }) {
+  const { w, h } = shapeSize(def.id);
+  const { w: cols, h: rows } = shapeSize(def.id, rot);
+  const custom = w !== h || def.id === "item_satyr_bone_bracer";
+  const slot = itemSlots[def.id];
+  const angle = rot * 90;
+  const name = cn(def.name);
+  return (
+    <span role="img" aria-label={name} style={{
+      position: "absolute", left: "50%", top: "50%", pointerEvents: "none",
+      width: `${100 * w / cols}%`, height: `${100 * h / rows}%`,
+      transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+      clipPath: def.id === "item_satyr_bone_bracer" ? "polygon(0 0,50% 0,50% 50%,100% 50%,100% 100%,0 100%)" : undefined,
+    }}>
+      {custom ? <img src={`/assets/models/ui/gear/${def.id}.webp`} alt="" draggable={false}
+        style={{ position: "absolute", inset: 3, width: "calc(100% - 6px)", height: "calc(100% - 6px)", objectFit: "fill" }} />
+        : slot !== undefined ? <span style={{
+          position: "absolute", inset: 3, backgroundImage: 'url("/assets/models/ui/items.webp")',
+          backgroundSize: "500% 400%", backgroundPosition: `${slot % 5 * 25}% ${Math.floor(slot / 5) * 100 / 3}%`,
+          borderRadius: 3,
+        }} /> : <ItemIcon def={def} />}
+    </span>
+  );
+}

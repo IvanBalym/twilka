@@ -138,10 +138,14 @@ function skillVfx(e: Extract<GameEvent, { type: "cast" }>) {
   const dst = e.t ? entityPos(e.t) : null;
   // снаряд со стихией светится её цветом (свой тег или добавленный модификатором)
   const el = e.el ?? skillElement(sk);
-  const color = el ? ELEMENT_COLOR[el] : sk.color || "#ffffff";
-  const kind = sk.vfx || (sk.target === "self" ? "buff" : "swing");
-  const dur = kind === "smoke" || kind === "nova" ? 700 : kind === "bolt" || kind === "needles" ? 280 : 320;
-  addVfx({ kind, src: e.s, dst: e.t, x: src.x, z: src.z, tx: dst?.x ?? src.x, tz: dst?.z ?? src.z, color, dur });
+  const color = el === "Seep" ? "#975cee" : el ? ELEMENT_COLOR[el] : sk.color || "#ffffff";
+  const area = sk.effects?.find((fx) => fx.type === "damage" && fx.radius);
+  const radius = area?.type === "damage" ? area.radius : undefined;
+  const self = area?.type === "damage" && area.around === "self";
+  const kind = /^(rough_brace|war_hold_line|sl_marrow_armor)$/.test(e.k) ? "ward" : sk.vfx || (sk.target === "self" ? "buff" : "swing");
+  const dur = kind === "smoke" || kind === "nova" ? 700 : kind === "bolt" || kind === "needles" ? 430 : kind === "buff" || kind === "ward" ? 760 : 370;
+  addVfx({ kind, skill: e.k, radius, element: el ?? undefined, src: e.s, dst: self ? undefined : e.t,
+    x: src.x, z: src.z, tx: self ? src.x : dst?.x ?? src.x, tz: self ? src.z : dst?.z ?? src.z, color, dur });
   // модификатор «снаряды»: веер дополнительных снарядов
   let count = 1;
   for (const id of e.m ?? []) for (const op of SKILLS[id]?.modifier?.mods ?? []) if (op.type === "projectiles") count = Math.max(count, op.count);
@@ -163,6 +167,11 @@ const REACT_LABEL: Record<Extract<GameEvent, { type: "react" }>["k"], [string, s
   freeze: ["FROZEN", "#7fd8ff"],
 };
 
+function pulse(id: string, kind: "impact" | "heal" | "smoke" | "buff", color: string, dur: number) {
+  const p = entityPos(id);
+  if (p) addVfx({ kind, src: id, x: p.x, z: p.z, tx: p.x, tz: p.z, color, dur });
+}
+
 function handleEvent(e: GameEvent) {
   const me = world.selfId;
   switch (e.type) {
@@ -178,6 +187,7 @@ function handleEvent(e: GameEvent) {
       // белые — обычный урон, жёлтые — крит, зелёные — яд/кровотечение, красные — по вам
       if (e.k === "dodge") addFloat(pos.x, pos.z, "dodge", "#9cf");
       else addFloat(pos.x, pos.z, String(e.d), toMe ? "#ff5050" : e.c ? "#ffd23f" : e.k === "poison" ? "#7dff6a" : e.k === "bleed" ? "#ff8a7a" : e.k === "burn" || e.k === "flashfire" ? "#ffa04a" : e.k === "blast" ? "#b6ff6a" : "#ffffff", e.c);
+      if (e.c || e.k === "aoe") pulse(e.t, "impact", e.c ? "#ffdd72" : "#ff6633", 320);
       if (toMe && e.k === "aoe") platform.haptic("heavy");
       break;
     }
@@ -191,6 +201,7 @@ function handleEvent(e: GameEvent) {
     case "fizzle": {
       // модификатор сгорел: следующий скилл не подошёл по тегам
       if (e.t !== me) break;
+      pulse(me, "smoke", "#9393c2", 510);
       useUi.setState({ fizzleAt: performance.now() });
       const pos = entityPos(me);
       if (pos) addFloat(pos.x, pos.z, i18n.t("toast.fizzled", { name: cn(SKILLS[e.k]?.name ?? e.k) }), "#8a8f99");
@@ -203,6 +214,7 @@ function handleEvent(e: GameEvent) {
       break;
     }
     case "heal": {
+      pulse(e.t, "heal", "#63ff9a", 750);
       const pos = entityPos(e.t);
       if (pos) addFloat(pos.x, pos.z, `+${e.v}`, "#5f5");
       break;
@@ -235,6 +247,7 @@ function handleEvent(e: GameEvent) {
       }
       break;
     case "levelup":
+      pulse(e.t, "buff", "#ffca4c", 1050);
       if (e.t === me) {
         const ch = useUi.getState().character;
         const def = ch ? FORMS[ch.form.type] : undefined;

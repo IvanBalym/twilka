@@ -1,3 +1,4 @@
+import { visibility } from "../world/sight";
 import { Suspense, useMemo, useRef, useEffect, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
@@ -329,6 +330,13 @@ function Npc({ it }: { it: Interactable }) {
 
 /** bare: the world recipe placed a real model here (`"body": false`) — keep the label, skip the placeholder body */
 export function InteractableView({ it, bare = false }: { it: Interactable; bare?: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const label = useRef<HTMLDivElement>(null);
+  useFrame(() => {
+    const light = visibility(it.x, it.z);
+    if (root.current) root.current.visible = light > .25;
+    if (label.current) label.current.style.opacity = String(THREE.MathUtils.smoothstep(light, .32, .8));
+  });
   let body: ReactElement | null = null;
   if (!bare) switch (it.type) {
     case "campfire":
@@ -355,9 +363,9 @@ export function InteractableView({ it, bare = false }: { it: Interactable; bare?
   }
   return (
     <>
-      {body}
+      <group ref={root}>{body}</group>
       <Html position={[it.x, it.type === "portal" ? 3.3 : it.type === "npc" ? 2.35 : 2.6, it.z]} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-        <div className="world-label">{it.name}</div>
+        <div ref={label} className="world-label">{it.name}</div>
       </Html>
     </>
   );

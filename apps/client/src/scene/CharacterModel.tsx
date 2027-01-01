@@ -30,6 +30,7 @@ export function CharacterModel({
   weapon,
   offhand,
   tint,
+  reveal,
   scale = 1,
   select,
 }: {
@@ -37,6 +38,7 @@ export function CharacterModel({
   weapon?: string;
   offhand?: string;
   tint?: string;
+  reveal?: { value: number };
   scale?: number;
   select: () => ClipChoice;
 }) {
@@ -46,8 +48,8 @@ export function CharacterModel({
 
   const root = useMemo(() => {
     const c = skeletonClone(prepareCharacter(gltf.scene));
-    if (tint) {
-      const color = new THREE.Color(tint);
+    if (tint || reveal) {
+      const color = new THREE.Color(tint ?? 0xffffff);
       c.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
@@ -57,7 +59,7 @@ export function CharacterModel({
       });
     }
     return c;
-  }, [gltf, tint]);
+  }, [gltf, tint, reveal]);
 
   const mixer = useMemo(() => new THREE.AnimationMixer(root), [root]);
   const clips = useMemo(() => new Map(anims.animations.map((a) => [a.name, a])), [anims]);
@@ -84,12 +86,30 @@ export function CharacterModel({
     };
     attach(weapon, ["handslotr", "handslot.r", "handslot_r"]);
     attach(offhand, ["handslotl", "handslot.l", "handslot_l"]);
-    return () => attached.forEach((p) => p.removeFromParent());
-  }, [root, props, weapon, offhand]);
+    const owned: THREE.Material[] = [];
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      if (reveal || tint || attached.some(p => p.getObjectById(o.id))) owned.push(o.material);
+    });
+    if (reveal) for (const m of owned) m.alphaHash = true;
+    return () => {
+      attached.forEach((p) => p.removeFromParent());
+      owned.forEach(m => m.dispose());
+    };
+  }, [root, props, weapon, offhand, reveal, tint]);
 
+  const lastOpacity = useRef(-1);
+  const lastRoot = useRef<THREE.Object3D | null>(null);
   const cur = useRef<{ key: string; action: THREE.AnimationAction | null }>({ key: "", action: null });
 
   useFrame((_, dt) => {
+    if (reveal && (lastOpacity.current !== reveal.value || lastRoot.current !== root)) {
+      root.traverse(o => {
+        if (o instanceof THREE.Mesh) o.material.opacity = reveal.value;
+      });
+      lastOpacity.current = reveal.value;
+      lastRoot.current = root;
+    }
     const s = select();
     if (s.key !== cur.current.key) {
       const clip = clips.get(s.clip);

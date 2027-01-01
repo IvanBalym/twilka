@@ -164,8 +164,7 @@ interface PlayerEnt {
   seq: number;
   /** счётчик принудительных телепортов */
   forceSeq: number;
-  /** mob id → until when it stays visible after leaving line of sight (seesMob) */
-  seenUntil?: Map<string, number>;
+
   lastMoveAt: number;
   hp: number;
   mp: number;
@@ -517,7 +516,8 @@ export class ZoneRoom extends Room {
     return auth ? { auth } : false;
   }
 
-  onJoin(client: Client, options: JoinOptions, data: AuthData) {
+  onJoin(client: Client, options: JoinOptions, data?: AuthData) {
+    if (!data?.auth) throw new Error("Missing authenticated session");
     const ch = store.getOrCreate(data.auth, options?.gender, options?.cls);
     // Повторный вход тем же аккаунтом в эту комнату — убираем старую сущность
     for (const [id, other] of this.players) {
@@ -908,25 +908,10 @@ export class ZoneRoom extends Room {
     }
   }
 
-  /**
-   * Line of sight for the snapshot (docs/SIGHT.md): a mob behind a wall/trunk/rock is not sent. Always sent: mobs
-   * within 3 m, mobs fighting this player, the player's target. Once seen, a mob stays visible 1.5 s (no flicker
-   * at shadow edges, and a mob stepping behind a trunk mid-fight doesn't blink out).
-   */
-  private seesMob(viewer: PlayerEnt, m: { id: string; x: number; z: number; tid?: string | null }, now: number): boolean {
-    const sight = this.zone.sightClear;
-    if (!sight) return true;
-    const seen = (viewer.seenUntil ??= new Map<string, number>());
-    const d2 = dist2(viewer.x, viewer.z, m.x, m.z);
-    const visible =
-      d2 <= 9 || m.tid === viewer.id || viewer.targetId === m.id || (d2 <= SIGHT_RANGE * SIGHT_RANGE && sight.call(this.zone, viewer.x, viewer.z, m.x, m.z));
-    if (visible) {
-      seen.set(m.id, now + 1500);
-      return true;
-    }
-    if ((seen.get(m.id) ?? 0) > now) return true;
-    seen.delete(m.id);
-    return false;
+  /** Only send live information through an unobstructed ray. Memory belongs to terrain. */
+  private canSee(viewer: Positioned, o: Positioned): boolean {
+    return !this.zone.sightClear || (dist2(viewer.x, viewer.z, o.x, o.z) <= SIGHT_RANGE ** 2 &&
+      this.zone.sightClear(viewer.x, viewer.z, o.x, o.z));
   }
 
   private spawnMob(def: MobDef, spawn: MobSpawn | null, near: { x: number; z: number } | null, summoned = false, levelOverride?: number) {
@@ -1058,20 +1043,21 @@ export class ZoneRoom extends Room {
     const R2 = AOI_RADIUS * AOI_RADIUS;
     for (const viewer of this.players.values()) {
       const near = (o: Positioned) => dist2(viewer.x, viewer.z, o.x, o.z) <= R2;
+      const visible = (o: Positioned) => near(o) && this.canSee(viewer, o);
       const snap: Snapshot = {
         t: now,
-        p: players.filter((o) => o.id === viewer.id || near(o)),
-        m: mobs.filter((m) => near(m) && this.seesMob(viewer, m, now)).map(({ tid: _tid, ...m }) => m),
-        l: loot.filter(near),
-        tg: teles.filter((t) => dist2(viewer.x, viewer.z, t.x, t.z) <= (AOI_RADIUS + t.rad) ** 2),
-        sf: surfaces.filter((sf) => dist2(viewer.x, viewer.z, sf.x, sf.z) <= (AOI_RADIUS + sf.r) ** 2),
+        p: players.filter((o) => o.id === viewer.id || visible(o)),
+        m: mobs.filter(visible).map(({ tid: _tid, ...m }) => m),
+        l: loot.filter(visible),
+        tg: teles.filter((t) => dist2(viewer.x, viewer.z, t.x, t.z) <= (t.rad + 1) ** 2 || visible(t)),
+        sf: surfaces.filter((sf) => dist2(viewer.x, viewer.z, sf.x, sf.z) <= (sf.r + 1) ** 2 || visible(sf)),
       };
       viewer.client.send(MSG.SNAPSHOT, snap);
       if (this.events.length) {
         const evs = this.events.filter((e) => {
-          if (e.type === "react") return near(e);
+          if (e.type === "react") return visible(e);
           const ids = "s" in e ? [e.s, (e as { t?: string }).t] : [(e as { t: string }).t];
-          return ids.some((id) => id === viewer.id || (id != null && posOf.has(id) && near(posOf.get(id)!)));
+          return ids.some((id) => id === viewer.id || (id != null && posOf.has(id) && visible(posOf.get(id)!)));
         });
         if (evs.length) viewer.client.send(MSG.EVENTS, evs);
       }
@@ -1130,7 +1116,7 @@ export class ZoneRoom extends Room {
     for (const m of this.mobs.values()) {
       if (m.dead) continue;
       const d = dist2(x, z, m.x, m.z);
-      if (d < bd) {
+      if (d < bd && this.canSee({ x, z }, m)) {
         bd = d;
         best = m;
       }
@@ -1172,7 +1158,7 @@ export class ZoneRoom extends Room {
 
     // Цель: прежняя, пока жива и рядом; иначе ближайший враг в радиусе подсветки. Герой сам к ней не бежит.
     let target = p.targetId ? this.mobs.get(p.targetId) : undefined;
-    if (!target || target.dead || dist2(p.x, p.z, target.x, target.z) > (TARGET_RADIUS + 1.5) ** 2) target = this.nearestMob(p.x, p.z, TARGET_RADIUS) ?? undefined;
+    if (!target || target.dead || dist2(p.x, p.z, target.x, target.z) > (TARGET_RADIUS + 1.5) ** 2 || !this.canSee(p, target)) target = this.nearestMob(p.x, p.z, TARGET_RADIUS) ?? undefined;
     p.targetId = target ? target.id : null;
 
     // Ритуал крутится, только когда включён бой и есть цель
@@ -1964,7 +1950,7 @@ export class ZoneRoom extends Room {
       for (const p of this.players.values()) {
         if (p.hp <= 0) continue;
         const d = dist2(m.x, m.z, p.x, p.z);
-        if (d < bd) {
+        if (d < bd && this.canSee(p, m)) {
           bd = d;
           target = p;
         }
@@ -1983,6 +1969,12 @@ export class ZoneRoom extends Room {
     }
     m.state = "chase";
     m.targetId = target.id;
+    // Keep pursuing via pathfinding, but don't start attacks from behind cover.
+    if (!this.canSee(target, m)) {
+      const distance = Math.hypot(m.x - target.x, m.z - target.z);
+      this.stepMob(m, target.x, target.z, distance, Math.min(distance, m.def.moveSpeed * dt));
+      return;
+    }
     target.lastCombatAt = now;
 
     // Способности (боссы)

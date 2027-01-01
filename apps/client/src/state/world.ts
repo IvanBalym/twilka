@@ -59,7 +59,10 @@ export interface React {
 /** Короткий визуальный эффект скилла */
 export interface Vfx {
   id: number;
-  kind: "swing" | "bolt" | "needles" | "smoke" | "nova" | "dash" | "bash" | "buff";
+  kind: "swing" | "bolt" | "needles" | "smoke" | "nova" | "dash" | "bash" | "buff" | "heal" | "ward" | "impact";
+  skill?: string;
+  element?: Element;
+  radius?: number;
   /** кто применил и в кого */
   src: string;
   dst?: string;
@@ -108,6 +111,8 @@ export const world = {
   zoneId: "",
   players: new Map<string, Ent>(),
   mobs: new Map<string, Ent>(),
+  // Only retain the model key and removal time. Hidden mobs are never targetable.
+  fading: new Map<string, { key: string; at: number }>(),
   loot: new Map<string, LootSnap>(),
   telegraphs: new Map<string, Telegraph>(),
   surfaces: new Map<string, Surface>(),
@@ -127,6 +132,7 @@ export function resetWorld(zoneId: string) {
   world.selfId = "";
   world.players.clear();
   world.mobs.clear();
+  world.fading.clear();
   world.loot.clear();
   world.telegraphs.clear();
   world.surfaces.clear();
@@ -173,9 +179,15 @@ export function applySnapshot(snap: Snapshot) {
   const seenM = new Set<string>();
   for (const m of snap.m) {
     seenM.add(m.id);
+    world.fading.delete(m.id);
     upsert(world.mobs, "mob", m, { key: m.k, name: cn(MOBS[m.k]?.name ?? m.k), st: m.st ?? [] });
   }
-  for (const id of world.mobs.keys()) if (!seenM.has(id)) world.mobs.delete(id);
+  const stamp = performance.now();
+  for (const [id, f] of world.fading) if (stamp - f.at >= 150) world.fading.delete(id);
+  for (const [id, m] of world.mobs) if (!seenM.has(id)) {
+    if (m.hp > 0) world.fading.set(id, { key: m.key, at: stamp });
+    world.mobs.delete(id);
+  }
 
   world.loot.clear();
   for (const l of snap.l) world.loot.set(l.id, l);
@@ -197,7 +209,7 @@ export function applySnapshot(snap: Snapshot) {
   const st = useUi.getState();
   // ключ включает форму/пол/пропы — при смене облика или оружия модель пересобирается
   const playerIds = [...world.players.values()].map((p) => `${p.id}|${p.key}|${p.gender}|${p.w}|${p.o}|${p.auras.join(",")}`);
-  const mobIds = [...world.mobs.keys()];
+  const mobIds = [...world.mobs.keys(), ...world.fading.keys()];
   const lootIds = [...world.loot.keys()];
   const teleIds = [...world.telegraphs.keys()];
   const surfIds = [...world.surfaces.keys()];
