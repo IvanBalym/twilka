@@ -343,7 +343,7 @@ function LightPool({ index }: { index: WorldIndex }) {
     const fires = index.interactables.filter((i) => i.type === "campfire");
     const out = index.lights
       .filter((l) => !fires.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < 1.5))
-      .map((l) => ({ x: l.x, y: l.y, z: l.z, color: new THREE.Color(l.color), intensity: l.intensity, radius: l.radius, fire: false }));
+      .map((l) => ({ x: l.x, y: l.y, z: l.z, color: new THREE.Color(l.color), intensity: l.intensity, radius: l.radius, fire: !!l.flicker }));
     for (const f of fires) out.push({ x: f.x, y: ((f as { y?: number }).y ?? 0) + 1.2, z: f.z, color: new THREE.Color("#ff9a4a"), intensity: 6, radius: 9, fire: true });
     return out;
   }, [index]);

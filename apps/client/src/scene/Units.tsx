@@ -16,7 +16,21 @@ const ringGeo = new THREE.RingGeometry(0.75, 0.92, 28);
 function place(ent: Ent, group: THREE.Group, inner: THREE.Group | null) {
   group.position.set(ent.x, groundY(ent.x, ent.z), ent.z);
   group.rotation.y = ent.rot;
-  if (inner) inner.scale.setScalar(performance.now() - ent.hitAt < 120 ? 1.06 : 1);
+  if (!inner) return;
+  // Local +Z is forward. Keep authoritative feet and target rings stationary.
+  const now = performance.now();
+  const action = ent.action;
+  const age = now - (action?.at ?? ent.attackAt);
+  const t = Math.min(1, age / 490);
+  const melee = !action || action.kind === "swing" || action.kind === "bash";
+  const pulse = (a: number, b: number) => t > a && t < b ? Math.sin(Math.PI*(t-a)/(b-a)) : 0;
+  const windup = pulse(0,.24), stroke = pulse(.24,1);
+  const recoil = Math.max(0, 1 - (now - ent.hitAt) / 230);
+  const kick = Math.sin(recoil * Math.PI) * recoil;
+  const live = ent.hp > 0;
+  inner.position.z = live ? (melee ? .27*stroke - .08*windup : -.07*stroke) - .22*kick : 0;
+  inner.rotation.x = live ? (melee ? .09*stroke - .06*windup : -.055*stroke) - .19*kick : 0;
+  inner.rotation.y = live && melee ? (action?.alternate ? 1 : -1)*(.19*windup-.13*stroke) : 0;
 }
 
 /**
@@ -117,7 +131,17 @@ export function PlayerView({ id, form, gender, weapon, offhand, auras = [] }: { 
   const select = (): ClipChoice => {
     const e = world.players.get(id);
     if (!e) return { clip: "Idle_A", key: "idle" };
-    if (performance.now() - e.attackAt < 650) return { clip: atk, key: `atk${e.attackAt}`, once: true, speed: 1.3 };
+    if (e.hp <= 0) return { clip: "Death_A", key: "dead", once: true };
+    const action = e.action;
+    if (action && performance.now() - action.at < 530) {
+      const cast = action.kind === "buff" || action.kind === "ward" || action.kind === "nova";
+      const ranged = action.kind === "bolt" || action.kind === "needles" || action.kind === "smoke";
+      const clip = cast ? "Ranged_Magic_Spellcasting" : ranged ? "Ranged_Magic_Shoot"
+        : action.alternate && atk === "Melee_1H_Attack_Chop" ? "Melee_1H_Attack_Slice_Diagonal" : atk;
+      return { clip, key: `skill${action.at}`, once: true, speed: cast ? 1.6 : 1.35,
+        flourish: action.kind === "ward" || action.kind === "bash" ? "brace" : cast ? "channel" : action.kind === "swing" ? "cleave" : undefined };
+    }
+    if (performance.now() - e.attackAt < 650 && (!action || e.attackAt > action.at + 160)) return { clip: atk, key: `atk${e.attackAt}`, once: true, speed: 1.3 };
     if (e.anim === "cast") return { clip: "Ranged_Magic_Shoot", key: "cast", once: true };
     if (e.anim === "run") return { clip: "Running_A", key: "run" };
     return { clip: "Idle_A", key: "idle" };

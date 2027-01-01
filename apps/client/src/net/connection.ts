@@ -143,6 +143,8 @@ function skillVfx(e: Extract<GameEvent, { type: "cast" }>) {
   const radius = area?.type === "damage" ? area.radius : undefined;
   const self = area?.type === "damage" && area.around === "self";
   const kind = /^(rough_brace|war_hold_line|sl_marrow_armor)$/.test(e.k) ? "ward" : sk.vfx || (sk.target === "self" ? "buff" : "swing");
+  const caster = world.players.get(e.s);
+  if (caster) caster.action = { at: performance.now(), kind, alternate: !caster.action?.alternate };
   const dur = kind === "smoke" || kind === "nova" ? 700 : kind === "bolt" || kind === "needles" ? 430 : kind === "buff" || kind === "ward" ? 760 : 370;
   addVfx({ kind, skill: e.k, radius, element: el ?? undefined, src: e.s, dst: self ? undefined : e.t,
     x: src.x, z: src.z, tx: self ? src.x : dst?.x ?? src.x, tz: self ? src.z : dst?.z ?? src.z, color, dur });
@@ -182,7 +184,7 @@ function handleEvent(e: GameEvent) {
       // снаряды мобов-магов; снаряды героев рисует cast
       if (src && MOBS[src.key]?.ranged) addBolt(src.x, src.z, pos.x, pos.z, "#9a7cff");
       const target = world.players.get(e.t) || world.mobs.get(e.t);
-      if (target) target.hitAt = performance.now();
+      if (target && e.k !== "dodge") target.hitAt = performance.now();
       const toMe = e.t === me;
       // белые — обычный урон, жёлтые — крит, зелёные — яд/кровотечение, красные — по вам
       if (e.k === "dodge") addFloat(pos.x, pos.z, "dodge", "#9cf");

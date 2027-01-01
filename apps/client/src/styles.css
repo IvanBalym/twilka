@@ -329,3 +329,52 @@ input { user-select: text; -webkit-user-select: text; }
   .start { padding-top: 28px; background-position: center, center 25%; }
   .start-card { justify-self: end; margin-right: 8vw; }
 }
+
+/* Ember Crown. The frame is a non-interactive layer outside each touch target. */
+.bh { --crown: url("/assets/models/ui/crown/frames.webp"); }
+.bh .bh-player {
+  padding: 0 10px 9px 0;
+  background: linear-gradient(105deg,#0a0b12ee 65%,#121521ac 90%,transparent);
+  border-radius: 5px 12px 12px 4px;
+  box-shadow: 0 6px 16px -7px #000;
+}
+.bh .bh-portrait { clip-path: none; padding: 0; background: none; }
+.bh .bh-portrait__art { border-radius: 6px; overflow: hidden; }
+.bh .bh-portrait::before, .bh .bh-sq::after, .bh .bh-fight::after, .bh .bh-slot::after {
+  content: ""; position: absolute; pointer-events: none;
+  background: var(--crown) no-repeat 0 0 / 200% 200%; box-shadow: none;
+  z-index: 1; inset: -17% -17% -13%; filter: drop-shadow(0 2px 1px #000a);
+}
+.bh .bh-portrait__lv, .bh .bh-potion__n, .bh .bh-sq__badge { z-index: 3; color: #ffe0a0; border: 1px solid #cc9448; }
+.bh .bh-portrait__lv { right: -5px; bottom: -6px; }
+.bh .bh-bars { gap: 4px; padding-left: 3px; }
+.bh .bh-bar { border-radius: 6px; outline: 1px solid #9a733f; }
+.bh .bh-bar__fill::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(175deg,#fff5,transparent 43%),repeating-linear-gradient(90deg,transparent 0 23px,#280a1030 23px 24px);
+}
+.bh .bh-name { color: #ffda87; }
+.bh .bh-sq, .bh .bh-slot { box-shadow: 0 3px 6px #000c; }
+.bh .bh-sq::after, .bh .bh-slot::after { inset: -8% -10% -14%; background-position: 100% 0; clip-path: inset(0 0 7%); }
+.bh .bh-sq > svg { width: 80%; height: 80%; }
+.bh .bh-fight { border-radius: 50%; width: 80px; height: 80px; margin: 0 6px 7px 0; }
+.bh .bh-fight::after { background-position: 0 100%; inset: -16% -17% -21%; }
+.bh .bh-fight b { position: absolute; bottom: 12px; font-size: 12px; z-index: 2; }
+.bh .bh-fight small { bottom: -11px; z-index: 3; border: 1px solid #c69348; }
+.bh .bh-fight__art { margin-top: -10px; }
+.bh .bh-fight__art .crown-icon { border-radius: 50%; mix-blend-mode: screen; }
+.bh .bh-potion { margin-bottom: 6px; }
+.bh .bh-potion .crown-icon { border-radius: 6px; }
+.bh .bh-ribbon--idle { opacity: .91; }
+.bh .bh-slot__status { top: 74%; padding: 2px 0; background: #100908be; }
+.bh .bh-slot__ring, .bh .bh-slot__tag { z-index: 2; }
+.bh-joy-hint::before, .bh-joy::before {
+  content:""; position:absolute; inset: -5% -5% -10%; pointer-events:none;
+  background: url("/assets/models/ui/crown/frames.webp") 100% 100% / 200% 200% no-repeat;
+}
+.bh-joy-hint { opacity: .52; text-shadow: 0 2px 3px black; }
+.rg-icon.crown-icon { border-radius: 9%; overflow: hidden; }
+@media (max-width: 359px) {
+  .bh .bh-bars { width: 102px; }
+  .bh .bh-player { gap: 5px; padding-right: 3px; }
+}

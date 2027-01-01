@@ -267,7 +267,12 @@ export function createTerrainMaterial(tex: GroundTextures, palette: string[]): T
           }
         }
         float patchLight = sin(vXZ.x * .73 + vXZ.y * .18) * sin(vXZ.y * .58 - vXZ.x * .12);
-        diffuseColor.rgb *= (1.0 + .17 * patchLight) * splat / max(wsum, 0.001);
+        vec3 earth = splat / max(wsum, .001);
+        float brokenLight = sin(brush.x * 1.63 + sin(brush.y*1.8)) * cos(brush.y * 1.37 + sin(brush.x));
+        vec3 shade = mix(vec3(.56,.72,.96),vec3(1.24,1.06,.86),smoothstep(-.78,.84,patchLight+.31*brokenLight));
+        float leaf = smoothstep(.0,.14,earth.g - earth.r);
+        earth = mix(earth,earth * vec3(.77,.85,1.14) + vec3(.001,.006,.012),leaf);
+        diffuseColor.rgb *= shade * earth;
         `,
       );
   };

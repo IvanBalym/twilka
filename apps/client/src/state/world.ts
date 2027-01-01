@@ -27,6 +27,7 @@ export interface Ent {
   targetId: string | null;
   hitAt: number;
   attackAt: number;
+  action?: { at: number; kind: Vfx["kind"]; alternate: boolean };
   /** пропы в руках (игроки) */
   w: string;
   o: string;

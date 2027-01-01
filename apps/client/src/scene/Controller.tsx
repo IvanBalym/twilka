@@ -1,3 +1,4 @@
+import { mantleTime } from "./assets";
 import { visibility } from "../world/sight";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -31,6 +32,7 @@ function angleLerp(a: number, b: number, t: number) {
 export function Controller({ view }: { view: ZoneView }) {
   useFrame(({ camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
+    mantleTime.value += dt;
     const k = 1 - Math.exp(-12 * dt);
     const me = world.players.get(world.selfId);
     const ch = useUi.getState().character;
@@ -77,7 +79,7 @@ export function Controller({ view }: { view: ZoneView }) {
     const camWant = view.camera(fx, fz);
     const tPitch = camWant.pitch;
     // формы-«кайтеры» (Колода: Сатир, Скелет) видят больше пространства вокруг
-    const tDist = camWant.distance * (ch?.form.mode === "DECK" ? KITE_CAMERA_MULT : 1);
+    const tDist = camWant.distance * (ch?.form.mode === "DECK" ? KITE_CAMERA_MULT : me?.targetId ? 1 : .88);
     const fy = groundY(fx, fz);
     const ck = 1 - Math.exp(-3 * dt);
     if (!me) cam.init = false;
