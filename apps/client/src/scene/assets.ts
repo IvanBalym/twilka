@@ -11,7 +11,8 @@ import { FORMS, MOBS, ZONES, generateProps, getObstacles, type FormType, type Ge
  */
 import { addSight } from "../world/sight";
 export const ASSETS_URL = ((import.meta.env.VITE_ASSETS_URL as string | undefined) || "/assets/models").replace(/\/$/, "");
-const VERSION = "nightfall-1";
+const VERSION = "ember-crown-1";
+export const mantleTime = { value: 0 };
 
 /** Группы окружения (build_assets.py → ENV_GROUPS) */
 export const ENV_GROUPS = ["veg", "rock", "cliff", "cave", "bld", "prop"] as const;
@@ -29,7 +30,7 @@ export const urls = {
 /** props.glb и все env/*.glb — для поиска модели декора по id */
 export const modelUrls = [urls.props, ...ENV_GROUPS.map((g) => urls.env(g))];
 
-export const CHARACTER_SCALE = 0.85;
+export const CHARACTER_SCALE = 1.03;
 
 export function playerModelId(form: FormType, gender: Gender): string {
   const f = FORMS[form];
@@ -109,9 +110,20 @@ export function prepareCharacter(scene: THREE.Object3D): THREE.Object3D {
       mesh.material.vertexColors = true;
       // A cool contour keeps silhouettes visible beneath the tree canopy.
       mesh.material.onBeforeCompile = (shader) => {
+        shader.uniforms.mantleTime = mantleTime;
+        shader.vertexShader = 'uniform float mantleTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+          #include <begin_vertex>
+          float hem = (1.0-smoothstep(.15,1.06,position.y)) * (1.0-smoothstep(-.33,-.27,position.z));
+          float wind = mantleTime * 3.2 + position.y * 4.3 + position.x * 2.0;
+          transformed.z += hem * (.045*sin(wind) - .04);
+          transformed.x += hem * .034*cos(wind*.73);
+        `);
         shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
           float rim = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);
-          outgoingLight += vec3(0.06, 0.21, 0.24) * rim * rim * rim + diffuseColor.rgb * 0.24;
+          vec3 edge = mix(vec3(.032,.135,.21),vec3(.64,.33,.09),smoothstep(-.7,.65,normal.x));
+          float gleam = pow(max(0., dot(normal,normalize(vec3(-.45,.62,.65)))),14.);
+          outgoingLight += edge * rim * rim * rim + diffuseColor.rgb * .34;
+          outgoingLight += gleam * vec3(.52,.39,.22) * smoothstep(.08,.65,diffuseColor.r);
           #include <opaque_fragment>
         `);
       };

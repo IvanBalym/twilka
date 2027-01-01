@@ -181,6 +181,68 @@ def sculpt(name, joints):
                              (1.62,.089,.091,sign*.271,.178),(1.77,.09,.115,sign*.261,.155)],6)
                 loft(H,gold,[(1.51,.026,.033,sign*.265,.24),(1.74,.058,.052,sign*.27,.26)],5)
             loft(H,'ae2638' if not dead else dark,[(1.95,.069,.158,0,0),(2.17,.074,.194,0,-.075),(2.345,.027,.138,0,-.36)],6)
+    # The isometric camera sees the back most often. A forked gold border,
+    # enamel crest and raised spine catch the light even on a small screen.
+    plate = '394c68' if not dead else '453752'
+    edge = 'fff0af' if not dead else 'f5dfb3'
+    jewel = '90fff6' if mage or dead else 'ff6229'
+    cape = 'chest'
+    loft(cape,dark,[(.14,.44,.051,0,-.412),(.76,.37,.057,0,-.353),(1.13,.33,.05,0,-.249)],10)
+    loft(cape,cloth,[(.19,.426,.05,0,-.429),(.79,.35,.057,0,-.365),(1.1,.31,.05,0,-.266)],10)
+    for s in (-1,1):
+        loft(cape,gold,[(.16,.031,.023,s*.391,-.45),(.82,.024,.02,s*.316,-.39),
+                        (1.12,.027,.022,s*.272,-.287)],5)
+        loft(cape,gold,[(.18,.025,.02,s*.379,-.455),(.324,.025,.016,s*.061,-.502)],5)
+        loft(cape,plate,[(.45,0,0,s*.04,-.475),(.74,.102,.024,s*.16,-.448),
+                         (.98,0,0,s*.31,-.355)],5)
+        loft(cape,gold,[(.54,.006,.01,s*.057,-.49),(.75,.053,.021,s*.146,-.466),
+                        (.93,0,0,s*.28,-.386)],5)
+        for k in range(2):
+            loft(cape,edge,[(.64+.09*k,.01,.015,s*.079,-.48),
+                            (.76+.09*k,.013,.009,s*.234,-.421)],4)
+    for col,w,h,z in [(dark,.129,.258,-.45),(gold,.105,.234,-.47),(jewel,.062,.16,-.49),(edge,.029,.095,-.507)]:
+        loft(cape,col,[(.7-h,0,0,0,z-.046),(.7,w,.025,0,z),(.7+h,0,0,0,z+.063)],4)
+    # Layered shoulder lames, gem bosses and bracers.
+    for s,side in [(1,'.l'),(-1,'.r')]:
+        b = 'upperarm'+side
+        w = .259 if helm else .216
+        for i in range(2):
+            x = s*(.406-i*.039)
+            y = 1.12+i*.103
+            r = w*(1.04-i*.062)
+            loft(b,plate,[(y,r,r,x,0),(y+.07,r*.95,r*.97,x,0),
+                          (y+.143,r*.59,r*.64,x,0)],10)
+            loft(b,gold,[(y-.018,r*1.016,r*1.017,x,0),(y+.016,r*1.035,r*1.037,x,0),
+                         (y+.036,r*.99,r,x,0)],10)
+        cut(b,gold,s*.369,1.355,0,.114,.044,.127,8)
+        cut(b,jewel,s*.369,1.39,0,.078,.048,.084,6)
+        for j in [-1,1]:
+            cut(b,edge,s*.48,1.27,j*w*.72,.034,.038,.034,5)
+        for i in range(2):
+            cut('lowerarm'+side,plate if i else gold,s*(.53+i*.044),1.11,0,.039,.151,.146,8)
+        cut('lowerleg'+side,plate,s*.17,.235,.121,.114,.116,.051,6)
+        cut('lowerleg'+side,gold,s*.17,.253,.174,.049,.068,.021,4)
+        cut('spine',leather,s*.254,.678,.119,.086,.108,.08,6)
+        cut('spine',gold,s*.254,.683,.199,.039,.041,.018,4)
+        # Crest at the back of the hood, raised above the silhouette.
+        if name!='Skeleton_Minion':
+            loft(H,gold,[(1.35,.023,.017,s*.105,-.352),(1.701,.03,.024,s*.214,-.365),
+                         (1.877,.026,.019,s*.177,-.31),(1.956,.014,.014,s*.065,-.247)],5)
+        if name == 'Ranger' or rogue:
+            for i in range(2):
+                loft(H,edge if i else gold,[(1.546,.02,.02,s*.298,-.131),
+                     (1.744,.06,.065,s*(.33+i*.048),-.14),(1.973-i*.112,0,0,s*(.43+i*.045),-.29)],5)
+        if dead:
+            loft(b,skin,[(1.18,.063,.072,s*.5,-.113),(1.35,.042,.048,s*.61,-.145),
+                         (1.44,0,0,s*.677,-.21)],6)
+    if helm:
+        for k in range(3):
+            loft(H,'ea4a28' if not dead else '8652bf',[(1.91,.029,.04,0,-.19),
+                 (2.18,.048,.066,0,-.28-k*.075),(2.35-.093*k,0,0,0,-.51-.098*k)],6)
+    if mage:
+        for s in [-1,1]:
+            loft(H,gold,[(1.86,.05,.05,s*.32,-.028),(2.023,.038,.045,s*.26,-.15),
+                         (2.22,0,0,s*.282,-.249)],6)
     return vertices
 
 
@@ -215,7 +277,7 @@ def build(src,dest):
         views.append(dict(buffer=0,byteOffset=len(data),byteLength=len(block),target=34962))
         data += block
     root = next(i for i,n in enumerate(nodes) if n['name']=='root')
-    model = dict(asset=dict(version='2.0',generator='Blackwick Nightfall'),scene=0,
+    model = dict(asset=dict(version='2.0',generator='Blackwick Ember Crown'),scene=0,
         scenes=[dict(nodes=[root,len(nodes)])],nodes=nodes+[dict(name=name,mesh=0,skin=0)],
         skins=[dict(joints=list(range(len(ids))),inverseBindMatrices=0,skeleton=root)],
         meshes=[dict(primitives=[dict(attributes=attrs,material=0)])],

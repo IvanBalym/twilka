@@ -1,3 +1,4 @@
+import { CrownIcon, hasCrownIcon, slots } from "../CrownIcon";
 import { PaintedIcon } from "../PaintedIcon";
 import { useId, type ReactElement } from "react";
 import { SKILLS } from "@twilka/shared";
@@ -6,7 +7,7 @@ import { SKILLS } from "@twilka/shared";
  * Иконки скиллов и талантов в одном стиле (docs/RITUAL_UI.md, «Иконки»):
  * силуэт с тёмной обводкой #140c06, металл — холодный градиент сверху вниз, огонь — от белого к оранжевому,
  * жижа Seep — чёрный глянец с фиолетовым бликом. Фон даёт рамка узла, иконка рисуется прозрачной.
- * Нарисованы иконки Roughneck; остальным пока служит эмодзи скилла внутри той же рамки.
+ * Новые навыки без рисунка используют резервную иконку.
  */
 
 type Draw = (g: Grad) => ReactElement;
@@ -252,12 +253,13 @@ const DRAW: Record<string, Draw> = {
 };
 
 /** есть ли нарисованная иконка (для легенды и отладки) */
-export const DRAWN_ICONS = Object.keys(DRAW);
+export const DRAWN_ICONS = Object.keys(slots).filter(id => slots[id] < 61 || slots[id] > 63);
 
 /** Иконка скилла или таланта: нарисованная SVG или эмодзи-заглушка того же размера */
 export function SkillIcon({ id, fallback }: { id: string; fallback?: string }) {
   const u = useId().replace(/:/g, "");
   const draw = DRAW[id];
+  if (hasCrownIcon(id)) return <CrownIcon id={id} />;
   if (!draw)
     return (
       <span className="rg-emoji" aria-hidden>

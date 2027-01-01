@@ -1,3 +1,4 @@
+import { flourishes } from "./flourishes";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
@@ -11,6 +12,7 @@ export interface ClipChoice {
   key: string;
   once?: boolean;
   speed?: number;
+  flourish?: keyof typeof flourishes;
 }
 
 function findBone(root: THREE.Object3D, names: string[]) {
@@ -53,7 +55,9 @@ export function CharacterModel({
       c.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
-        const mat = (m.material as THREE.MeshLambertMaterial).clone();
+        const base = m.material as THREE.MeshLambertMaterial;
+        const mat = base.clone();
+        mat.onBeforeCompile = base.onBeforeCompile;
         mat.color.multiply(color);
         m.material = mat;
       });
@@ -100,6 +104,7 @@ export function CharacterModel({
 
   const lastOpacity = useRef(-1);
   const lastRoot = useRef<THREE.Object3D | null>(null);
+  const layer = useRef<THREE.AnimationAction | null>(null);
   const cur = useRef<{ key: string; action: THREE.AnimationAction | null }>({ key: "", action: null });
 
   useFrame((_, dt) => {
@@ -112,6 +117,11 @@ export function CharacterModel({
     }
     const s = select();
     if (s.key !== cur.current.key) {
+      if (s.flourish || s.key === "dead") {
+        layer.current?.stop();
+        layer.current = s.flourish ? mixer.clipAction(flourishes[s.flourish]) : null;
+        layer.current?.reset().setLoop(THREE.LoopOnce, 1).play();
+      }
       const clip = clips.get(s.clip);
       if (clip) {
         const a = mixer.clipAction(clip);
@@ -124,9 +134,10 @@ export function CharacterModel({
         a.setEffectiveWeight(1);
         if (prev && prev !== a) {
           a.play();
-          prev.crossFadeTo(a, 0.15, false);
+          prev.crossFadeTo(a, s.once ? 0.065 : 0.155, false);
         } else {
-          a.fadeIn(0.12).play();
+          if (!prev) a.fadeIn(.12);
+          a.play();
         }
         cur.current = { key: s.key, action: a };
       } else {

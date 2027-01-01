@@ -1,3 +1,4 @@
+import { CrownIcon } from "../CrownIcon";
 import { PaintedIcon } from "../PaintedIcon";
 import { useId, useState, type ReactElement } from "react";
 import type { FormType, InteractableType } from "@twilka/shared";
@@ -196,6 +197,7 @@ const painted: Record<HudIconName, number> = {
 
 export function HudIcon({ name, size = 28 }: { name: HudIconName; size?: number }) {
   const u = useUid();
+  if (name === "swords") return <CrownIcon id="swords" size={size} />;
   return (
     <PaintedIcon slot={painted[name]} size={size}>
       <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="bh-icon">
@@ -229,6 +231,7 @@ export function interactIcon(type: InteractableType | undefined): HudIconName {
 /** Флакон зелья: уровень жидкости 0..1 */
 export function PotionArt({ level, size = 34 }: { level: number; size?: number }) {
   const u = useUid();
+  if (level > 0) return <CrownIcon id="potion" size={size} />;
   const top = 56 - 30 * Math.max(0, Math.min(1, level));
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="bh-icon">
