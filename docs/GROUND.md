@@ -2,7 +2,7 @@
 
 How the landscape is drawn. The idea comes from Warcraft III (one material per node, layers by priority, grass as a raised
 carpet, painted light); the means are modern. **No image or model files**: structures and sprites are painted on canvas at
-start-up (`flora/paint.ts`, ~0.5 s), plants are grown per chunk, so a new biome costs JSON lines only.
+start-up (`flora/paint.ts`, ~1 s), plants are grown per chunk, so a new biome costs JSON lines only.
 
 ## Three levels
 
@@ -12,18 +12,25 @@ start-up (`flora/paint.ts`, ~0.5 s), plants are grown per chunk, so a new biome 
    its nodes and everything standing on them; the client hangs a fringe of blades along the edge. Carpets are trimmed from
    roads, water, steep slopes, buildings and interactables; there they turn into the `under` material.
 
+Roads have a negative `carpet`: they are trodden 16 cm into the ground. Pavements are geometry: the mesh of the bed lies 10 cm
+lower and every stone rises back to the walking height, so navigation and effects need no change.
+
+Variety on top of the structures: the shader adds large faded patches (`dry`) and bald spots (`bare`), then `sprinkle()`
+scatters tussocks, laid grass, rosettes, flowers, stones and low shrubs in clusters.
+
 ## Files
 
 | What | Where |
 |---|---|
-| Look of a material: `struct` (tall, short, clods, pebbles, snow, rock, litter, slabs), `pal` [shadow, middle, light], `carpet`, `under`, `track` (footprint life, s) | `world/ground.jsonc` |
+| Look of a material: `struct` (tall, short, clods, pebbles, snow, rock, litter, slabs), `pal` [shadow, middle, light], `carpet`, `under`, `track` (footprint life, s), `bare` + `bald` (soil spots), `dry` (faded patches), `pave` (real stones) | `world/ground.jsonc` |
 | Plants that exist only as recipes, and their sets | `world/grown.jsonc` |
 | Plant colours of a biome: `flora` (`fir`, `broad`, `bark`, `cap`, `stone`, `sprig`, `tints`, `accent`, `glow`, `water`, `ice`) | `world/biomes.jsonc` |
 | Dressing: dominant material, carpets, baked shadow and glow | `packages/world/src/dress.ts` |
 | Painted structures and sprites | `apps/client/src/world/flora/paint.ts` |
 | Tree, bush, mushroom, snag, stone generators | `flora/grow.ts` |
 | Ground, plant and water shaders | `flora/looks.ts` |
-| Merged plant batches (4 per chunk), fringe, water | `flora/chunk.ts` |
+| Paving stones: real geometry, cut from a jittered grid in world space | `flora/pave.ts` |
+| Merged plant batches (4 per chunk), scattered details (`sprinkle`), fringe, water | `flora/chunk.ts` |
 | Footprints: a ring of 96 instances, one draw call | `flora/tracks.ts` |
 | Falling leaves, snow | `flora/fall.ts` |
 

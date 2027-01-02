@@ -108,13 +108,13 @@ export interface TreeRecipe {
 }
 export function tree(b: Batch, r: Rnd, x: number, y: number, z: number, o: TreeRecipe) {
   const fir = o.kind === "fir", h = o.h, ax = axis(r, x, y, z, h, (5 + 5 * r()) * DEG, r() < 0.5 ? 2 : 3);
-  const R = h * (0.03 + 0.018 * r()), crown = h * (fir ? 0.235 + 0.06 * r() : 0.29 + 0.07 * r());
+  const R = h * (0.021 + 0.012 * r()), crown = h * (fir ? 0.15 + 0.04 * r() : 0.2 + 0.045 * r());
   stem(b, ax, R, 0.08, o.sides, o.bark, 1.75, 0.25);
   // fir: wide below, steep above; leafy crown: hanging below, flat on top — a dome
-  const lo = fir ? 0.34 : 0.46, wide = (36 + 8 * r()) * DEG, steep = 66 * DEG;
+  const lo = fir ? 0.27 : 0.42, wide = (36 + 8 * r()) * DEG, steep = 66 * DEG;
   for (let i = 0; i < o.tiers; i++) {
-    const u = i / (o.tiers - 1), c = ax.at(mix(lo, 1, u)), g = mix(0.66, 1.05, u), k = h / 8;
-    const Rt = fir ? crown * (1 - u) ** 0.85 * (0.94 + 0.12 * r()) + 0.3 * k : crown * Math.sin(Math.PI * (0.2 + 0.7 * u)) ** 0.8;
+    const u = i / (o.tiers - 1), c = ax.at(mix(lo, 1, u)), g = mix(0.66, 1.05, u), k = h / 14;
+    const Rt = fir ? crown * (1 - u) ** 0.85 * (0.94 + 0.12 * r()) + 0.72 * k : crown * Math.sin(Math.PI * (0.2 + 0.7 * u)) ** 0.8;
     skirt(b, r, [c[0], c[1] + (fir ? 0.3 : 0.55) * k, c[2]], Rt, fir ? mix(wide, steep, u) : mix(62 * DEG, 20 * DEG, u), Math.max(6, Math.round(o.seg * (1 - 0.3 * u))), Rt > 1.2 ? 3 : Rt > 0.6 ? 2 : 1,
       fir ? SPRITE.fir : SPRITE.broad, o.row, [o.tint[0] * g, o.tint[1] * g, o.tint[2] * g], mix(0.74, 1, u), 0.3 + 0.7 * u, i === o.tiers - 1);
   }
@@ -140,7 +140,7 @@ export function snag(b: Batch, r: Rnd, x: number, y: number, z: number, h: numbe
 
 /** the same axis with one domed disc */
 export function mushroom(b: Batch, r: Rnd, x: number, y: number, z: number, o: { h: number; seg: number; rows: number; sides: number; row: number; bark: number; tint: V3 }) {
-  const { h, seg, rows } = o, ax = axis(r, x, y, z, h, (9 + 8 * r()) * DEG, h > 1.5 ? 2 : 1), R = h * (0.3 + 0.17 * r()), stalk = h * (0.045 + 0.025 * r()), ph = r();
+  const { h, seg, rows } = o, ax = axis(r, x, y, z, h, (9 + 8 * r()) * DEG, h > 1.5 ? 2 : 1), R = h * (0.2 + 0.11 * r()), stalk = h * (0.032 + 0.018 * r()), ph = r();
   stem(b, ax, stalk, 0.62, o.sides, o.bark, 1.5, 0.12);
   const c = ax.at(1), dome = R * (0.45 + 0.35 * r()), s = b.size, tx = (r() - 0.5) * 0.25, tz = (r() - 0.5) * 0.25, rep = R > 0.8 ? 3 : 2;
   for (let j = 0; j <= rows; j++) {
@@ -173,6 +173,16 @@ export function stone(b: Batch, r: Rnd, x: number, y: number, z: number, s: numb
     const I = [A, B, C].map((p) => b.v(x + p[0], y + p[1], z + p[2], n[0] / l + (p[0] / s) * 0.3, ny, n[2] / l + (p[2] / s) * 0.3, ((p[0] + p[1] + 3) * 0.8) % 7, Math.abs(p[2] + p[1] * 0.6) % 1, SPRITE.stone, row, 0, up ? WHITE : [g, g, g], 0.6 + 0.4 * Math.min(1, (p[1] / s + 0.3) * 1.6), up ? 1 : 0));
     b.tri(I[0], I[1], I[2]);
   }
+}
+
+/** flat sprite lying on the ground and following it: laid grass, rosettes */
+export function patch(b: Batch, r: Rnd, x: number, z: number, w: number, sprite: number, row: number, tint: V3, shade: number, height: (x: number, z: number) => number, lift = 0.03) {
+  const a = r() * TAU, c = Math.cos(a) * w * 0.5, s = Math.sin(a) * w * 0.5, k = b.size, n = w > 1 ? 3 : 1;
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    const u = (i / n) * 2 - 1, v = (j / n) * 2 - 1, X = x + u * c - v * s, Z = z + u * s + v * c;
+    b.v(X, height(X, Z) + lift, Z, 0, 1, 0, 0.01 + (0.98 * i) / n, 0.01 + (0.98 * j) / n, sprite, row, 0, tint, shade);
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = k + j * (n + 1) + i; b.quad(q + 1, q, q + n + 2, q + n + 1); }
 }
 
 /** upright sprite leaning away from the camera (the camera never turns): grass tuft, flower, glowing sprig */

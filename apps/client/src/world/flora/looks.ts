@@ -14,6 +14,12 @@ export interface Looks {
   noise: THREE.DataTexture;
   palette: THREE.DataTexture;
   structOf: number[];
+  /** palette row used by the ground shader, first row of the second palettes */
+  rowOf: number[];
+  alt: number;
+  /** dry colour (rgb, a = 1 if set) and share of bald spots per material */
+  wear: THREE.Vector4[];
+  bald: number[];
   /** palette row of a biome's plant colours */
   row: (biome: number, kind: number) => number;
   plants: THREE.MeshLambertMaterial;
@@ -50,7 +56,7 @@ const cache = new WeakMap<WorldIndex, Looks>();
 export function getLooks(index: WorldIndex): Looks {
   const hit = cache.get(index);
   if (hit) return hit;
-  const s = paintOnce(), nm = index.groundOrder.length, h = nm + index.biomes.length * ROWS, data = new Uint8Array(4 * h * 4);
+  const s = paintOnce(), nm = index.groundOrder.length, alt = nm + index.biomes.length * ROWS, h = alt + nm, data = new Uint8Array(4 * h * 4);
   const c = new THREE.Color();
   const put = (x: number, y: number, hex: string, a = 255) => {
     const v = c.set(hex).getHex(THREE.SRGBColorSpace);
@@ -58,6 +64,8 @@ export function getLooks(index: WorldIndex): Looks {
   };
   const ramp = (y: number, p: Ramp) => p.forEach((hex, i) => put(i, y, hex));
   index.groundOrder.forEach((id, i) => ramp(i, index.materials[id].pal));
+  // second palette of a material: soil in bald spots or the bed of a pavement
+  index.groundOrder.forEach((id, i) => ramp(alt + i, index.materials[id].bare ?? index.materials[id].pal));
   const grey: Ramp = ["#333333", "#777777", "#bbbbbb"];
   index.biomes.forEach((b, bi) => {
     const f = b.flora ?? {}, y = nm + bi * ROWS;
@@ -84,6 +92,10 @@ export function getLooks(index: WorldIndex): Looks {
   const shiny = index.biomes.find((b) => b.flora?.glow)?.flora?.accent?.color ?? "#ffffff";
   const looks: Looks = {
     index, ground: s.ground, noise: s.noise, palette, time,
+    rowOf: index.groundOrder.map((id, i) => (index.materials[id].pave ? alt + i : i)),
+    alt,
+    wear: index.groundOrder.map((id) => { const m = index.materials[id], d = new THREE.Color(m.dry ?? "#000000"); return new THREE.Vector4(d.r, d.g, d.b, m.dry ? 1 : 0); }),
+    bald: index.groundOrder.map((id) => index.materials[id].bald ?? 0),
     structOf: index.groundOrder.map((id) => STRUCTS.indexOf(index.materials[id].struct)),
     row: (biome, kind) => nm + Math.max(0, biome) * ROWS + kind,
     plants: plantMaterial(s.plants, palette, h, time),
@@ -127,10 +139,11 @@ export function groundMaterial(looks: Looks, chunk: WorldChunk): THREE.MeshLambe
   const uniforms = {
     uStruct: { value: looks.ground }, uNoise: { value: looks.noise }, uPalette: { value: looks.palette }, uCells: { value: tc }, uShade: { value: ts },
     uOrigin: { value: new THREE.Vector2(chunk.x, chunk.z) }, uLayer: { value: looks.structOf }, uGlow: { value: looks.glow },
+    uRow: { value: looks.rowOf }, uWear: { value: looks.wear }, uBald: { value: looks.bald },
   };
   const mat = new THREE.MeshLambertMaterial();
   mat.addEventListener("dispose", () => { tc.dispose(); ts.dispose(); });
-  return patch(mat, `ground-${nm}-${palH}-${chunk.n}`, false, (s) => {
+  return patch(mat, `ground-${nm}-${palH}-${chunk.n}-${looks.alt}`, false, (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vXZ;")
@@ -142,20 +155,31 @@ uniform highp sampler2DArray uStruct;
 uniform sampler2D uCells, uShade, uNoise;
 uniform vec2 uOrigin;
 uniform vec3 uGlow;
-uniform int uLayer[${nm}];
+uniform int uLayer[${nm}], uRow[${nm}];
+uniform vec4 uWear[${nm}];
+uniform float uBald[${nm}];
 varying vec2 vXZ;
 ${RAMP}
-vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k) {
+vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k, vec2 macro) {
   float n = k * 8.0, i = floor(n), f = fract(n), l = float(uLayer[id]);
   vec2 a = textureGrad(uStruct, vec3(uv + sin(vec2(3.0, 7.0) * i), l), dx, dy).rg;
   if (f > 0.3) { // hide the tile: a second sample fades in along slow noise
     vec2 b = textureGrad(uStruct, vec3(uv + sin(vec2(3.0, 7.0) * (i + 1.0)), l), dx, dy).rg;
-    a = mix(a, b, smoothstep(0.3, 0.7, f + 0.25 * (b.g - a.g)));
+    a = mix(a, b, smoothstep(0.58, 0.72, f + 0.5 * (b.g - a.g))); // the higher detail wins: no ghosts
   }
-  return vec4(ramp(float(id), a.r), a.g);
+  vec3 c = ramp(float(uRow[id]), a.r);
+  vec4 dry = uWear[id];
+  c = mix(c, dry.rgb * (0.3 + 1.05 * a.r), 0.68 * dry.a * smoothstep(0.54, 0.7, macro.r + 0.22 * (a.r - 0.5)));
+  float e = uBald[id] > 0.0 ? macro.g - 0.86 + 0.6 * uBald[id] + 0.3 * (0.5 - a.g) : -1.0;
+  if (e > -0.05) { // bald spot: soil shows between the tussocks, a shadow under their edge
+    vec2 s = textureGrad(uStruct, vec3(uv, ${STRUCTS.indexOf("clods")}.0), dx, dy).rg;
+    c = mix(c * (1.0 - 0.35 * smoothstep(-0.05, 0.0, e)), ramp(float(id) + ${looks.alt}.0, s.r - 0.25 * smoothstep(0.08, 0.0, e)), smoothstep(-0.01, 0.025, e));
+  }
+  return vec4(c, a.g);
 }`)
       .replace("#include <map_fragment>", `
   vec2 bend = texture2D(uNoise, vXZ * ${GROUND_NOISE_FREQ}).rg, slow = texture2D(uNoise, vXZ * 0.0113).rg;
+  vec2 macro = 0.78 * texture2D(uNoise, vXZ * 0.031 + 0.37).rg + 0.22 * texture2D(uNoise, vXZ * 0.19).gr;
   float kv = 0.5 + 0.25 * (sin(vXZ.x * 0.083 + 1.7 * sin(vXZ.y * 0.041)) + sin(vXZ.y * 0.097 - 1.3 * sin(vXZ.x * 0.053)));
   vec2 node = (vXZ - uOrigin) * 2.0, g = node + (bend - 0.5) * ${GROUND_WARP.toFixed(1)} + ${GROUND_GUTTER.toFixed(1)};
   ivec2 i0 = clamp(ivec2(floor(g)), ivec2(0), ivec2(${m - 1}));
@@ -164,19 +188,19 @@ vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k) {
   vec4 b = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
   vec2 uv = vXZ * 0.25, dx = dFdx(uv), dy = dFdy(uv);
   int cur = min(min(id.x, id.y), min(id.z, id.w));
-  vec4 col = cover(cur, uv, dx, dy, kv);
+  vec4 col = cover(cur, uv, dx, dy, kv, macro);
   for (int s = 0; s < 3; s++) {
     int nx = 999;
     for (int c = 0; c < 4; c++) if (id[c] > cur) nx = min(nx, id[c]);
     if (nx == 999) break;
     cur = nx;
-    vec4 top = cover(cur, uv, dx, dy, kv);
+    vec4 top = cover(cur, uv, dx, dy, kv, macro);
     float e = dot(b, vec4(greaterThanEqual(id, ivec4(cur)))) + (top.a - col.a) * 0.4;
     col.rgb *= mix(vec3(1.0), min(vec3(0.58, 0.6, 0.72) + 0.45 * col.g * col.b, vec3(1.0)), smoothstep(0.26, 0.45, e)); // painted shadow along the edge
     col = mix(col, top, smoothstep(0.44, 0.56, e));
   }
   vec2 sh = texture2D(uShade, (node + 0.5) / ${chunk.n.toFixed(1)}).rg;
-  vec3 drift = vec3(1.0) + vec3(0.34, 0.16, -0.2) * (slow.r - 0.5) + vec3(0.16) * (slow.g - 0.5);
+  vec3 drift = vec3(1.0) + vec3(0.5, 0.26, -0.24) * (slow.r - 0.5) + vec3(0.34) * (slow.g - 0.5);
   diffuseColor.rgb *= col.rgb * drift * mix(vec3(0.24, 0.31, 0.5), vec3(1.0), sh.r);`)
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += uGlow * sh.g * (0.05 + 0.9 * diffuseColor.rgb);");
   });

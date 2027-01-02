@@ -104,7 +104,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
       return { id, name: bd.name, color: bd.color, ambience: bd.ambience ?? {}, particles: bd.particles ?? [], vegetationTint: bd.vegetationTint ?? null, flora: bd.flora ?? {} };
     }),
     groundOrder: b.dressing.order,
-    materials: Object.fromEntries(model.materialIds.map((id) => [id, { name: lib.materials[id].name, procedural: lib.materials[id].procedural, texture: lib.materials[id].texture ?? null, priority: lib.materials[id].priority, struct: lib.materials[id].struct, pal: lib.materials[id].pal, carpet: lib.materials[id].carpet, track: lib.materials[id].track }])),
+    materials: Object.fromEntries(model.materialIds.map((id) => [id, { name: lib.materials[id].name, procedural: lib.materials[id].procedural, texture: lib.materials[id].texture ?? null, priority: lib.materials[id].priority, struct: lib.materials[id].struct, pal: lib.materials[id].pal, carpet: lib.materials[id].carpet, track: lib.materials[id].track, bare: lib.materials[id].bare, bald: lib.materials[id].bald, dry: lib.materials[id].dry, pave: lib.materials[id].pave }])),
     catalog: Object.fromEntries(Object.values(lib.catalog).map((c) => [c.id, { model: c.model, radius: c.radius, solid: c.solid }])),
     regions: model.regions.map((r) => ({ id: r.id, name: r.name, levelBand: r.levelBand, music: r.music, safe: !!r.raw.safe, shape: r.raw.shape })),
     playerSpawns: b.objects.playerSpawns,

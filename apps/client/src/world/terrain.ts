@@ -1,14 +1,18 @@
 import * as THREE from "three";
-import type { WorldChunk } from "@twilka/shared";
+import type { WorldChunk, WorldIndex } from "@twilka/shared";
+import { BED, nodeMaterial } from "./flora/pave";
 
 const SKIRT = 2.5;
 
 /** height grid of a chunk; lod 2 takes every other node. Materials live in textures (flora/looks.ts), not in vertices */
-export function buildTerrain(c: WorldChunk, lod: 1 | 2, res: number): THREE.BufferGeometry {
+export function buildTerrain(c: WorldChunk, lod: 1 | 2, index: WorldIndex): THREE.BufferGeometry {
+  const res = index.res, paved = index.groundOrder.map((id) => !!index.materials[id].pave);
+  // the bed of a pavement lies lower: stones (flora/pave.ts) rise back to the walking height
+  const bed = (i: number, j: number) => { let s = 0; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (paved[nodeMaterial(c, i + a, j + b)]) s++; return (BED * s) / 5; };
   const n = c.n, m = Math.floor((n - 1) / lod) + 1, pos = new Float32Array((m * m + 4 * m) * 3);
   let v = 0;
   for (let j = 0; j < m; j++)
-    for (let i = 0; i < m; i++, v++) pos.set([c.x + i * lod * res, c.heights[j * lod * n + i * lod] / 100, c.z + j * lod * res], v * 3);
+    for (let i = 0; i < m; i++, v++) pos.set([c.x + i * lod * res, c.heights[j * lod * n + i * lod] / 100 - bed(i * lod, j * lod), c.z + j * lod * res], v * 3);
   const idx: number[] = [];
   for (let j = 0; j < m - 1; j++)
     for (let i = 0; i < m - 1; i++) {

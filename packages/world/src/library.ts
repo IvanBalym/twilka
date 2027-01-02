@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import type { BiomeFlora, GroundStruct } from "@twilka/shared";
+import type { BiomeFlora, GroundLook, GroundStruct } from "@twilka/shared";
 import type { Shape, Vec } from "./geom";
 
 // ---------------- типы библиотек ----------------
@@ -18,6 +18,10 @@ export interface MaterialDef {
   pal?: [string, string, string];
   carpet?: number;
   track?: number;
+  bare?: [string, string, string];
+  bald?: number;
+  dry?: string;
+  pave?: GroundLook["pave"];
   /** what a carpet becomes on paths and under buildings */
   under?: string;
 }

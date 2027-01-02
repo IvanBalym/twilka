@@ -39,6 +39,14 @@ export interface GroundLook {
   carpet?: number;
   /** seconds a footprint stays */
   track?: number;
+  /** palette of the soil seen in bald spots, or of the bed between paving stones */
+  bare?: [string, string, string];
+  /** share of bald spots, 0..1 (default 0) */
+  bald?: number;
+  /** colour of large faded patches (burnt grass, old leaves, thin snow) */
+  dry?: string;
+  /** real paving stones: size (m), rise above the bed (m), irregularity 0..1, share of lost stones */
+  pave?: { size: number; rise: number; jitter: number; lost: number };
 }
 export type GroundStruct = "tall" | "short" | "clods" | "pebbles" | "snow" | "rock" | "litter" | "slabs";
 

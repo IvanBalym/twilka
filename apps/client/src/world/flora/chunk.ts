@@ -1,13 +1,14 @@
 import * as THREE from "three";
-import { GROUND_GUTTER, groundCoverage, mulberry, shapeSdf, type ChunkField, type WorldChunk, type WorldIndex } from "@twilka/shared";
+import { GROUND_GUTTER, groundCoverage, groundNoise, GROUND_NOISE_SIZE, mulberry, shapeSdf, type ChunkField, type WorldChunk, type WorldIndex } from "@twilka/shared";
 import { ROW, type Looks } from "./looks";
 import { SPRITE } from "./paint";
-import { Batch, bush, card, mushroom, snag, stone, tree } from "./grow";
+import { Batch, bush, card, mushroom, patch, snag, stone, tree } from "./grow";
+import { nodeMaterial as nodeAt, pave } from "./pave";
 
 /** Everything that grows on one chunk, as a handful of merged geometries (16 m squares + one for carpet edges). */
 
-const FIR: Record<string, number> = { S: 3.1, M: 5.1, L: 8.1, XL: 11 };
-const LEAFY: Record<string, number> = { S: 4.7, M: 6.2, L: 8.6 };
+const FIR: Record<string, number> = { S: 6, M: 10, L: 15.5, XL: 20 };
+const LEAFY: Record<string, number> = { S: 9, M: 12, L: 16.5 };
 const ROCK: Record<string, number> = { S: 0.28, M: 0.5, L: 0.95 };
 const GROWN = /^(veg_(spruce|oak|tree_dead|spruce_dead|bush|bush_flower|grass_clump|fern|flower|mushroom)_|rock_(boulder|pebbles)_|gen_|spruce$)/;
 /** models drawn by the grower instead of GLB files */
@@ -27,23 +28,25 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
   for (const d of chunk.doodads) {
     const model = index.catalog[d.c]?.model ?? d.c;
     if (!isGrown(model)) continue;
+    // a tree that stands between the camera and a road is lower: the road must stay visible
+    const low = [3, 6, 9].some((q) => { const g = index.materials[index.groundOrder[field.groundAt(d.x, d.z - q)]]; return !!g && (!!g.pave || (g.carpet ?? 0) < 0); }) ? 0.72 : 1;
     const r = mulberry(Math.round(d.x * 100) * 73856093 ^ Math.round(d.z * 100) * 19349663);
     const bi = Math.max(0, field.biomeAt(d.x, d.z)), row = (k: number) => looks.row(bi, k), f = index.biomes[bi]?.flora ?? {}, b = batchAt(d.x, d.z), { x, y, z, s } = d, sz = sizeOf(model);
     const q = 0.86 + 0.24 * r(), set = tints[bi], own = set?.length ? set[Math.floor(r() * set.length)] : WHITE, tint: V3 = [own[0] * q * (0.94 + 0.12 * r()), own[1] * q, own[2] * q * (0.92 + 0.16 * r())];
-    const seg = near ? 10 : 7, sides = near ? 6 : 4, tiers = near ? 7 : 5;
+    const seg = near ? 10 : 7, sides = near ? 6 : 4, tiers = near ? 8 : 6;
     if (model.startsWith("gen_shroom")) {
-      const big = sz !== "S", h = (sz === "L" ? 5.6 : sz === "M" ? 3 : 0.9) * s, o = { seg: big ? (near ? 12 : 8) : near ? 8 : 5, rows: big && near ? 4 : 2, sides: big ? sides : 4, row: row(ROW.cap), bark: row(ROW.bark), tint };
+      const big = sz !== "S", h = (sz === "L" ? 11.2 : sz === "M" ? 6.2 : 1.5) * s * low, o = { seg: big ? (near ? 12 : 8) : near ? 8 : 5, rows: big && near ? 4 : 2, sides: big ? sides : 4, row: row(ROW.cap), bark: row(ROW.bark), tint };
       mushroom(b, r, x, y, z, { ...o, h });
       // a family: smaller ones lean out from the same foot
       if (near) for (let i = big ? 2 : 1 + Math.floor(r() * 2); i > 0; i--) { const a = r() * 6.28, k = h * (0.12 + 0.1 * r()); mushroom(b, r, x + Math.cos(a) * k, y, z + Math.sin(a) * k, { ...o, seg: 8, rows: 2, sides: 4, h: h * (0.22 + 0.3 * r()) }); }
     } else if (model === "gen_sprig" || model.startsWith("veg_flower")) {
       if (near) for (let i = 0; i < 2; i++) card(b, r, x + (r() - 0.5) * 0.5, y, z + (r() - 0.5) * 0.5, 0.62 * s, (0.55 + 0.3 * r()) * s, SPRITE.sprig, row(r() < 0.55 ? ROW.sprigA : ROW.sprigB), WHITE, 1);
-    } else if (/^veg_(tree_dead|spruce_dead)/.test(model)) snag(b, r, x, y, z, (sz === "L" ? 7.4 : 5.2) * s, sides, row(ROW.bark), near ? 7 : 4);
-    else if (/^(veg_spruce|spruce$)/.test(model)) tree(b, r, x, y, z, { kind: "fir", h: (FIR[sz] ?? 6) * s, tiers, seg, sides, row: row(ROW.fir), bark: row(ROW.bark), tint });
-    else if (/^(veg_oak|gen_maple)/.test(model)) tree(b, r, x, y, z, { kind: "broad", h: (LEAFY[sz] ?? 6) * s, tiers, seg, sides, row: row(ROW.broad), bark: row(ROW.bark), tint });
+    } else if (/^veg_(tree_dead|spruce_dead)/.test(model)) snag(b, r, x, y, z, (sz === "L" ? 13 : 9.5) * s, sides, row(ROW.bark), near ? 7 : 4);
+    else if (/^(veg_spruce|spruce$)/.test(model)) tree(b, r, x, y, z, { kind: "fir", h: (FIR[sz] ?? 6) * s * low, tiers, seg, sides, row: row(ROW.fir), bark: row(ROW.bark), tint });
+    else if (/^(veg_oak|gen_maple)/.test(model)) tree(b, r, x, y, z, { kind: "broad", h: (LEAFY[sz] ?? 6) * s * low, tiers, seg, sides, row: row(ROW.broad), bark: row(ROW.bark), tint });
     else if (model.startsWith("veg_bush")) {
       const h = (sz === "L" ? 1.15 : sz === "S" ? 0.6 : 0.85) * s;
-      bush(b, r, x, y, z, h, near ? 8 : 6, row(ROW.broad), tint);
+      bush(b, r, x, y, z, h, near ? 9 : 6, row(ROW.broad), tint);
       if (near && model.includes("flower")) for (let i = 0; i < 4; i++) card(b, r, x + (r() - 0.5) * h, y + h * 0.5, z + h * (0.3 + 0.4 * r()), 0.34, 0.4, SPRITE.sprig, row(ROW.sprigA + (i & 1)), WHITE, 1);
     } else if (model.startsWith("rock_")) {
       const pebbles = model.includes("pebbles"), R = (pebbles ? 0.2 : ROCK[sz] ?? 0.5) * s, snowy = !f.glow && (f.accent?.cover ?? 0) > 0.4;
@@ -54,6 +57,7 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
     }
   }
 
+  pave(chunk, index, near, batchAt, (x, z) => localHeight(chunk, index.res, x, z), (x, z) => shadeAt(chunk, index.res, x, z));
   const out: Batch[] = [...squares];
   if (near) {
     sprinkle(chunk, field, looks, batchAt);
@@ -64,23 +68,39 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
   return out.filter((b) => b.triangles > 0).map((b) => b.geometry());
 }
 
-const nodeAt = (chunk: WorldChunk, i: number, j: number) => {
-  const gn = chunk.n + GROUND_GUTTER * 2;
-  return chunk.ground[Math.max(0, Math.min(gn - 1, j + GROUND_GUTTER)) * gn + Math.max(0, Math.min(gn - 1, i + GROUND_GUTTER))];
-};
 const groundRow = (chunk: WorldChunk, index: WorldIndex, x: number, z: number) => nodeAt(chunk, Math.round((x - chunk.x) / index.res), Math.round((z - chunk.z) / index.res));
-const thickness = (index: WorldIndex, m: number) => index.materials[index.groundOrder[m]]?.carpet ?? 0;
+const thickness = (index: WorldIndex, m: number) => Math.max(0, index.materials[index.groundOrder[m]]?.carpet ?? 0);
 
-/** tufts and flowers scattered over the carpets: they break the flat top of the painted grass */
+/** slow noise 0..1: details come in groups with empty places between them */
+const cluster = (x: number, z: number) => { const N = GROUND_NOISE_SIZE, w = (v: number) => ((Math.round(v * 3.5) % N) + N) % N; return groundNoise()[(w(z) * N + w(x)) * 4 + 2] / 255; };
+
+/** small things over every ground: tussocks, flowers, rosettes, laid grass, stones, low shrubs */
 function sprinkle(chunk: WorldChunk, field: ChunkField, looks: Looks, batchAt: (x: number, z: number) => Batch) {
-  const { index } = looks, r = mulberry(chunk.ci * 7919 + chunk.cj * 104729 + 5), size = index.chunkSize;
+  const { index } = looks, r = mulberry(chunk.ci * 7919 + chunk.cj * 104729 + 5), size = index.chunkSize, height = (x: number, z: number) => localHeight(chunk, index.res, x, z);
+  // tussocks on paths and litter take the colours of the nearest tall grass of the chunk
+  const talls = index.groundOrder.map((id, m) => (index.materials[id].struct === "tall" ? m : -1)).filter((m) => m >= 0 && chunk.ground.includes(m));
   for (let j = 0; j < size; j++)
     for (let i = 0; i < size; i++) {
-      const x = chunk.x + i + r(), z = chunk.z + j + r(), m = groundRow(chunk, index, x, z), p = r(), q = r();
-      if (!thickness(index, m)) continue;
-      const bi = Math.max(0, field.biomeAt(x, z)), f = index.biomes[bi]?.flora ?? {}, y = localHeight(chunk, index.res, x, z), light = shadeAt(chunk, index.res, x, z);
-      if (p < (f.tufts ?? 0) / 100 && index.materials[index.groundOrder[m]].struct === "tall") card(batchAt(x, z), r, x, y, z, 0.7 + 0.35 * r(), 0.42 + 0.3 * r(), SPRITE.tuft, m, WHITE, light);
-      if (q < (f.sprigs ?? 0) / 100) card(batchAt(x, z), r, x, y, z, f.glow ? 0.62 : 0.4, (f.glow ? 0.55 : 0.4) + 0.3 * r(), SPRITE.sprig, looks.row(bi, r() < 0.55 ? ROW.sprigA : ROW.sprigB), WHITE, f.glow ? 1 : light);
+      const x = chunk.x + i + r(), z = chunk.z + j + r(), m = groundRow(chunk, index, x, z), mat = index.materials[index.groundOrder[m]], p = r(), q = r(), w = r(), v = r();
+      if (!mat || mat.pave) continue;
+      const bi = Math.max(0, field.biomeAt(x, z)), y = height(x, z);
+      if (index.waters.length && index.waters.some((a) => y < a.level + 0.05 && shapeSdf(a.shape, x, z) < 1)) continue;
+      const f = index.biomes[bi]?.flora ?? {}, b = batchAt(x, z), light = shadeAt(chunk, index.res, x, z), row = (k: number) => looks.row(bi, k), st = mat.struct, tall = st === "tall", green = tall || st === "short", path = st === "clods" || (st === "snow" && (mat.carpet ?? 0) < 0);
+      const meadow = talls[0] ?? row(ROW.fir), g = cluster(x, z), many = g > 0.56 ? 2.4 : g < 0.42 ? 0.25 : 1, k = 0.85 + 0.3 * r(), tone: V3 = [k, k, k], snowy = st === "snow";
+      // laid grass
+      if (green && w < 0.03 * many) patch(b, r, x, z, 1.3 + 1.3 * r(), SPRITE.matted, m, [k * 1.12, k * 1.06, k * 0.86], light, height);
+      // tussocks; on short ground they are what makes it grass
+      const tuft = tall ? 0.24 : st === "short" ? 0.2 : st === "litter" ? 0.06 : path ? 0.025 : snowy ? 0.018 : 0.03;
+      if (p < tuft * many) for (let n = tall ? 1 : 2; n > 0; n--) card(b, r, x + (r() - 0.5) * 0.6, y, z + (r() - 0.5) * 0.5, 0.6 + 0.5 * r(), (tall ? 0.5 : 0.3) + 0.35 * r(), SPRITE.tuft, green ? m : snowy ? row(ROW.bark) : meadow, tone, light);
+      if (q < ((f.sprigs ?? 0) / 100) * (green ? 1.2 * many : st === "litter" ? 0.8 : 0)) for (let n = 1 + Math.floor(r() * 3), c = r() < 0.55 ? ROW.sprigA : ROW.sprigB; n > 0; n--) card(b, r, x + (r() - 0.5) * 0.8, y, z + (r() - 0.5) * 0.8, f.glow ? 0.6 : 0.36, (f.glow ? 0.5 : 0.36) + 0.3 * r(), SPRITE.sprig, row(c), WHITE, f.glow ? 1 : light);
+      if (!snowy && !path && !tall && v < 0.05 * many) patch(b, r, x, z, 0.4 + 0.45 * r(), SPRITE.rosette, row(r() < 0.5 ? ROW.broad : ROW.fir), tone, light, height, 0.06);
+      // stones: mostly small, sometimes a family round a bigger one
+      const s0 = path ? 0.075 : st === "pebbles" ? 0.09 : 0.022 * many;
+      if (v > 1 - s0) {
+        const R = path ? 0.05 + 0.08 * r() : 0.09 + 0.26 * r() * r(), cap = !f.glow && (f.accent?.cover ?? 0) > 0.4;
+        stone(b, r, x, y, z, R, R > 0.24, row(ROW.stone), cap);
+        for (let n = Math.floor(r() * 4); n > 0; n--) { const a = r() * 6.28, d = R * (1.4 + 1.6 * r()); stone(b, r, x + Math.cos(a) * d, height(x + Math.cos(a) * d, z + Math.sin(a) * d), z + Math.sin(a) * d, R * (0.25 + 0.3 * r()), false, row(ROW.stone), cap); }
+      } else if (!path && st !== "pebbles" && v > 0.984 - 0.01 * many && v < 0.984) bush(b, r, x, y, z, 0.28 + 0.3 * r(), 6, row(ROW.broad), tone);
     }
 }
 const shadeAt = (c: WorldChunk, res: number, x: number, z: number) => 0.35 + (0.65 * c.shade[(Math.min(c.n - 1, Math.max(0, Math.round((z - c.z) / res))) * c.n + Math.min(c.n - 1, Math.max(0, Math.round((x - c.x) / res)))) * 2]) / 255;
@@ -136,7 +156,7 @@ function fringe(b: Batch, line: P2[], chunk: WorldChunk, index: WorldIndex) {
     const X = ox * out, Z = oz * out, at = (d: number): P2 => [P[0] + X * d, P[1] + Z * d];
     if (i) u += Math.hypot(P[0] - line[i - 1][0], P[1] - line[i - 1][1]);
     // edges turned away from the camera show only the tips
-    const w = (0.55 + 0.15 * Math.sin(u * 2.3) + 0.1 * Math.sin(u * 5.1 + 1)) * (Z < -0.3 ? 0.6 : 1), R = at(-0.42), M = at(0.02), E = at(w);
+    const w = (0.22 + 0.62 * cluster(P[0] * 2.2, P[1] * 2.2)) * (Z < -0.3 ? 0.6 : 1), R = at(-0.42), M = at(0.02), E = at(w);
     let m = groundRow(chunk, index, ...at(-0.6));
     if (!thickness(index, m)) m = groundRow(chunk, index, ...at(-1));
     const lay = Math.floor(u / 11.2);

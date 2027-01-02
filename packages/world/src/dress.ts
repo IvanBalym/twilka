@@ -62,6 +62,13 @@ export function dress(b: Omit<Baked, "dressing">): Dressing {
       for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) top = Math.max(top, lift[at(i + p, j + q)]);
       if (top) raise[j * nx + i] = top * smoothstep(0.2, 0.8, groundCoverage(ox + i * res, oz + j * res, ox, oz, res, (p, q) => lift[at(p, q)] > 0));
     }
+  // roads are trodden into the ground: a negative carpet (no fringe, soft banks)
+  if (lift.some((v) => v < 0)) for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      let sum = 0, w = 0;
+      for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { const g = 1 / (1 + p * p + q * q); sum += g * Math.min(0, lift[at(i + p, j + q)]); w += g; }
+      raise[j * nx + i] += b.water[j * nx + i] > 0.02 ? 0 : sum / w;
+    }
   for (let k = 0; k < N; k++) b.height[k] += raise[k];
   const node = (x: number, z: number) => Math.max(0, Math.min(nz - 1, Math.round((z - oz) / res))) * nx + Math.max(0, Math.min(nx - 1, Math.round((x - ox) / res)));
   for (const d of b.doodads) if (!d.c.startsWith("cliff_")) d.y += raise[node(d.x, d.z)];
@@ -76,7 +83,7 @@ export function dress(b: Omit<Baked, "dressing">): Dressing {
     const tree = c.tags?.includes("tree") && !/dead/.test(d.c);
     const r = tree ? h * 0.26 : d.r + 0.25;
     blob(d.x, d.z, r * 1.2, tree ? 0.42 : 0.4);
-    const len = Math.min(h, 9) * (tree ? 0.62 : 0.5);
+    const len = tree ? Math.min(h * 1.7, 13) * 0.62 : Math.min(h, 9) * 0.5; // trees are grown twice as tall as their catalog height
     for (let q = 1; q <= 3; q++) blob(d.x - SUN.x * len * (q / 3), d.z - SUN.z * len * (q / 3), r * (1.15 - 0.24 * q), 0.3);
   }
   for (const o of b.objects.buildings) blob(o.x - 1, o.z - 0.6, Math.max(o.w, o.d) * 0.8, 0.5);

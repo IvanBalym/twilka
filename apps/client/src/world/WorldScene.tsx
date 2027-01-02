@@ -81,7 +81,7 @@ function growNext() {
 /** ground, water and grown plants of a chunk; everything is built by code from chunk data (world/flora) */
 function TerrainChunk({ chunk, lod, index }: { chunk: WorldChunk; lod: 1 | 2; index: WorldIndex }) {
   const looks = getLooks(index);
-  const geometry = useMemo(() => buildTerrain(chunk, lod, index.res), [chunk, lod, index.res]);
+  const geometry = useMemo(() => buildTerrain(chunk, lod, index), [chunk, lod, index]);
   const material = useMemo(() => groundMaterial(looks, chunk), [looks, chunk]);
   const water = useMemo(() => buildWater(chunk, worldClient.field!, looks), [looks, chunk]);
   // plants take the longest (10–25 ms): one chunk per frame, the previous level of detail stays until the new one is ready
