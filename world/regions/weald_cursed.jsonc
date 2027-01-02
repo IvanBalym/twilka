@@ -1,0 +1,12 @@
+// Blightmere: the cursed south-west of the Motley Weald, a dark mere by the loop road.
+{
+  "region": { "id": "weald_cursed", "name": "Blightmere", "shape": { "polygon": [[-190, 160], [-50, 150], [-10, 190], [-12, 260], [-190, 260]] }, "biome": "cursed_forest", "edge": 8, "wander": 6, "levelBand": [4, 5] },
+  "steps": [
+    { "hill": { "at": [-62, 212], "radius": 14, "height": -1.9 } },
+    { "water": { "shape": { "polygon": [[-73, 208], [-66, 201], [-53, 204], [-50, 214], [-58, 222], [-71, 219]] }, "level": -0.6 } },
+    { "hill": { "at": [-120, 206], "radius": 16, "height": 3 } },
+    { "clearing": { "at": [-62, 193], "radius": 12 } },
+    { "clearing": { "at": [-100, 170], "radius": 8 } },
+    { "spawns_from_biome": { "count": 3, "minSpacing": 11, "levelBy": "flat" } }
+  ]
+}

@@ -1,6 +1,6 @@
 // Emberfall — autumn wood west of Pitchwood (Blackwick map: east half of E13). A pond, two clearings.
 {
-  "region": { "id": "emberfall", "name": "Emberfall", "shape": { "polygon": [[-190, -56], [-96, -60], [-82, -70], [-82, 90], [-190, 90]] }, "biome": "autumn_wood", "edge": 18, "levelBand": [2, 3] },
+  "region": { "id": "emberfall", "name": "Emberfall", "shape": { "polygon": [[-190, -76], [-82, -76], [-82, 90], [-190, 90]] }, "biome": "autumn_wood", "edge": 8, "wander": 6, "levelBand": [2, 3] },
   "steps": [
     { "hill": { "at": [-144, -6], "radius": 15, "height": -1.9 } },
     { "water": { "shape": { "polygon": [[-158, -10], [-150, -17], [-138, -14], [-135, -4], [-141, 4], [-154, 5]] }, "level": -0.6 } },

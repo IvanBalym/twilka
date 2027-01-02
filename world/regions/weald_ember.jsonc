@@ -1,0 +1,11 @@
+// Ember Weald: Emberfall goes on to the south.
+{
+  "region": { "id": "weald_ember", "name": "Ember Weald", "shape": { "polygon": [[-190, 62], [-84, 62], [-62, 104], [-44, 112], [-48, 166], [-66, 170], [-190, 176]] }, "biome": "autumn_wood", "edge": 8, "wander": 6, "levelBand": [3, 4] },
+  "steps": [
+    { "hill": { "at": [-150, 120], "radius": 15, "height": 2.8 } },
+    { "clearing": { "at": [-92, 126], "radius": 12 } },
+    { "clearing": { "at": [-134, 74], "radius": 8 } },
+    { "clearing": { "at": [-104, 148], "radius": 7 } },
+    { "spawns_from_biome": { "count": 6, "minSpacing": 11, "levelBy": "flat" } }
+  ]
+}

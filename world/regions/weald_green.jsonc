@@ -1,0 +1,20 @@
+// Motley Weald: six biomes south of the village; the polygons overlap, later regions repaint earlier ones.
+{
+  "region": { "id": "weald_green", "name": "Motley Weald", "shape": { "polygon": [[-84, 60], [84, 60], [100, 120], [100, 200], [190, 200], [190, 260], [-30, 260], [-30, 120], [-84, 110]] }, "biome": "forest", "edge": 8, "wander": 6, "levelBand": [2, 4] },
+  "steps": [
+    { "clearing": { "at": [-62, 127], "radius": 10 } },
+    { "clearing": { "at": [-8, 130], "radius": 10 } },
+    { "clearing": { "at": [68, 137], "radius": 10 } },
+    { "clearing": { "at": [4, 146], "radius": 9 } },
+    { "clearing": { "at": [-16, 188], "radius": 9 } },
+    { "clearing": { "at": [70, 189], "radius": 9 } },
+    { "clearing": { "at": [-103, 172], "radius": 9 } },
+    { "hill": { "at": [52, 104], "radius": 13, "height": 2.4 } },
+    { "hill": { "at": [-34, 152], "radius": 13, "height": 2.6 } },
+    { "hill": { "at": [60, 214], "radius": 16, "height": 3 } },
+    { "clearing": { "at": [27, 92], "radius": 8 } },
+    { "clearing": { "at": [0, 126], "radius": 10 } },
+    { "clearing": { "at": [40, 142], "radius": 7 } },
+    { "spawns_from_biome": { "count": 5, "minSpacing": 11, "levelBy": "flat" } }
+  ]
+}

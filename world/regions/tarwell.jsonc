@@ -81,7 +81,11 @@
     { "place": { "model": "bld_palisade_straight_01", "at": [16, 64], "rot": 0 } },
     { "place": { "model": "bld_palisade_straight_01", "at": [20, 64], "rot": 0 } },
     { "place": { "model": "bld_palisade_straight_01", "at": [24, 64], "rot": 0 } },
-    { "place": { "model": "bld_palisade_straight_01", "at": [28, 64], "rot": 0 } },
+    // South gate: to the Motley Weald
+    { "place": { "model": "bld_gate_01", "at": [28, 64], "rot": 0, "solid": false } },
+    { "place": { "model": "prop_torch_pole_01", "at": [25.4, 66.6] } },
+    { "place": { "model": "prop_torch_pole_01", "at": [30.6, 66.6] } },
+    { "light": { "at": [28, 66.5], "y": 2.6, "color": "#ffb45a", "intensity": 5, "radius": 9, "flicker": true } },
     { "place": { "model": "bld_palisade_straight_01", "at": [32, 64], "rot": 0 } },
     { "place": { "model": "bld_palisade_straight_01", "at": [36, 64], "rot": 0 } },
     { "place": { "model": "bld_palisade_straight_01", "at": [40, 64], "rot": 0 } },

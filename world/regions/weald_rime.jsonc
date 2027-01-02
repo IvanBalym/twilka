@@ -1,0 +1,11 @@
+// Rime Hollow: a pocket of winter in the middle of the Motley Weald; meets autumn, green wood, the curse and the glade.
+{
+  "region": { "id": "weald_rime", "name": "Rime Hollow", "shape": { "polygon": [[-62, 104], [-30, 108], [2, 126], [18, 150], [8, 190], [-20, 208], [-66, 168]] }, "biome": "rimewood", "edge": 8, "wander": 6, "levelBand": [3, 4] },
+  "steps": [
+    { "hill": { "at": [-42, 146], "radius": 13, "height": -1.8 } },
+    { "water": { "shape": { "polygon": [[-52, 142], [-46, 136], [-35, 138], [-32, 147], [-39, 154], [-50, 151]] }, "level": -0.55 } },
+    { "clearing": { "at": [-40, 130], "radius": 11 } },
+    { "clearing": { "at": [-22, 186], "radius": 7 } },
+    { "spawns_from_biome": { "count": 5, "minSpacing": 11, "levelBy": "flat" } }
+  ]
+}

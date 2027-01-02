@@ -7,7 +7,7 @@ import { buildContour, layout, wallSegments, type CliffPlacement, type CliffSize
  * Порядок шагов важен: последующие перекрывают предыдущие.
  */
 
-interface Paint { b: number; shape: CompiledShape; edge: number }
+interface Paint { b: number; shape: CompiledShape; edge: number; wander: number }
 interface Cliff {
   level: number; shape: CompiledShape; jag: number; seed: number;
   /** modular (v2) cliff: wall models along the contour, terrain step +0.6…+1.8 m behind it */
@@ -67,7 +67,7 @@ export class WorldModel {
     for (const r of recipes) {
       const shape = compileShape(r.region.shape);
       this.regions.push({ id: r.region.id, name: r.region.name, shape, levelBand: r.region.levelBand, music: r.region.music, raw: r.region });
-      if (r.region.biome) this.addStep({ paint_biome: { biome: r.region.biome, shape: r.region.shape, edge: r.region.edge ?? 16 } }, r.region.id);
+      if (r.region.biome) this.addStep({ paint_biome: { biome: r.region.biome, shape: r.region.shape, edge: r.region.edge ?? 16, wander: r.region.wander } }, r.region.id);
       for (const s of r.steps) this.addStep(s, r.region.id);
     }
     this.buildModularCliffs();
@@ -90,7 +90,7 @@ export class WorldModel {
     const v = (step as Record<string, any>)[key];
     switch (key) {
       case "paint_biome":
-        this.paints.push({ b: this.biomeIndex(v.biome), shape: compileShape(v.shape), edge: v.edge ?? 8 });
+        this.paints.push({ b: this.biomeIndex(v.biome), shape: compileShape(v.shape), edge: v.edge ?? 8, wander: v.wander ?? 0 });
         break;
       case "cliff": {
         const poly: Vec[] | null = v.shape?.polygon ?? (v.shape?.rect ? rectPoly(v.shape.rect) : null);
@@ -248,9 +248,12 @@ export class WorldModel {
   biomeWeights(x: number, z: number, out = new Float32Array(this.biomeIds.length)) {
     out.fill(0);
     out[this.biomeIndex(this.def.defaultBiome)] = 1;
+    // borders wander: big bays plus small tongues, the same bend for every biome so that three of them meet cleanly
+    let bend = NaN;
     for (const p of this.paints) {
-      if (!inBox(p.shape.bbox, x, z, p.edge)) continue;
-      const m = maskOf(p.shape.sdf(x, z), p.edge);
+      if (!inBox(p.shape.bbox, x, z, p.edge + p.wander)) continue;
+      if (p.wander && bend !== bend) bend = (fbm(x * 0.045, z * 0.045, 4101) - 0.5) * 2.6 + (fbm(x * 0.19, z * 0.19, 4177) - 0.5) * 1.1;
+      const m = maskOf(p.shape.sdf(x, z) + (p.wander ? bend * p.wander : 0), p.edge);
       if (m <= 0) continue;
       for (let i = 0; i < out.length; i++) out[i] *= 1 - m;
       out[p.b] += m;

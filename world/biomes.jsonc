@@ -8,7 +8,7 @@
   {
     "id": "wild", "name": "Дикая местность", "vegetationTint": "#76aa56", "abstract": true,
     // только накладки: базовую траву задают потомки
-    "ground": [
+    "pathMaterial": "dirt", "ground": [
       { "material": "rock", "where": { "slopeAbove": 34 } }
     ],
     "cliffMaterial": "rock", "shoreMaterial": "mud",
@@ -78,7 +78,7 @@
   },
   {
     "id": "cursed_forest", "name": "Проклятый лес", "vegetationTint": "#42a8a4", "extends": "forest", "color": "#2a4a3a",
-    "ground": [{ "material": "grass_dead", "weight": 25 }, { "material": "mud", "weight": 10 }],
+    "pathMaterial": "mud", "ground": [{ "material": "grass_dead", "weight": 25 }, { "material": "mud", "weight": 10 }],
     "doodads": [{ "set": "dead_trees", "density": 0.22, "where": { "awayFromPath": 1.5 } }],
     "decals": [{ "ids": ["decal_tar_stain_01", "decal_tar_stain_03"], "density": 0.06, "spacing": 10, "scale": [0.8, 1.3] }],
     "particles": [{ "type": "fireflies", "density": 0.35 }, { "type": "ground_fog", "density": 0.4 }],
@@ -96,7 +96,7 @@
       { "material": "rock", "where": { "slopeAbove": 34 } },
       { "material": "dirt", "where": { "nearPath": 1.2 } }
     ],
-    "cliffMaterial": "rock_dark",
+    "pathMaterial": "dirt", "cliffMaterial": "rock_dark",
     "doodads": [
       { "set": "dead_trees", "density": 0.45, "where": { "awayFromPath": 1.5 } },
       { "set": "spruce_wall", "density": 0.35, "where": { "awayFromPath": 4 } },
@@ -130,7 +130,7 @@
   {
     // Emberfall: an autumn wood west of the lake. Litter underfoot, golden tall grass, maples of four tints
     "id": "autumn_wood", "name": "Осенний лес", "vegetationTint": "#c98a3c", "extends": "wild", "color": "#c4651f",
-    "ground": [
+    "pathMaterial": "autumn_path", "ground": [
       { "material": "autumn_leaves", "weight": 60 }, { "material": "autumn_grass", "weight": 55 },
       { "material": "autumn_path", "where": { "nearRoad": 0.5 } }
     ],
@@ -154,7 +154,7 @@
   {
     // Gloamwood: no trees, only giant mushrooms; leaves and spots shine like neon
     "id": "gloamwood", "name": "Сумрачный лес", "vegetationTint": "#9a6ae0", "extends": "wild", "color": "#7a3fc8",
-    "ground": [
+    "pathMaterial": "gloam_path", "ground": [
       { "material": "gloam_moss", "weight": 60 }, { "material": "gloam_grass", "weight": 58 },
       { "material": "gloam_path", "where": { "nearRoad": 0.5 } }
     ],
@@ -178,7 +178,7 @@
   {
     // Rimewood: snow-laden spruces, drifts beside trodden paths, a frozen lake
     "id": "rimewood", "name": "Заиндевелый лес", "vegetationTint": "#9fb9c9", "extends": "wild", "color": "#dfe9f4",
-    "ground": [
+    "pathMaterial": "snow_path", "ground": [
       { "material": "snow", "weight": 55 }, { "material": "snow_deep", "weight": 60 },
       { "material": "snow_path", "where": { "nearRoad": 0.5 } }
     ],
@@ -190,7 +190,7 @@
     "ambience": { "sky": "#a9bdd4", "fog": { "color": "#8ea6c4", "near": 26, "far": 76 }, "ambient": 0.62, "sun": 1.0, "sunColor": "#fff1dc", "hemi": { "sky": "#bcd6ff", "ground": "#8a9cc0", "intensity": 0.5 } },
     "mobs": { "pool": ["skeleton_minion"], "levelBand": [3, 4] },
     "flora": {
-      "fir": ["#10303a", "#2f665a", "#82b09a"], "bark": ["#21191a", "#584439", "#9a8470"], "stone": ["#39465a", "#75879b", "#c2d0dc"],
+      "fir": ["#10303a", "#2f665a", "#82b09a"], "broad": ["#4a2418", "#94552f", "#d6a06a"], "cap": ["#33456a", "#86a8cc", "#eef6ff"], "bark": ["#21191a", "#584439", "#9a8470"], "stone": ["#39465a", "#75879b", "#c2d0dc"],
       "sprig": [["#5a1414", "#c93a3a", "#ff9a8a"], ["#5a1414", "#e85a4a", "#ffb8a8"]], "sprigs": 0.6, "tufts": 0,
       "water": ["#a9d9e6", "#6ba8c6", "#3a6c96", "#ffffff"], "ice": true, "accent": { "color": "#f4faff", "cover": 0.78 }
     },

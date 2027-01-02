@@ -21,6 +21,10 @@ export class Batch {
   private i: number[] = [];
   private b: number[] = [];
   private at: [number, number] | null = null;
+  private kin: [number, number, number] = [0, 0, 0];
+  /** neighbouring biome: its index, share 0..1, its main ground material (palette row for grass) */
+  blend(biome = 0, share = 0, ground = 0) { this.kin = [biome, share * 255, ground]; }
+  private k: number[] = [];
   /** foot of the plant being written: sight is sampled there, so a tree is never half in the dark */
   anchor(x?: number, z?: number) { this.at = x === undefined ? null : [x, z!]; }
   get size() { return this.p.length / 3; }
@@ -29,6 +33,7 @@ export class Batch {
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, sprite: number, row: number, wind: number, tint: V3, shade = 1, phase = 0) {
     const l = Math.hypot(nx, ny, nz) || 1;
     this.p.push(x, y, z);
+    this.k.push(this.kin[0], this.kin[1], this.kin[2], 0);
     if (this.at) this.b.push((this.at[0] - x) * 1000, (this.at[1] - z) * 1000); else this.b.push(0, 0);
     this.n.push((nx / l) * 127, (ny / l) * 127, (nz / l) * 127, 0);
     this.u.push(Math.max(0, Math.min(65535, (u / 8) * 65535)), Math.max(0, Math.min(65535, v * 65535)));
@@ -45,6 +50,7 @@ export class Batch {
     g.setAttribute("aU", new THREE.BufferAttribute(new Uint16Array(this.u), 2, true));
     g.setAttribute("aM", new THREE.BufferAttribute(new Uint8Array(this.m), 4, false));
     g.setAttribute("aC", new THREE.BufferAttribute(new Uint8ClampedArray(this.c), 4, true));
+    g.setAttribute("aN", new THREE.BufferAttribute(new Uint8Array(this.k), 4, false));
     g.setAttribute("aB", new THREE.BufferAttribute(new Int16Array(this.b), 2, false));
     g.setIndex(new THREE.BufferAttribute(this.size > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
     g.computeBoundingSphere();

@@ -44,6 +44,21 @@ below, 66° at the top. A leafy crown uses the same skirts the other way round (
 cap. Each plant is seeded by its position: every one differs, and all players see the same wood. Models whose id matches
 `isGrown()` (spruces, bushes, tufts, rocks, `gen_*`) are grown; the rest still come from GLB files.
 
+## Transitions between biomes
+
+No texture per pair: a transition is built from the ground of both neighbours, so every new biome meets all others for free.
+
+- **Builder.** A region has `edge` (width of the transition, 8 m) and `wander` (how far the border strays from its polygon;
+  one bend for all biomes, so three of them meet cleanly). Polygons of neighbours must overlap by 14 m or more: the later
+  region repaints the earlier one, and no strip of the base biome shows through. A chunk stores the shares of up to four
+  biomes that meet in it (`meet`, `mix`, 1 m grid).
+- **Ground.** In the band, patches of the neighbour's real ground (its structure and palette) lie on ours: leaves on snow, snow
+  on grass. Their shape follows the painted height, so whole leaves and tussocks change, never single dots. At the border
+  both sides are half and half. With three biomes each patch belongs to one neighbour; colours are never averaged.
+- **Plants.** Each plant knows the neighbouring biome and its share (`Batch.blend`): leaves recolour one after another, snow
+  and glow come gradually. Small things simply belong to one of the biomes.
+- **Roads.** `"material": "biome"` lets every biome pave its part (`pathMaterial` in `biomes.jsonc`).
+
 ## Adding a biome
 
 1. `world/ground.jsonc`: path, shore, plain and carpet materials (four lines: pick a structure and three colours).

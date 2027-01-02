@@ -1,6 +1,6 @@
 // Опушка ельника вокруг деревни: спокойная зона, редкие слабые скелеты.
 {
-  "region": { "id": "edge", "name": "Опушка ельника", "shape": { "polygon": [[-80, 80], [80, 80], [80, 14], [-80, 18]] }, "biome": "forest", "edge": 20, "levelBand": [1, 1] },
+  "region": { "id": "edge", "name": "Опушка ельника", "shape": { "polygon": [[-80, 92], [80, 92], [80, 14], [-80, 18]] }, "biome": "forest", "edge": 20, "levelBand": [1, 1] },
   "steps": [
     { "hill": { "at": [-28, 6], "radius": 12, "height": 2.5 } },
     { "hill": { "at": [40, 50], "radius": 16, "height": 3.5 } },

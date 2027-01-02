@@ -31,7 +31,8 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
     // a tree that stands between the camera and a road is lower: the road must stay visible
     const low = [3, 6, 9].some((q) => { const g = index.materials[index.groundOrder[field.groundAt(d.x, d.z - q)]]; return !!g && (!!g.pave || (g.carpet ?? 0) < 0); }) ? 0.72 : 1;
     const r = mulberry(Math.round(d.x * 100) * 73856093 ^ Math.round(d.z * 100) * 19349663);
-    const bi = Math.max(0, field.biomeAt(d.x, d.z)), row = (k: number) => looks.row(bi, k), f = index.biomes[bi]?.flora ?? {}, b = batchAt(d.x, d.z), { x, y, z, s } = d, sz = sizeOf(model);
+    const kin = meeting(field, looks, d.x, d.z), bi = kin.biome, row = (k: number) => looks.row(bi, k), f = index.biomes[bi]?.flora ?? {}, b = batchAt(d.x, d.z), { x, y, z, s } = d, sz = sizeOf(model);
+    b.blend(...kin.blend(r()));
     b.anchor(d.x, d.z); // one object — one visibility (sight.ts)
     const q = 0.86 + 0.24 * r(), set = tints[bi], own = set?.length ? set[Math.floor(r() * set.length)] : WHITE, tint: V3 = [own[0] * q * (0.94 + 0.12 * r()), own[1] * q, own[2] * q * (0.92 + 0.16 * r())];
     const seg = near ? 10 : 7, sides = near ? 6 : 4, tiers = near ? 8 : 6;
@@ -58,13 +59,13 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
     }
   }
 
-  for (const b of squares) b.anchor();
+  for (const b of squares) { b.anchor(); b.blend(); }
   pave(chunk, index, near, batchAt, (x, z) => localHeight(chunk, index.res, x, z), (x, z) => shadeAt(chunk, index.res, x, z));
   const out: Batch[] = [...squares];
   if (near) {
     sprinkle(chunk, field, looks, batchAt);
     const edge = new Batch();
-    for (const line of outline(chunk, index)) fringe(edge, line, chunk, index);
+    for (const line of outline(chunk, index)) fringe(edge, line, chunk, index, (x, z, luck) => meeting(field, looks, x, z).blend(luck));
     out.push(edge);
   }
   return out.filter((b) => b.triangles > 0).map((b) => b.geometry());
@@ -72,6 +73,19 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
 
 const groundRow = (chunk: WorldChunk, index: WorldIndex, x: number, z: number) => nodeAt(chunk, Math.round((x - chunk.x) / index.res), Math.round((z - chunk.z) / index.res));
 const thickness = (index: WorldIndex, m: number) => Math.max(0, index.materials[index.groundOrder[m]]?.carpet ?? 0);
+
+/** the biome of a plant and the neighbour it takes colours from (chunk.mix) */
+function meeting(field: ChunkField, looks: Looks, x: number, z: number) {
+  const all = field.mixAt(x, z), biome = Math.max(0, all[0]?.[0] ?? 0), second = all[1];
+  const blend = (luck: number): [number, number, number] => {
+    if (!second) return [0, 0, 0];
+    const k = second[1] / (second[1] + all[0][1]);
+    return [second[0], Math.max(0, Math.min(0.85, k * 1.25 + (luck - 0.5) * 0.5 * Math.min(1, k * 5))), looks.biomeGround[second[0]]];
+  };
+  /** small things don't blend: each belongs to one of the biomes, by their shares */
+  const pick = (luck: number) => { let q = luck; for (const [b, w] of all) if ((q -= w) <= 0) return b; return biome; };
+  return { biome, blend, pick };
+}
 
 /** slow noise 0..1: details come in groups with empty places between them */
 const cluster = (x: number, z: number) => { const N = GROUND_NOISE_SIZE, w = (v: number) => ((Math.round(v * 3.5) % N) + N) % N; return groundNoise()[(w(z) * N + w(x)) * 4 + 2] / 255; };
@@ -85,18 +99,20 @@ function sprinkle(chunk: WorldChunk, field: ChunkField, looks: Looks, batchAt: (
     for (let i = 0; i < size; i++) {
       const x = chunk.x + i + r(), z = chunk.z + j + r(), m = groundRow(chunk, index, x, z), mat = index.materials[index.groundOrder[m]], p = r(), q = r(), w = r(), v = r();
       if (!mat || mat.pave) continue;
-      const bi = Math.max(0, field.biomeAt(x, z)), y = height(x, z);
+      const kin = meeting(field, looks, x, z), bi = kin.pick(r()), y = height(x, z);
       if (index.waters.length && index.waters.some((a) => y < a.level + 0.05 && shapeSdf(a.shape, x, z) < 1)) continue;
       const f = index.biomes[bi]?.flora ?? {}, b = batchAt(x, z), light = shadeAt(chunk, index.res, x, z), row = (k: number) => looks.row(bi, k), st = mat.struct, tall = st === "tall", green = tall || st === "short", path = st === "clods" || (st === "snow" && (mat.carpet ?? 0) < 0);
       b.anchor(x, z);
+      b.blend(...kin.blend(r()));
       const meadow = talls[0] ?? row(ROW.fir), g = cluster(x, z), many = g > 0.56 ? 2.4 : g < 0.42 ? 0.25 : 1, k = 0.85 + 0.3 * r(), tone: V3 = [k, k, k], snowy = st === "snow";
       // laid grass
-      if (green && w < 0.03 * many) patch(b, r, x, z, 1.3 + 1.3 * r(), SPRITE.matted, m, [k * 1.12, k * 1.06, k * 0.86], light, height);
+      const border = kin.blend(0.5)[1] > 0.12; // laid grass and rosettes would look like blots there
+      if (green && !border && w < 0.03 * many) patch(b, r, x, z, 1.3 + 1.3 * r(), SPRITE.matted, m, [k * 1.12, k * 1.06, k * 0.86], light, height);
       // tussocks; on short ground they are what makes it grass
       const tuft = tall ? 0.24 : st === "short" ? 0.2 : st === "litter" ? 0.06 : path ? 0.025 : snowy ? 0.018 : 0.03;
       if (p < tuft * many) for (let n = tall ? 1 : 2; n > 0; n--) card(b, r, x + (r() - 0.5) * 0.6, y, z + (r() - 0.5) * 0.5, 0.6 + 0.5 * r(), (tall ? 0.5 : 0.3) + 0.35 * r(), SPRITE.tuft, green ? m : snowy ? row(ROW.bark) : meadow, tone, light);
       if (q < ((f.sprigs ?? 0) / 100) * (green ? 1.2 * many : st === "litter" ? 0.8 : 0)) for (let n = 1 + Math.floor(r() * 3), c = r() < 0.55 ? ROW.sprigA : ROW.sprigB; n > 0; n--) card(b, r, x + (r() - 0.5) * 0.8, y, z + (r() - 0.5) * 0.8, f.glow ? 0.6 : 0.36, (f.glow ? 0.5 : 0.36) + 0.3 * r(), SPRITE.sprig, row(c), WHITE, f.glow ? 1 : light);
-      if (!snowy && !path && !tall && v < 0.05 * many) patch(b, r, x, z, 0.4 + 0.45 * r(), SPRITE.rosette, row(r() < 0.5 ? ROW.broad : ROW.fir), tone, light, height, 0.06);
+      if (!snowy && !path && !tall && !border && v < 0.05 * many) patch(b, r, x, z, 0.4 + 0.45 * r(), SPRITE.rosette, row(r() < 0.5 ? ROW.broad : ROW.fir), tone, light, height, 0.06);
       // stones: mostly small, sometimes a family round a bigger one
       const s0 = path ? 0.075 : st === "pebbles" ? 0.09 : 0.022 * many;
       if (v > 1 - s0) {
@@ -152,7 +168,7 @@ function outline(chunk: WorldChunk, index: WorldIndex): P2[][] {
  * Edge of a carpet: single tussocks, not a trim. They start at different depths inside the carpet, lean partly outwards
  * and partly the way the painted grass is combed (down the screen), and hang over the border by different lengths.
  */
-function fringe(b: Batch, line: P2[], chunk: WorldChunk, index: WorldIndex) {
+function fringe(b: Batch, line: P2[], chunk: WorldChunk, index: WorldIndex, kin: (x: number, z: number, luck: number) => [number, number, number]) {
   const n = line.length, res = index.res, h = (x: number, z: number) => localHeight(chunk, res, x, z);
   for (let i = 1; i < n; i++) {
     const A = line[i - 1], B = line[i], dx = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dx, dz);
@@ -170,7 +186,7 @@ function fringe(b: Batch, line: P2[], chunk: WorldChunk, index: WorldIndex) {
       const px = A[0] + dx * t - X * depth, pz = A[1] + dz * t - Z * depth;
       // direction: outwards near the border, combed deeper inside
       const k = Math.min(1, depth / 1.1), a = Math.atan2(Z, X), c = Math.cos(a) * (1 - k) + (r() - 0.5) * 0.7, d = Math.sin(a) * (1 - k) + 0.35 + 0.65 * k + (r() - 0.5) * 0.5, L = Math.hypot(c, d) || 1, ux = c / L, uz = d / L;
-      const ex = px + ux * reach, ez = pz + uz * reach, mx = px + ux * reach * 0.5, mz = pz + uz * reach * 0.5, top = h(px, pz), g = shadeAt(chunk, res, px, pz), v0 = b.size, tone = 0.86 + 0.24 * r();
+      const ex = px + ux * reach, ez = pz + uz * reach, mx = px + ux * reach * 0.5, mz = pz + uz * reach * 0.5, top = h(px, pz), g = shadeAt(chunk, res, px, pz), v0 = (b.blend(...kin(px, pz, r())), b.size), tone = 0.86 + 0.24 * r();
       const row = (x: number, z: number, y: number, v: number, ww: number, wind: number) => { for (const e of [-1, 1]) b.v(x - uz * e * ww, y, z + ux * e * ww, ux * 0.15, 1, uz * 0.15, e < 0 ? 0.01 : 0.99, v, SPRITE.fringe, m, wind, [tone, tone, tone], g); };
       row(px, pz, top + 0.02, 0.01, w * 0.5, 0.05);
       row(mx, mz, Math.max(h(mx, mz), top - 0.1) + 0.11, 0.5, w * 0.55, 0.25);
@@ -190,7 +206,7 @@ export function buildWater(chunk: WorldChunk, field: ChunkField, looks: Looks): 
         if (shapeSdf(w.shape, x + 0.5, z + 0.5) > 2.5) continue;
         const d = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([p, q]) => w.level - chunk.heights[(j + q * step) * n + i + p * step] / 100);
         if (Math.max(...d) < -0.1) continue;
-        const k = pos.length / 3, row = looks.row(field.biomeAt(x + 0.5, z + 0.5), ROW.water);
+        const k = pos.length / 3, row = looks.row(field.mixAt(x + 0.5, z + 0.5)[0]?.[0] ?? 0, ROW.water);
         [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([p, q], c) => { pos.push(x + p, w.level, z + q); dep.push(d[c], row); });
         idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
       }

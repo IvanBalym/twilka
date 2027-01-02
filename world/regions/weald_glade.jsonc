@@ -1,0 +1,16 @@
+// Honey Glade: the open heart of the Motley Weald; snow to the west, mushrooms to the east.
+{
+  "region": { "id": "weald_glade", "name": "Honey Glade", "shape": { "polygon": [[0, 142], [30, 150], [56, 150], [74, 190], [40, 208], [6, 226], [-24, 204], [-12, 176]] }, "biome": "meadow", "edge": 8, "wander": 6, "levelBand": [2, 3] },
+  "steps": [
+    { "hill": { "at": [36, 168], "radius": 13, "height": 2 } },
+    { "clearing": { "at": [8, 172], "radius": 14 } },
+    { "clearing": { "at": [2, 200], "radius": 13 } },
+    { "clearing": { "at": [40, 184], "radius": 9 } },
+    { "interactable": { "id": "w_fire", "type": "campfire", "name": "Glade fire", "action": "Rest by the fire", "at": [12, 172], "radius": 2.4 } },
+    { "light": { "at": [12, 172], "y": 1.2, "color": "#ff9635", "intensity": 5, "radius": 8, "flicker": true } },
+    { "spawn": { "mob": "skeleton_minion", "at": [2, 160], "level": [2, 3] } },
+    { "spawn": { "mob": "skeleton_minion", "at": [22, 182], "level": [2, 3] } },
+    { "spawn": { "mob": "skeleton_minion", "at": [44, 186], "level": [2, 3] } },
+    { "spawn": { "mob": "skeleton_minion", "at": [4, 206], "level": [2, 3] } }
+  ]
+}

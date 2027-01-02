@@ -4,14 +4,15 @@
 {
   "name": "Twilka",
   "seed": 42,
-  "bounds": [-176, -144, 176, 80],
+  "bounds": [-176, -144, 176, 240],
   "chunkSize": 32,
   "resolution": 0.5,
   "cliffStep": 3.5,
   "defaultBiome": "forest",
   "baseNoise": { "amplitude": 0.4, "scale": 0.035 },
   // order matters: later regions repaint earlier ones
-  "regions": ["edge", "pitchwood", "lantern_hill", "tarwell", "emberfall", "gloamwood", "rimewood"],
+  "regions": ["edge", "pitchwood", "lantern_hill", "tarwell", "emberfall", "gloamwood", "rimewood",
+    "weald_green", "weald_cursed", "weald_ember", "weald_rime", "weald_gloam", "weald_glade"],
   "steps": [
     // Main road: village → forest → ramp → Ossuary door
     { "path": { "id": "main_road", "width": 6, "material": "dirt_road",
@@ -23,18 +24,29 @@
     { "path": { "id": "west_trail", "width": 4, "material": "dirt",
       "spline": [[-14, -24], [-28, -22], [-37, -34], [-38, -52], [-22, -64], [2, -74]] } },
     // West road: round the lake → Emberfall (autumn) → Rimewood (snow)
-    { "path": { "id": "west_road", "width": 5, "material": "dirt",
+    { "path": { "id": "west_road", "width": 5, "material": "biome",
       "spline": [[-38, -46], [-58, -46], [-78, -46]] } },
-    { "path": { "id": "ember_road", "width": 5, "material": "autumn_path",
+    { "path": { "id": "ember_road", "width": 5, "material": "biome",
       "spline": [[-78, -46], [-92, -42], [-106, -30], [-122, -14], [-118, 10], [-132, 30]] } },
-    { "path": { "id": "rime_road", "width": 5, "material": "snow_path",
+    { "path": { "id": "rime_road", "width": 5, "material": "biome",
       "spline": [[-106, -30], [-116, -50], [-116, -72], [-122, -92], [-114, -112], [-136, -126]] } },
     // East road: south of the cliff → Gloamwood (luminous mushrooms)
-    { "path": { "id": "east_road", "width": 5, "material": "dirt",
+    { "path": { "id": "east_road", "width": 5, "material": "biome",
       "spline": [[24, -22], [32, -15], [48, -13], [64, -12], [80, -16]] } },
-    { "path": { "id": "gloam_road", "width": 5, "material": "gloam_path",
+    { "path": { "id": "gloam_road", "width": 5, "material": "biome",
       "spline": [[80, -16], [96, -24], [112, -22], [126, -8], [122, 16], [138, 36]] } },
-    { "path": { "id": "gloam_trail", "width": 4, "material": "gloam_path",
-      "spline": [[112, -22], [118, -46], [136, -64], [128, -88]] } }
+    { "path": { "id": "gloam_trail", "width": 4, "material": "biome",
+      "spline": [[112, -22], [118, -46], [136, -64], [128, -88]] } },
+    // Motley Weald, south of the village. "biome": every biome paves its own part of the road.
+    { "path": { "id": "south_road", "width": 5, "material": "biome",
+      "spline": [[4, 40], [17, 42], [26, 51], [28, 64], [27, 80], [20, 96], [8, 110], [0, 126], [2, 142], [10, 158], [8, 176], [0, 196], [4, 216]] } },
+    { "path": { "id": "weald_west", "width": 5, "material": "biome",
+      "spline": [[0, 126], [-18, 130], [-36, 126], [-54, 130], [-72, 122], [-92, 126], [-112, 118], [-126, 98], [-134, 74], [-138, 52], [-132, 30]] } },
+    { "path": { "id": "weald_east", "width": 5, "material": "biome",
+      "spline": [[2, 142], [20, 138], [40, 142], [60, 134], [82, 138], [104, 128], [122, 108], [134, 84], [142, 58], [138, 36]] } },
+    { "path": { "id": "weald_loop_west", "width": 4, "material": "biome",
+      "spline": [[-92, 126], [-104, 146], [-100, 168], [-84, 184], [-62, 190], [-40, 182], [-20, 188], [0, 196]] } },
+    { "path": { "id": "weald_loop_east", "width": 4, "material": "biome",
+      "spline": [[104, 128], [112, 150], [104, 172], [86, 186], [62, 190], [40, 184], [20, 192], [0, 196]] } }
   ]
 }

@@ -434,12 +434,13 @@ function materialAt(model: WorldModel, x: number, z: number, ctx: Ctx, bw: Float
   }
   // тропа с рваным краем
   if (pathMat) {
-    const m = mids.indexOf(pathMat);
     const jitter = (fbm(x * 0.35, z * 0.35, 77) - 0.5) * 1.6;
     const s = smooth(clamp(0.5 - (roadDist + jitter) / 1.6));
-    if (m >= 0 && s > 0) {
+    if (s > 0) {
       for (let i = 0; i < out.length; i++) out[i] *= 1 - s;
-      out[m] += s;
+      // a road through several biomes is paved by each of them
+      if (pathMat === "biome") for (let b = 0; b < bw.length; b++) { if (bw[b] > 0.01) { const m = mids.indexOf(lib.biomes[model.biomeIds[b]].pathMaterial ?? "dirt"); if (m >= 0) out[m] += s * bw[b]; } }
+      else { const m = mids.indexOf(pathMat); if (m >= 0) out[m] += s; }
     }
   }
   // дно водоёмов

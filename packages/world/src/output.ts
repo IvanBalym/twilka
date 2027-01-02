@@ -71,8 +71,17 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
         for (let q = 1; q < nb; q++) if (b.biome[k * nb + q] > b.biome[k * nb + bi]) bi = q;
         bgrid.push(bi);
       }
+      // which biomes meet here: up to four per chunk, their shares on a 1 m grid
+      const total = new Float32Array(nb), m1 = cells / 2 + 1;
+      for (let j = 0; j < n; j += 2) for (let i = 0; i < n; i += 2) for (let q = 0; q < nb; q++) total[q] += b.biome[((j0 + j) * b.nx + i0 + i) * nb + q];
+      const meet = [...total.keys()].filter((q) => total[q] > 0.3).sort((p, q) => total[q] - total[p]).slice(0, 4);
+      const mix = new Uint8Array(meet.length > 1 ? m1 * m1 * 4 : 0);
+      if (mix.length) for (let j = 0; j < m1; j++) for (let i = 0; i < m1; i++) {
+        const k = ((j0 + j * 2) * b.nx + i0 + i * 2) * nb, sum = meet.reduce((v, q) => v + b.biome[k + q], 0) || 1;
+        meet.forEach((q, s) => (mix[(j * m1 + i) * 4 + s] = Math.round((255 * b.biome[k + q]) / sum)));
+      }
       const ds = byChunk.get(id) || [];
-      const bin = Buffer.concat([Buffer.from(heights.buffer), Buffer.from(look.ground.buffer), Buffer.from(look.shade.buffer), Buffer.from(nav.buffer)]);
+      const bin = Buffer.concat([Buffer.from(heights.buffer), Buffer.from(look.ground.buffer), Buffer.from(look.shade.buffer), Buffer.from(nav.buffer), Buffer.from(mix.buffer)]);
       fs.writeFileSync(path.join(outDir, "chunks", `${id}.bin`), bin);
       const json = {
         id,
@@ -82,6 +91,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
         z: b.oz + cj * cs,
         n,
         biomes: bgrid,
+        meet,
         doodads: ds.map((d) => ({ id: d.id, c: d.c, x: r2(d.x), y: r2(d.y), z: r2(d.z), r: r2(d.rot), s: r2(d.s), ...(d.sx ? { sx: r2(d.sx) } : {}), ...(d.solid ? {} : { ns: 1 }) })),
       };
       const js = JSON.stringify(json);
@@ -102,7 +112,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
     chunks: { x: chunksX, z: chunksZ },
     biomes: model.biomeIds.map((id) => {
       const bd = lib.biomes[id];
-      return { id, name: bd.name, color: bd.color, ambience: bd.ambience ?? {}, particles: bd.particles ?? [], vegetationTint: bd.vegetationTint ?? null, flora: bd.flora ?? {} };
+      return { id, name: bd.name, color: bd.color, ambience: bd.ambience ?? {}, particles: bd.particles ?? [], vegetationTint: bd.vegetationTint ?? null, flora: bd.flora ?? {}, ground: (bd.ground ?? []).filter((g) => g.weight != null || g.where?.nearRoad != null).map((g) => [g.material, g.weight ?? 0] as [string, number]).concat(bd.pathMaterial ? [[bd.pathMaterial, 0]] : [], bd.shoreMaterial ? [[bd.shoreMaterial, 0]] : []) };
     }),
     groundOrder: b.dressing.order,
     materials: Object.fromEntries(model.materialIds.map((id) => [id, { name: lib.materials[id].name, procedural: lib.materials[id].procedural, texture: lib.materials[id].texture ?? null, priority: lib.materials[id].priority, struct: lib.materials[id].struct, pal: lib.materials[id].pal, carpet: lib.materials[id].carpet, track: lib.materials[id].track, bare: lib.materials[id].bare, bald: lib.materials[id].bald, dry: lib.materials[id].dry, pave: lib.materials[id].pave }])),

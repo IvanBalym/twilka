@@ -20,6 +20,10 @@ export interface Looks {
   /** dry colour (rgb, a = 1 if set) and share of bald spots per material */
   wear: THREE.Vector4[];
   bald: number[];
+  /** typical ground colour and main ground material of every biome, biomes each material belongs to */
+  biomeColor: THREE.Color[];
+  biomeGround: number[];
+  homes: Set<number>[];
   /** palette row of a biome's plant colours */
   row: (biome: number, kind: number) => number;
   plants: THREE.MeshLambertMaterial;
@@ -96,6 +100,13 @@ export function getLooks(index: WorldIndex): Looks {
     alt,
     wear: index.groundOrder.map((id) => { const m = index.materials[id], d = new THREE.Color(m.dry ?? "#000000"); return new THREE.Vector4(d.r, d.g, d.b, m.dry ? 1 : 0); }),
     bald: index.groundOrder.map((id) => index.materials[id].bald ?? 0),
+    biomeColor: index.biomes.map((b) => {
+      const main = (b.ground ?? []).filter((g) => g[1] > 0 && index.materials[g[0]]).sort((p, q) => q[1] - p[1]).slice(0, 2), sum = new THREE.Color(0, 0, 0);
+      for (const [id] of main) { const [, mid, light] = index.materials[id].pal; sum.add(new THREE.Color(mid).lerp(new THREE.Color(light), 0.25)); }
+      return sum.multiplyScalar(1 / Math.max(1, main.length));
+    }),
+    biomeGround: index.biomes.map((b) => index.groundOrder.indexOf((b.ground ?? []).filter((g) => index.groundOrder.includes(g[0]) && (index.materials[g[0]].carpet ?? 0) <= 0).sort((p, q) => q[1] - p[1])[0]?.[0] ?? index.groundOrder[0])),
+    homes: index.groundOrder.map((id) => new Set(index.biomes.flatMap((b, i) => ((b.ground ?? []).some((g) => g[0] === id) ? [i] : [])))),
     structOf: index.groundOrder.map((id) => STRUCTS.indexOf(index.materials[id].struct)),
     row: (biome, kind) => nm + Math.max(0, biome) * ROWS + kind,
     plants: plantMaterial(s.plants, palette, h, time, s.noise, index.groundOrder.map((id) => { const m = index.materials[id], d = new THREE.Color(m.dry ?? "#000000"); return new THREE.Vector4(d.r, d.g, d.b, m.dry ? 1 : 0); })),
@@ -136,14 +147,24 @@ export function groundMaterial(looks: Looks, chunk: WorldChunk): THREE.MeshLambe
   ts.unpackAlignment = 1;
   ts.needsUpdate = true;
   const nm = looks.structOf.length, palH = looks.palette.image.height;
+  // ecotone: shares of up to four biomes that meet in this chunk; a material reacts only to the shares of OTHER biomes
+  const meet = chunk.meet ?? [], m1 = chunk.mix?.length ? (chunk.n - 1) / 2 + 1 : 1;
+  const tm = new THREE.DataTexture(m1 > 1 ? chunk.mix : new Uint8Array(4), m1, m1, THREE.RGBAFormat);
+  tm.magFilter = tm.minFilter = THREE.LinearFilter;
+  tm.needsUpdate = true;
+  const home = looks.homes.map((own) => { const alien = !meet.some((b) => own.has(b)), v = [0, 1, 2, 3].map((s) => (alien || meet[s] === undefined || own.has(meet[s]) ? 1 : 0)); return new THREE.Vector4(v[0], v[1], v[2], v[3]); });
+  // structure layer and palette row of the neighbour's main low ground
+  const mixLook = [0, 1, 2, 3].map((s) => { const g = looks.biomeGround[meet[s]] ?? 0; return new THREE.Vector2(looks.structOf[g], looks.rowOf[g]); });
+  const mixCol = [0, 1, 2, 3].map((s) => looks.biomeColor[meet[s]] ?? new THREE.Color(0, 0, 0));
   const uniforms = {
     uStruct: { value: looks.ground }, uNoise: { value: looks.noise }, uPalette: { value: looks.palette }, uCells: { value: tc }, uShade: { value: ts },
     uOrigin: { value: new THREE.Vector2(chunk.x, chunk.z) }, uLayer: { value: looks.structOf }, uGlow: { value: looks.glow },
     uRow: { value: looks.rowOf }, uWear: { value: looks.wear }, uBald: { value: looks.bald },
+    uMix: { value: tm }, uMixCol: { value: mixCol }, uMixLook: { value: mixLook }, uHome: { value: home },
   };
   const mat = new THREE.MeshLambertMaterial();
-  mat.addEventListener("dispose", () => { tc.dispose(); ts.dispose(); });
-  return patch(mat, `ground-${nm}-${palH}-${chunk.n}-${looks.alt}`, false, (s) => {
+  mat.addEventListener("dispose", () => { tc.dispose(); ts.dispose(); tm.dispose(); });
+  return patch(mat, `ground-${nm}-${palH}-${chunk.n}-${looks.alt}-${m1}`, false, (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vXZ;")
@@ -158,6 +179,12 @@ uniform vec3 uGlow;
 uniform int uLayer[${nm}], uRow[${nm}];
 uniform vec4 uWear[${nm}];
 uniform float uBald[${nm}];
+uniform sampler2D uMix;
+uniform vec3 uMixCol[4];
+uniform vec2 uMixLook[4];
+uniform vec4 uHome[${nm}];
+vec4 gMix;
+float gSpeck;
 varying vec2 vXZ;
 ${RAMP}
 vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k, vec2 macro) {
@@ -175,12 +202,31 @@ vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k, vec2 macro) {
     vec2 s = textureGrad(uStruct, vec3(uv, ${STRUCTS.indexOf("clods")}.0), dx, dy).rg;
     c = mix(c * (1.0 - 0.35 * smoothstep(-0.05, 0.0, e)), ramp(float(id) + ${looks.alt}.0, s.r - 0.25 * smoothstep(0.08, 0.0, e)), smoothstep(-0.01, 0.025, e));
   }
+  // Transition of biomes: whole elements (a leaf, a tussock, a clod) take the colour of the neighbour, the higher ones
+  // first. At the border itself both sides are half and half, so the change of material does not show as a line.
+  vec4 other = gMix * (1.0 - uHome[id]);
+  float amount = other.x + other.y + other.z + other.w;
+  if (amount > 0.02) {
+    // three biomes: every spot belongs to one neighbour, colours are never averaged into mud
+    other *= 0.35 + vec4(macro.r, macro.g, 1.0 - macro.r, 1.0 - macro.g);
+    vec4 w = step(vec4(max(max(other.x, other.y), max(other.z, other.w))), other);
+    int slot = w.x > 0.5 ? 0 : w.y > 0.5 ? 1 : w.z > 0.5 ? 2 : 3;
+    // the real ground of the neighbour: leaves lie on snow as leaves, snow lies on grass as snow
+    vec2 n = textureGrad(uStruct, vec3(uv + 0.37, uMixLook[slot].x), dx, dy).rg;
+    amount = min(amount, 0.56);
+    float e = amount * 1.3 + 0.55 * (n.g - 0.5) + 0.3 * (a.g - 0.5) + 1.1 * (gSpeck - 0.5) - 0.64, k = smoothstep(0.0, 0.07, e);
+    c = mix(c, c * 0.84 + uMixCol[slot] * 0.16 * (0.5 + a.r), min(1.0, amount * 1.6));
+    c *= 1.0 - 0.3 * smoothstep(-0.07, 0.0, e) * (1.0 - k); // thin contact shadow
+    c = mix(c, ramp(uMixLook[slot].y, n.r), k);
+  }
   return vec4(c, a.g);
 }`)
       .replace("#include <map_fragment>", `
   vec2 bend = texture2D(uNoise, vXZ * ${GROUND_NOISE_FREQ}).rg, slow = texture2D(uNoise, vXZ * 0.0113).rg;
   vec2 macro = 0.78 * texture2D(uNoise, vXZ * 0.031 + 0.37).rg + 0.22 * texture2D(uNoise, vXZ * 0.19).gr;
   float kv = 0.5 + 0.25 * (sin(vXZ.x * 0.083 + 1.7 * sin(vXZ.y * 0.041)) + sin(vXZ.y * 0.097 - 1.3 * sin(vXZ.x * 0.053)));
+  gMix = texture2D(uMix, ((vXZ - uOrigin + (bend - 0.5) * 2.0) + 0.5) / ${m1.toFixed(1)});
+  gSpeck = texture2D(uNoise, vXZ * 0.16 + 0.21).b;
   vec2 node = (vXZ - uOrigin) * 2.0, g = node + (bend - 0.5) * ${GROUND_WARP.toFixed(1)} + ${GROUND_GUTTER.toFixed(1)};
   ivec2 i0 = clamp(ivec2(floor(g)), ivec2(0), ivec2(${m - 1}));
   vec2 f = clamp(g - vec2(i0), 0.0, 1.0);
@@ -220,7 +266,7 @@ function plantMaterial(sprites: THREE.DataArrayTexture, palette: THREE.DataTextu
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>
 attribute vec2 aU;
-attribute vec4 aM, aC;
+attribute vec4 aM, aC, aN;
 uniform float uTime;
 varying vec2 vU;
 varying vec4 vC;
@@ -229,9 +275,12 @@ flat varying vec2 vKind;
 uniform sampler2D uNoise;
 uniform vec4 uWear[${nm}];
 varying vec4 vWear;
-varying vec3 vDrift;`)
+varying vec3 vDrift;
+flat varying vec2 vKin;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
   vU = vec2(aU.x * 8.0, aU.y); vC = aC; vKind = aM.xy; vPhase = aM.w / 255.0;
+  // second palette row: the same part of a plant in the neighbouring biome, or its ground for grass
+  vKin = vec2(aM.y < ${nm}.0 - 0.5 ? aN.z : ${nm}.0 + aN.x * ${ROWS}.0 + mod(aM.y - ${nm}.0, ${ROWS}.0), aN.y / 255.0);
   vWear = vec4(0.0); vDrift = vec3(1.0);
   if (aM.y < ${nm}.0 - 0.5 && aM.x > 4.5) { // grass of a ground material: the same patches as in the ground shader
     vec2 at = position.xz, macro = 0.78 * textureLod(uNoise, at * 0.031 + 0.37, 0.0).rg + 0.22 * textureLod(uNoise, at * 0.19, 0.0).gr, slow = textureLod(uNoise, at * 0.0113, 0.0).rg;
@@ -253,6 +302,7 @@ varying float vPhase;
 flat varying vec2 vKind;
 varying vec4 vWear;
 varying vec3 vDrift;
+flat varying vec2 vKin;
 ${RAMP}`)
       .replace("#include <map_fragment>", `
   vec4 tx = texture(uSprite, vec3(vU, vKind.x));
@@ -263,6 +313,14 @@ ${RAMP}`)
   leaf = mix(leaf, vWear.rgb * (0.3 + 1.05 * tx.r), vWear.a) * vDrift * vC.rgb;
   vec4 accent = texelFetch(uPalette, ivec2(3, row), 0);
   float shines = 1.0 - texelFetch(uPalette, ivec2(0, row), 0).a, shine = 0.0;
+  if (vKin.y > 0.01) { // between two biomes: leaves change one after another, snow and glow come gradually
+    int kin = int(vKin.x + 0.5);
+    vec4 accent2 = texelFetch(uPalette, ivec2(3, kin), 0);
+    float leafOf = kind < 2 ? smoothstep(0.0, 0.25, vKin.y * 1.25 - tx.g) : kind == 5 || kind == 6 ? smoothstep(0.0, 0.2, vKin.y * 1.2 - 1.0 + tx.r) : vKin.y * (kind == 3 ? 0.45 : 1.0);
+    leaf = mix(leaf, ramp(vKin.x, tx.r) * vC.rgb, kind < 2 ? mix(vKin.y, leafOf, 0.75) : leafOf);
+    accent = accent2.a < 0.01 ? vec4(accent.rgb, accent.a * (1.0 - vKin.y)) : accent.a < 0.01 ? vec4(accent2.rgb, accent2.a * vKin.y) : mix(accent, accent2, vKin.y);
+    shines = mix(shines, 1.0 - texelFetch(uPalette, ivec2(0, kin), 0).a, vKin.y);
+  }
   if (kind < 2) leaf = mix(leaf, accent.rgb * (0.66 + 0.4 * tx.r), step(0.01, accent.a) * (1.0 - shines) * smoothstep(0.96 - accent.a, 1.04 - accent.a, tx.g) * smoothstep(0.14, 0.4, tx.r));
   else if (kind == 3 || kind == 4) { // spots and gills of mushrooms, two neon colours
     vec3 spot = shines > 0.5 ? (vPhase > 0.55 ? texelFetch(uPalette, ivec2(1, row + 3), 0).rgb : accent.rgb) : ramp(vKind.y, 1.0);

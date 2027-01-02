@@ -74,6 +74,8 @@ export interface BiomeDef {
   ground?: GroundEntry[];
   cliffMaterial?: string;
   shoreMaterial?: string;
+  /** what a road with "material": "biome" is made of here */
+  pathMaterial?: string;
   doodads?: DoodadRule[];
   particles?: { type: string; density: number }[];
   decals?: DecalRule[];
@@ -146,7 +148,7 @@ export interface Library {
 // ---------------- рецепты ----------------
 
 export type Step =
-  | { paint_biome: { biome: string; shape: Shape; edge?: number } }
+  | { paint_biome: { biome: string; shape: Shape; edge?: number; wander?: number } }
   | {
       cliff: {
         level: number; shape: Shape; jag?: number;
@@ -178,7 +180,7 @@ export type Step =
   | { camera_region: { shape: Shape; distance: number; pitch: number } };
 
 export interface RegionRecipe {
-  region: { id: string; name: string; shape: Shape; biome?: string; edge?: number; levelBand?: [number, number]; music?: string; /** без боя (деревня) */ safe?: boolean };
+  region: { id: string; name: string; shape: Shape; biome?: string; /** width of the transition, m */ edge?: number; /** how far the border strays from the polygon, m */ wander?: number; levelBand?: [number, number]; music?: string; /** без боя (деревня) */ safe?: boolean };
   steps: Step[];
 }
 

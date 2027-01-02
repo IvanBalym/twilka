@@ -1,0 +1,13 @@
+// Gloam Weald: Gloamwood goes on to the south and round the glade.
+{
+  "region": { "id": "weald_gloam", "name": "Gloam Weald", "shape": { "polygon": [[190, 62], [84, 62], [70, 108], [42, 146], [46, 180], [74, 196], [110, 212], [190, 206]] }, "biome": "gloamwood", "edge": 8, "wander": 6, "levelBand": [4, 5] },
+  "steps": [
+    { "hill": { "at": [150, 140], "radius": 15, "height": 2.8 } },
+    { "hill": { "at": [90, 160], "radius": 12, "height": 2.2 } },
+    { "clearing": { "at": [84, 138], "radius": 11 } },
+    { "clearing": { "at": [134, 84], "radius": 8 } },
+    { "clearing": { "at": [104, 170], "radius": 9 } },
+    { "clearing": { "at": [122, 110], "radius": 7 } },
+    { "spawns_from_biome": { "count": 8, "minSpacing": 11, "levelBy": "flat" } }
+  ]
+}

@@ -105,6 +105,8 @@ export interface WorldIndex {
     vegetationTint: string | null;
     /** recipe of grown plants and water colours (world/biomes.jsonc → flora) */
     flora?: BiomeFlora;
+    /** materials that belong to the biome, with their shares (0 — roads and shores) */
+    ground?: [string, number][];
   }[];
   /** material ids by priority: chunk.ground stores indexes into this list */
   groundOrder: string[];
@@ -137,6 +139,8 @@ export interface WorldChunkJson {
   z: number;
   n: number;
   biomes: number[];
+  /** biomes that meet in this chunk (up to 4); WorldChunk.mix holds their shares */
+  meet?: number[];
   doodads: { id: string; c: string; x: number; y: number; z: number; r: number; s: number; sx?: number; ns?: 1 }[];
 }
 
@@ -147,6 +151,8 @@ export interface WorldChunk extends WorldChunkJson {
   /** baked light per node: [light, glow] */
   shade: Uint8Array; // n×n×2
   nav: Uint8Array; // (n-1)×(n-1): 0 стена, 1 проходимо, 2 мелководье
+  /** shares of the biomes in `meet`, 4 bytes per metre node; empty when the chunk has one biome */
+  mix: Uint8Array;
 }
 
 export function parseChunk(json: WorldChunkJson, bin: ArrayBuffer | Uint8Array): WorldChunk {
@@ -165,6 +171,7 @@ export function parseChunk(json: WorldChunkJson, bin: ArrayBuffer | Uint8Array):
     ground: new Uint8Array(copy.buffer, hBytes, gBytes),
     shade: new Uint8Array(copy.buffer, hBytes + gBytes, sBytes),
     nav: new Uint8Array(copy.buffer, hBytes + gBytes + sBytes, (n - 1) * (n - 1)),
+    mix: new Uint8Array(copy.buffer, hBytes + gBytes + sBytes + (n - 1) * (n - 1)),
   };
 }
 
@@ -224,6 +231,15 @@ export class ChunkField {
     if (i < 0 || j < 0 || i >= cells || j >= cells) return 0;
     const v = c.nav[j * cells + i];
     return v === NAV_LOW ? 0 : v;
+  }
+  /** shares of biomes at a point (1 m grid), the strongest first: [biome, share][] */
+  mixAt(x: number, z: number): [number, number][] {
+    const c = this.chunkAt(x, z);
+    if (!c) return [];
+    const meet = c.meet ?? [];
+    if (!c.mix?.length) return [[meet[0] ?? this.biomeAt(x, z), 1]];
+    const m = (c.n - 1) / 2 + 1, i = Math.max(0, Math.min(m - 1, Math.round(x - c.x))), j = Math.max(0, Math.min(m - 1, Math.round(z - c.z))), k = (j * m + i) * 4;
+    return meet.map((b, s): [number, number] => [b, c.mix[k + s] / 255]).filter((e) => e[1] > 0.02).sort((p, q) => q[1] - p[1]);
   }
   /** Доминирующий биом в точке (сетка 4 м) */
   biomeAt(x: number, z: number): number {
