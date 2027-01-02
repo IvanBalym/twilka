@@ -1,21 +1,24 @@
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { FOG_OFFSET, shapeSdf, type Interactable, type WorldChunk, type WorldIndex, type WorldShape } from "@twilka/shared";
+import { FOG_OFFSET, type Interactable, type WorldChunk, type WorldIndex } from "@twilka/shared";
 import { world } from "../state/world";
 import { getModelParts, modelUrls } from "../scene/assets";
-import { getSpruceGeometry } from "../scene/models";
 import { House, InteractableView } from "../scene/Environment";
 import { setGroundProvider } from "../scene/ground";
-import { createTerrainMaterial, getGroundTextures } from "./groundMaterials";
-import { addSight, updateSight } from "./sight";
+import { buildTerrain } from "./terrain";
+import { getLooks, groundMaterial } from "./flora/looks";
+import { buildPlants, buildWater, isGrown } from "./flora/chunk";
+import { Tracks } from "./flora/tracks";
+import { updateSight } from "./sight";
 import { useWorld, worldClient } from "./worldClient";
 import { Decals } from "./Decals";
 import { BiomeParticles } from "./BiomeParticles";
+import { Weather } from "./Weather";
 
 /**
- * Открытый мир: ландшафт чанками (LOD по расстоянию), вода, декор инстансами,
+ * Открытый мир: ландшафт чанками (LOD по расстоянию), вода, выращенные растения, декор инстансами,
  * постройки и интерактивы из index.json, атмосфера по биому под героем.
  */
 export function WorldScene() {
@@ -35,6 +38,8 @@ export function WorldScene() {
     const x = me ? me.x : world.self.x;
     const z = me ? me.z : world.self.z;
     void worldClient.ensureAround(x, z);
+    getLooks(index!).time.value = clock.elapsedTime;
+    growNext();
     updateCull(camera);
     updateSight(camera, gl, x, worldClient.heightAt(x, z), z, clock.elapsedTime * 1000);
   });
@@ -44,12 +49,13 @@ export function WorldScene() {
     <>
       <Atmosphere index={index} />
       <BiomeParticles index={index} />
+      <Weather index={index} />
+      <Footprints index={index} />
       {chunks.map((c) => {
         const chunk = worldClient.field!.chunks.get(c.id);
         return chunk ? <TerrainChunk key={c.id} chunk={chunk} lod={c.lod} index={index} /> : null;
       })}
       <Decals index={index} chunks={chunks} />
-      <Water index={index} />
       <Suspense fallback={null}>
         {chunks.map((c) => {
           const chunk = worldClient.field!.chunks.get(c.id);
@@ -63,143 +69,56 @@ export function WorldScene() {
 
 // ---------------------------------------------------------------- ландшафт
 
-const SKIRT = 2.5;
-
-function buildTerrainGeometry(c: WorldChunk, lod: 1 | 2, res: number, palette: number): THREE.BufferGeometry {
-  const n = c.n;
-  const step = lod;
-  const m = Math.floor((n - 1) / step) + 1; // вершин по стороне
-  const P = palette;
-  const vcount = m * m + 4 * m; // + юбки
-  const pos = new Float32Array(vcount * 3);
-  const w0 = new Float32Array(vcount * 4);
-  const w1 = new Float32Array(vcount * 4);
-  const setW = (v: number, gi: number, gj: number) => {
-    const base = (gj * n + gi) * P;
-    let sum = 0;
-    for (let k = 0; k < P; k++) sum += c.weights[base + k];
-    const inv = sum > 0 ? 1 / sum : 0;
-    for (let k = 0; k < Math.min(P, 8); k++) {
-      const val = c.weights[base + k] * inv;
-      if (k < 4) w0[v * 4 + k] = val;
-      else w1[v * 4 + (k - 4)] = val;
-    }
-    if (sum === 0) w0[v * 4] = 1;
-  };
-  let v = 0;
-  for (let j = 0; j < m; j++)
-    for (let i = 0; i < m; i++) {
-      const gi = i * step, gj = j * step;
-      pos[v * 3] = c.x + gi * res;
-      pos[v * 3 + 1] = c.heights[gj * n + gi] / 100;
-      pos[v * 3 + 2] = c.z + gj * res;
-      setW(v, gi, gj);
-      v++;
-    }
-  const idx: number[] = [];
-  for (let j = 0; j < m - 1; j++)
-    for (let i = 0; i < m - 1; i++) {
-      const a = j * m + i, b = a + 1, d = a + m, e = d + 1;
-      idx.push(a, d, b, b, d, e);
-    }
-  // юбки по четырём краям: копия края, опущенная вниз — закрывает щели между LOD
-  const edges: number[][] = [
-    Array.from({ length: m }, (_, i) => i), // z = min
-    Array.from({ length: m }, (_, i) => (m - 1) * m + i), // z = max
-    Array.from({ length: m }, (_, j) => j * m), // x = min
-    Array.from({ length: m }, (_, j) => j * m + m - 1), // x = max
-  ];
-  for (const edge of edges) {
-    const start = v;
-    for (const src of edge) {
-      pos[v * 3] = pos[src * 3];
-      pos[v * 3 + 1] = pos[src * 3 + 1] - SKIRT;
-      pos[v * 3 + 2] = pos[src * 3 + 2];
-      for (let k = 0; k < 4; k++) {
-        w0[v * 4 + k] = w0[src * 4 + k];
-        w1[v * 4 + k] = w1[src * 4 + k];
-      }
-      v++;
-    }
-    for (let k = 0; k < edge.length - 1; k++) {
-      const a = edge[k], b = edge[k + 1], sa = start + k, sb = start + k + 1;
-      idx.push(a, b, sa, b, sb, sa, a, sa, b, b, sa, sb); // обе стороны — проще, чем следить за ориентацией
-    }
+const growQueue = new Set<() => void>();
+function growNext() {
+  for (const job of growQueue) {
+    growQueue.delete(job);
+    job();
+    return;
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("aW0", new THREE.BufferAttribute(w0, 4));
-  g.setAttribute("aW1", new THREE.BufferAttribute(w1, 4));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  // нормали юбок = нормали края, чтобы не было тёмной полосы
-  const nrm = g.getAttribute("normal") as THREE.BufferAttribute;
-  let s = m * m;
-  for (const edge of edges) for (const src of edge) nrm.setXYZ(s++, nrm.getX(src), nrm.getY(src), nrm.getZ(src));
-  g.computeBoundingSphere();
-  return g;
 }
 
+/** ground, water and grown plants of a chunk; everything is built by code from chunk data (world/flora) */
 function TerrainChunk({ chunk, lod, index }: { chunk: WorldChunk; lod: 1 | 2; index: WorldIndex }) {
-  const geometry = useMemo(() => buildTerrainGeometry(chunk, lod, index.res, chunk.palette.length), [chunk, lod, index.res]);
-  const material = useMemo(() => createTerrainMaterial(getGroundTextures(index), chunk.palette), [chunk, index]);
+  const looks = getLooks(index);
+  const geometry = useMemo(() => buildTerrain(chunk, lod, index.res), [chunk, lod, index.res]);
+  const material = useMemo(() => groundMaterial(looks, chunk), [looks, chunk]);
+  const water = useMemo(() => buildWater(chunk, worldClient.field!, looks), [looks, chunk]);
+  // plants take the longest (10–25 ms): one chunk per frame, the previous level of detail stays until the new one is ready
+  const [plants, setPlants] = useState<THREE.BufferGeometry[]>([]);
+  useEffect(() => {
+    const job = () => setPlants(buildPlants(chunk, worldClient.field!, looks, lod));
+    growQueue.add(job);
+    return () => void growQueue.delete(job);
+  }, [looks, chunk, lod]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
-  return <mesh geometry={geometry} material={material} />;
-}
-
-// ---------------------------------------------------------------- вода
-
-function shapeBox(shape: WorldShape, index: WorldIndex): [number, number, number, number] {
-  if (typeof shape === "object") {
-    if ("circle" in shape) {
-      const [x, z, r] = shape.circle;
-      return [x - r, z - r, x + r, z + r];
-    }
-    if ("rect" in shape) return shape.rect;
-    const pts = "polygon" in shape ? shape.polygon : "spline" in shape ? shape.spline : null;
-    if (pts) {
-      const pad = "width" in shape ? shape.width : 0;
-      const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-      return [Math.min(...xs) - pad, Math.min(...zs) - pad, Math.max(...xs) + pad, Math.max(...zs) + pad];
-    }
-  }
-  return index.bounds;
-}
-
-function buildWaterGeometry(shape: WorldShape, level: number, index: WorldIndex) {
-  const PAD = 3, STEP = 1;
-  const [x0, z0, x1, z1] = shapeBox(shape, index);
-  const pos: number[] = [];
-  for (let z = z0 - PAD; z < z1 + PAD; z += STEP)
-    for (let x = x0 - PAD; x < x1 + PAD; x += STEP) {
-      // чуть шире фигуры: берег перекроет край, щелей не будет
-      if (shapeSdf(shape, x + STEP / 2, z + STEP / 2) > 2) continue;
-      pos.push(x, level, z, x, level, z + STEP, x + STEP, level, z, x + STEP, level, z, x, level, z + STEP, x + STEP, level, z + STEP);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  g.computeBoundingSphere();
-  return g;
-}
-
-function Water({ index }: { index: WorldIndex }) {
-  const geos = useMemo(() => index.waters.map((w) => buildWaterGeometry(w.shape, w.level, index)), [index]);
-  const mat = useMemo(
-    () => addSight(new THREE.MeshLambertMaterial({ color: "#188598", emissive: "#08304a", transparent: true, opacity: 0.72, depthWrite: false }), false),
-    [],
-  );
-  useFrame(({ clock }) => {
-    mat.opacity = 0.6 + Math.sin(clock.elapsedTime * 0.8) * 0.03;
-  });
+  useEffect(() => () => water?.dispose(), [water]);
+  useEffect(() => () => plants.forEach((g) => g.dispose()), [plants]);
   return (
     <>
-      {geos.map((g, i) => (
-        <mesh key={i} geometry={g} material={mat} renderOrder={1} />
+      <mesh geometry={geometry} material={material} />
+      {water && <mesh geometry={water} material={looks.water} renderOrder={1} />}
+      {plants.map((g, i) => (
+        <mesh key={i} geometry={g} material={looks.plants} />
       ))}
     </>
   );
+}
+
+/** short-lived prints behind everyone who walks nearby */
+function Footprints({ index }: { index: WorldIndex }) {
+  const tracks = useMemo(() => new Tracks(worldClient.heightAt, (x, z) => {
+    const m = worldClient.field?.groundAt(x, z) ?? -1;
+    return (worldClient.nav?.speedMult(x, z) ?? 1) < 1 ? 0 : index.materials[index.groundOrder[m]]?.track ?? 0;
+  }), [index]);
+  useEffect(() => () => tracks.dispose(), [tracks]);
+  useFrame(({ clock }) => {
+    tracks.update(clock.elapsedTime);
+    const me = world.players.get(world.selfId), cx = me ? me.x : world.self.x, cz = me ? me.z : world.self.z;
+    for (const list of [world.players, world.mobs]) for (const e of list.values()) if (e.hp > 0 && Math.abs(e.x - cx) < 22 && Math.abs(e.z - cz) < 30) tracks.walk(e.id, e.x, e.z);
+  });
+  return <primitive object={tracks.mesh} />;
 }
 
 // ---------------------------------------------------------------- декор
@@ -215,8 +134,6 @@ interface Inst {
   /** vegetationTint биома в точке посадки (для tintable-материалов) */
   tint: string | null;
 }
-
-const spruceMat = addSight(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), true);
 
 // ---------------------------------------------------------------- per-instance frustum culling
 // One instanced mesh per (chunk, model part) is culled by three as a whole, so a chunk with a single tree on screen
@@ -288,6 +205,7 @@ function ChunkDoodads({ chunk, index, lod }: { chunk: WorldChunk; index: WorldIn
     const map = new Map<string, Inst[]>();
     for (const d of chunk.doodads) {
       const model = index.catalog[d.c]?.model ?? d.c;
+      if (isGrown(model)) continue; // drawn by TerrainChunk
       let arr = map.get(model);
       if (!arr) map.set(model, (arr = []));
       const bi = worldClient.field?.biomeAt(d.x, d.z) ?? -1;
@@ -298,13 +216,9 @@ function ChunkDoodads({ chunk, index, lod }: { chunk: WorldChunk; index: WorldIn
   return (
     <>
       {groups.map(([model, items]) =>
-        model === "spruce" ? (
-          <InstancedPart key={model} geometry={getSpruceGeometry()} material={spruceMat} items={items} />
-        ) : (
-          getModelParts(scenes, model, lod === 2).map((part, i) => (
-            <InstancedPart key={`${model}:${lod}:${i}`} geometry={part.geometry} material={part.material} items={items} />
-          ))
-        ),
+        getModelParts(scenes, model, lod === 2).map((part, i) => (
+          <InstancedPart key={`${model}:${lod}:${i}`} geometry={part.geometry} material={part.material} items={items} />
+        )),
       )}
     </>
   );

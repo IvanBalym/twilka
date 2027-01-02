@@ -1,0 +1,42 @@
+// The look of ground materials: a painted structure (shared by all biomes) coloured by [shadow, middle, light].
+// A new biome needs new lines here, never new textures. priority: higher lies on top; carpets are the highest.
+// carpet — thickness of a raised layer (m), under — what it becomes on paths and under buildings, track — footprint, s.
+[
+  {"id": "ice", "struct": "snow", "pal": ["#4f8fb0", "#9fd0e0", "#eefaff"]},
+  {"id": "grass_lush", "struct": "short", "pal": ["#2a4a1c", "#567c2c", "#98ab48"], "track": 3},
+  {"id": "grass_dead", "struct": "short", "pal": ["#3c3320", "#7d6c3c", "#b6a364"], "track": 3},
+  {"id": "moss", "struct": "short", "pal": ["#173a1a", "#39691f", "#82993a"], "track": 3},
+  {"id": "leaves", "struct": "litter", "pal": ["#2c1d12", "#644427", "#a07a48"], "track": 3},
+  {"id": "dirt", "struct": "clods", "pal": ["#432d19", "#7b5a33", "#b08a54"], "track": 5},
+  {"id": "dirt_road", "struct": "clods", "pal": ["#4b3219", "#876336", "#bd9457"], "track": 5},
+  {"id": "mud", "struct": "clods", "pal": ["#221a15", "#4e3b2a", "#836847"], "track": 9},
+  {"id": "sand", "struct": "pebbles", "pal": ["#5a4a30", "#a08a5c", "#d6c38c"], "track": 7},
+  {"id": "gravel", "struct": "pebbles", "pal": ["#34333a", "#716b66", "#b0a695"]},
+  {"id": "rock", "struct": "rock", "pal": ["#2c2f38", "#686a72", "#aeaaa0"]},
+  {"id": "rock_dark", "struct": "rock", "pal": ["#1f212b", "#494b5b", "#817f88"]},
+  {"id": "crypt_tiles", "struct": "slabs", "pal": ["#23222b", "#54525c", "#8f8a89"]},
+  {"id": "cobble", "struct": "slabs", "pal": ["#2c303d", "#6a6f80", "#b3b4b8"]},
+  {"id": "frost", "struct": "snow", "pal": ["#7f9dbf", "#bccfe0", "#eef6fb"], "track": 8},
+  {"id": "snow", "struct": "snow", "pal": ["#b3c8e4", "#dbe7f4", "#ffffff"], "track": 14},
+  {"id": "ash", "struct": "clods", "pal": ["#232328", "#55524f", "#8d8880"], "track": 8},
+
+  // tall grass: dark roots, cold bright tips
+  {"id": "grass_tall", "name": "Высокая трава", "priority": 60, "struct": "tall", "pal": ["#0e2e14", "#3a7028", "#9cc452"], "carpet": 0.34, "under": "grass_lush", "track": 2},
+  {"id": "grass_dark", "priority": 62, "struct": "tall", "pal": ["#04211a", "#1b5a34", "#63a95c"], "carpet": 0.32, "under": "moss", "track": 2},
+
+  // autumn
+  {"id": "autumn_path", "name": "Осенняя тропа", "priority": 21, "struct": "clods", "pal": ["#3b271b", "#775236", "#ab7f51"], "track": 5},
+  {"id": "autumn_shore", "name": "Осенний берег", "priority": 7, "struct": "pebbles", "pal": ["#2d2b2c", "#6f6452", "#b39f78"], "track": 7},
+  {"id": "autumn_leaves", "name": "Осенняя листва", "priority": 17, "struct": "litter", "pal": ["#4d2611", "#a8601f", "#e2a33c"], "track": 3},
+  {"id": "autumn_grass", "name": "Осенняя трава", "priority": 64, "struct": "tall", "pal": ["#3a1a0c", "#9a5a1c", "#efbb4e"], "carpet": 0.32, "under": "autumn_leaves", "track": 2},
+
+  // luminous violet wood
+  {"id": "gloam_path", "name": "Сумрачная тропа", "priority": 23, "struct": "clods", "pal": ["#33284a", "#6a5784", "#a892bc"], "track": 6},
+  {"id": "gloam_shore", "name": "Сумрачный берег", "priority": 8, "struct": "pebbles", "pal": ["#1b1740", "#45458a", "#8a9ad6"], "track": 7},
+  {"id": "gloam_moss", "name": "Сумрачный мох", "priority": 19, "struct": "short", "pal": ["#2b1d48", "#54488a", "#8fb8c4"], "track": 3},
+  {"id": "gloam_grass", "name": "Сумрачная трава", "priority": 66, "struct": "tall", "pal": ["#1a0e3e", "#5c3694", "#c792f0"], "carpet": 0.36, "under": "gloam_moss", "track": 2},
+
+  // snow
+  {"id": "snow_path", "name": "Утоптанный снег", "priority": 39, "struct": "snow", "pal": ["#98a8c4", "#b9c6da", "#dde6f2"], "track": 14},
+  {"id": "snow_deep", "name": "Сугробы", "priority": 68, "struct": "snow", "pal": ["#c0d3ee", "#ecf3fc", "#ffffff"], "carpet": 0.42, "under": "snow", "track": 16}
+]

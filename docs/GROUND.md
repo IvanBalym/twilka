@@ -1,0 +1,45 @@
+# Ground, grown plants and footprints
+
+How the landscape is drawn. The idea comes from Warcraft III (one material per node, layers by priority, grass as a raised
+carpet, painted light); the means are modern. **No image or model files**: structures and sprites are painted on canvas at
+start-up (`flora/paint.ts`, ~0.5 s), plants are grown per chunk, so a new biome costs JSON lines only.
+
+## Three levels
+
+1. **Bed** — below the water plane, `shoreMaterial` pebbles.
+2. **Plain** — short grass, litter, moss, soil, snow: flat, quiet, units read well on it.
+3. **Carpet** — a material with `carpet` (metres) in `world/ground.jsonc`. The builder (`packages/world/src/dress.ts`) lifts
+   its nodes and everything standing on them; the client hangs a fringe of blades along the edge. Carpets are trimmed from
+   roads, water, steep slopes, buildings and interactables; there they turn into the `under` material.
+
+## Files
+
+| What | Where |
+|---|---|
+| Look of a material: `struct` (tall, short, clods, pebbles, snow, rock, litter, slabs), `pal` [shadow, middle, light], `carpet`, `under`, `track` (footprint life, s) | `world/ground.jsonc` |
+| Plants that exist only as recipes, and their sets | `world/grown.jsonc` |
+| Plant colours of a biome: `flora` (`fir`, `broad`, `bark`, `cap`, `stone`, `sprig`, `tints`, `accent`, `glow`, `water`, `ice`) | `world/biomes.jsonc` |
+| Dressing: dominant material, carpets, baked shadow and glow | `packages/world/src/dress.ts` |
+| Painted structures and sprites | `apps/client/src/world/flora/paint.ts` |
+| Tree, bush, mushroom, snag, stone generators | `flora/grow.ts` |
+| Ground, plant and water shaders | `flora/looks.ts` |
+| Merged plant batches (4 per chunk), fringe, water | `flora/chunk.ts` |
+| Footprints: a ring of 96 instances, one draw call | `flora/tracks.ts` |
+| Falling leaves, snow | `flora/fall.ts` |
+
+Chunk file (`*.bin`): heights, then ground ids `(n+6)²` (3-node gutter, so borders match across chunks), then shade
+`n²×2` (light, glow), then the navigation grid.
+
+## Tree generator
+
+A trunk is a stick with 2–3 kinks at small angles and varying thickness. A conifer threads ring skirts on it: about 35–45°
+below, 66° at the top. A leafy crown uses the same skirts the other way round (a dome). A mushroom is the same trunk with one
+cap. Each plant is seeded by its position: every one differs, and all players see the same wood. Models whose id matches
+`isGrown()` (spruces, bushes, tufts, rocks, `gen_*`) are grown; the rest still come from GLB files.
+
+## Adding a biome
+
+1. `world/ground.jsonc`: path, shore, plain and carpet materials (four lines: pick a structure and three colours).
+2. `world/biomes.jsonc`: `"extends": "wild"`, `ground`, `doodads` (a `*_wall` set for the thicket), `ambience`, `flora`.
+   Use `"where": { "nearRoad": 0.5 }` for the path material: it follows roads but leaves clearings green.
+3. `world/regions/<id>.jsonc` and an entry in `world/world.jsonc`; then `npm run world -- build`.

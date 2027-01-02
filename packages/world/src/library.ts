@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import type { BiomeFlora, GroundStruct } from "@twilka/shared";
 import type { Shape, Vec } from "./geom";
 
 // ---------------- типы библиотек ----------------
@@ -12,11 +13,20 @@ export interface MaterialDef {
   procedural: { base: string; accent: string; dark: string; pattern: string; scale: number };
   texture?: string | null;
   walk?: { speedMult?: number; footstep?: string };
+  // the look (world/ground.jsonc)
+  struct?: GroundStruct;
+  pal?: [string, string, string];
+  carpet?: number;
+  track?: number;
+  /** what a carpet becomes on paths and under buildings */
+  under?: string;
 }
 
 /** Условия по месту. Числа — метры/градусы; [a, b] — диапазон */
 export interface Where {
   nearPath?: number | [number, number];
+  /** like nearPath, but clearings don't count: only the road itself */
+  nearRoad?: number;
   awayFromPath?: number | [number, number];
   slopeAbove?: number;
   slopeBelow?: number;
@@ -67,6 +77,8 @@ export interface BiomeDef {
   /** множитель цвета tintable-материалов (листва) моделей окружения, "#hex" sRGB */
   vegetationTint?: string;
   mobs?: { pool: string[]; levelBand?: [number, number] };
+  /** grown plants and water colours; inherited field by field */
+  flora?: BiomeFlora;
   /** заменить, а не дополнить списки родителя */
   replace?: ("ground" | "doodads" | "particles" | "decals")[];
 }
@@ -84,6 +96,10 @@ export interface CatalogEntry {
   /** цвет точки на превью */
   color?: string;
   align?: "up" | "slope";
+  /** m, for painted shadows */
+  height?: number;
+  /** radius (m) of the light a luminous plant throws on the ground */
+  glow?: number;
 }
 
 export interface DoodadSet {
@@ -251,6 +267,7 @@ export function resolveBiomes(raw: Record<string, BiomeDef>): Record<string, Bio
         decals: rep.has("decals") ? b.decals : [...(p.decals || []), ...(b.decals || [])],
         ambience: { ...p.ambience, ...b.ambience },
         mobs: b.mobs ?? p.mobs,
+        flora: { ...p.flora, ...b.flora },
       };
     }
     done[id] = out;
@@ -262,12 +279,31 @@ export function resolveBiomes(raw: Record<string, BiomeDef>): Record<string, Bio
 
 export function loadLibrary(worldDir: string): Library {
   const read = <T>(f: string) => readJsonc<T>(path.join(worldDir, f));
+  const extra = <T extends { id: string }>(f: string): T[] => (fs.existsSync(path.join(worldDir, f)) ? read<T[]>(f) : []);
+  // ground.jsonc: the look of every material and the materials that exist only here (materials.jsonc is generated)
+  const materials = asMap(read<MaterialDef[]>("materials.jsonc"));
+  for (const g of extra<MaterialDef>("ground.jsonc")) {
+    const [dark, base, accent] = g.pal!;
+    materials[g.id] = { ...(materials[g.id] ?? { procedural: { base, accent, dark, pattern: g.struct!, scale: 0.25 } }), ...g };
+  }
+  for (const m of Object.values(materials)) if (!m.struct || !m.pal) throw new Error(`ground.jsonc: no look for material «${m.id}»`);
+  const catalog = asMap(read<CatalogEntry[]>("catalog.jsonc"));
+  const sets = asMap(read<DoodadSet[]>("sets.jsonc"));
+  // grown.jsonc: plants made by the client grower (apps/client/src/world/flora), no model files
+  const grownFile = path.join(worldDir, "grown.jsonc");
+  if (fs.existsSync(grownFile)) {
+    const grown = readJsonc<{ catalog: CatalogEntry[]; sets: DoodadSet[] }>(grownFile);
+    Object.assign(catalog, asMap(grown.catalog));
+    Object.assign(sets, asMap(grown.sets));
+  }
+  // trees, bushes and stones are grown too: budget by what the client really draws
+  for (const c of Object.values(catalog)) c.tris = /^veg_(spruce|oak|tree_dead)/.test(c.id) ? 200 : /^rock_/.test(c.id) ? 70 : /^veg_(bush|grass|fern|flower)/.test(c.id) ? 40 : c.tris;
   return {
     decals: fs.existsSync(path.join(worldDir, "decals.jsonc")) ? asMap(read<DecalDef[]>("decals.jsonc")) : {},
-    materials: asMap(read<MaterialDef[]>("materials.jsonc")),
+    materials,
     biomes: resolveBiomes(asMap(read<BiomeDef[]>("biomes.jsonc"))),
-    catalog: asMap(read<CatalogEntry[]>("catalog.jsonc")),
-    sets: asMap(read<DoodadSet[]>("sets.jsonc")),
+    catalog,
+    sets,
   };
 }
 

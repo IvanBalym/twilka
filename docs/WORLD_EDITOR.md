@@ -74,7 +74,7 @@
 ### 2.3 Земля (материалы и смешивание)
 
 - В мире есть библиотека материалов: трава, тёмная трава, мох, земля, гравий, камень, песок, грязь, плитка склепа, снег и другие.
-- Каждый чанк использует **до 8 материалов**. Их веса записаны в маленькие «сплат-текстуры» с разрешением около 0.25 м. Шейдер смешивает материалы и рвёт границы шумом, поэтому переходы выглядят как рисованные кистью, без ромбиков.
+- A node keeps one dominant material; borders are torn by noise and painted heights in the shader. Raised grass, grown plants and footprints: [GROUND.md](GROUND.md).
 - Источники весов, по возрастанию главенства:
   1. правила биома (уклон, высота, близость тропы или воды);
   2. тропы и поляны;
@@ -116,18 +116,7 @@ world/
 
 ### 3.1 Материал земли
 
-```json
-{
-  "id": "grass_dark",
-  "name": "Тёмная трава",
-  "priority": 20,
-  "procedural": { "base": "#3f6e2a", "accent": "#5a8f36", "dark": "#24401a", "pattern": "grass", "scale": 0.35 },
-  "texture": null,
-  "walk": { "speedMult": 1.0, "footstep": "grass" }
-}
-```
-
-Пока материал процедурный: тайлящаяся текстура генерируется из описания, без файлов. Позже в поле `texture` можно указать настоящий файл.
+The look of a material lives in `world/ground.jsonc` (structure + three colours + carpet height), see [GROUND.md](GROUND.md).
 
 ### 3.2 Биом (наследование)
 

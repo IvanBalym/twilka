@@ -1,0 +1,276 @@
+import * as THREE from "three";
+import { GROUND_GUTTER, GROUND_NOISE_FREQ, GROUND_NOISE_SIZE, GROUND_WARP, groundNoise, type WorldChunk, type WorldIndex } from "@twilka/shared";
+import { addSight } from "../sight";
+import { GROUND_SIZE, PLANT_SIZE, STRUCTS, paintGround, paintPlants } from "./paint";
+
+/** Palette texture: one row per ground material, then ROWS rows per biome. Columns: shadow, middle, light, accent/foam. */
+export const ROW = { fir: 0, broad: 1, bark: 2, cap: 3, stone: 4, sprigA: 5, sprigB: 6, water: 7 } as const;
+const ROWS = 8;
+type Ramp = [string, string, string];
+
+export interface Looks {
+  index: WorldIndex;
+  ground: THREE.DataArrayTexture;
+  noise: THREE.DataTexture;
+  palette: THREE.DataTexture;
+  structOf: number[];
+  /** palette row of a biome's plant colours */
+  row: (biome: number, kind: number) => number;
+  plants: THREE.MeshLambertMaterial;
+  water: THREE.MeshLambertMaterial;
+  glow: THREE.Color;
+  time: { value: number };
+}
+
+let structures: { ground: THREE.DataArrayTexture; plants: THREE.DataArrayTexture; noise: THREE.DataTexture } | null = null;
+function paintOnce() {
+  if (structures) return structures;
+  const array = (data: Uint8Array, size: number, layers: number, format: THREE.PixelFormat) => {
+    const t = new THREE.DataArrayTexture(data, size, size, layers);
+    t.format = format;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.unpackAlignment = 1;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  };
+  const p = paintPlants();
+  const noise = new THREE.DataTexture(groundNoise(), GROUND_NOISE_SIZE, GROUND_NOISE_SIZE, THREE.RGBAFormat);
+  noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+  noise.magFilter = noise.minFilter = THREE.LinearFilter;
+  noise.needsUpdate = true;
+  structures = { ground: array(paintGround(), GROUND_SIZE, STRUCTS.length, THREE.RGFormat), plants: array(p.data, PLANT_SIZE, p.layers, THREE.RGBAFormat), noise };
+  return structures;
+}
+
+const cache = new WeakMap<WorldIndex, Looks>();
+export function getLooks(index: WorldIndex): Looks {
+  const hit = cache.get(index);
+  if (hit) return hit;
+  const s = paintOnce(), nm = index.groundOrder.length, h = nm + index.biomes.length * ROWS, data = new Uint8Array(4 * h * 4);
+  const c = new THREE.Color();
+  const put = (x: number, y: number, hex: string, a = 255) => {
+    const v = c.set(hex).getHex(THREE.SRGBColorSpace);
+    data.set([(v >> 16) & 255, (v >> 8) & 255, v & 255, a], (y * 4 + x) * 4);
+  };
+  const ramp = (y: number, p: Ramp) => p.forEach((hex, i) => put(i, y, hex));
+  index.groundOrder.forEach((id, i) => ramp(i, index.materials[id].pal));
+  const grey: Ramp = ["#333333", "#777777", "#bbbbbb"];
+  index.biomes.forEach((b, bi) => {
+    const f = b.flora ?? {}, y = nm + bi * ROWS;
+    ramp(y + ROW.fir, f.fir ?? grey);
+    ramp(y + ROW.broad, f.broad ?? f.fir ?? grey);
+    ramp(y + ROW.bark, f.bark ?? grey);
+    ramp(y + ROW.cap, f.cap ?? grey);
+    ramp(y + ROW.stone, f.stone ?? grey);
+    ramp(y + ROW.sprigA, f.sprig?.[0] ?? grey);
+    ramp(y + ROW.sprigB, f.sprig?.[1] ?? f.sprig?.[0] ?? grey);
+    const w = f.water ?? ["#4f9a86", "#1f5f6a", "#0d2f45", "#dff5ea"];
+    w.forEach((hex, i) => put(i, y + ROW.water, hex, i === 0 && f.ice ? 0 : 255));
+    // accent colour; its alpha — share of leaves covered; alpha of column 0 — 0 when the accent shines
+    for (const k of [ROW.fir, ROW.broad, ROW.cap, ROW.stone, ROW.sprigA, ROW.sprigB]) {
+      put(3, y + k, f.accent?.color ?? "#ffffff", Math.round(255 * (f.accent?.cover ?? 0)));
+      if (f.glow) data[((y + k) * 4) * 4 + 3] = 0;
+    }
+  });
+  const palette = new THREE.DataTexture(data, 4, h, THREE.RGBAFormat);
+  palette.colorSpace = THREE.SRGBColorSpace;
+  palette.magFilter = palette.minFilter = THREE.LinearFilter;
+  palette.needsUpdate = true;
+  const time = { value: 0 };
+  const shiny = index.biomes.find((b) => b.flora?.glow)?.flora?.accent?.color ?? "#ffffff";
+  const looks: Looks = {
+    index, ground: s.ground, noise: s.noise, palette, time,
+    structOf: index.groundOrder.map((id) => STRUCTS.indexOf(index.materials[id].struct)),
+    row: (biome, kind) => nm + Math.max(0, biome) * ROWS + kind,
+    plants: plantMaterial(s.plants, palette, h, time),
+    water: waterMaterial(s.noise, palette, h, time),
+    glow: new THREE.Color(shiny),
+  };
+  cache.set(index, looks);
+  return looks;
+}
+
+const RAMP = `
+uniform sampler2D uPalette;
+vec3 ramp(float row, float v) { return texture(uPalette, vec2((0.5 + 2.0 * clamp(v, 0.0, 1.0)) / 4.0, (row + 0.5) / PAL_H)).rgb; }`;
+
+type Shader = THREE.WebGLProgramParametersWithUniforms;
+/** patch Lambert in one place; `key` — one program for all materials of the kind */
+function patch(mat: THREE.MeshLambertMaterial, key: string, xray: boolean, f: (s: Shader) => void) {
+  mat.onBeforeCompile = f;
+  mat.customProgramCacheKey = () => key;
+  return addSight(mat, xray);
+}
+
+// ---------------------------------------------------------------- ground
+
+/**
+ * Warcraft III idea: a node has one material, a cell knows its four corners and lays them over each other by priority.
+ * Instead of 16 painted transition tiles per material the edge comes from painted heights plus noise.
+ * Uniform ground costs 1–2 structure samples per pixel, a border up to 8.
+ */
+export function groundMaterial(looks: Looks, chunk: WorldChunk): THREE.MeshLambertMaterial {
+  const gn = chunk.n + GROUND_GUTTER * 2, m = gn - 1, cells = new Uint8Array(m * m * 4), g = chunk.ground;
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = j * gn + i; cells.set([g[k], g[k + 1], g[k + gn], g[k + gn + 1]], (j * m + i) * 4); }
+  const tc = new THREE.DataTexture(cells, m, m, THREE.RGBAFormat);
+  tc.magFilter = tc.minFilter = THREE.NearestFilter;
+  tc.needsUpdate = true;
+  const ts = new THREE.DataTexture(chunk.shade, chunk.n, chunk.n, THREE.RGFormat);
+  ts.magFilter = ts.minFilter = THREE.LinearFilter;
+  ts.unpackAlignment = 1;
+  ts.needsUpdate = true;
+  const nm = looks.structOf.length, palH = looks.palette.image.height;
+  const uniforms = {
+    uStruct: { value: looks.ground }, uNoise: { value: looks.noise }, uPalette: { value: looks.palette }, uCells: { value: tc }, uShade: { value: ts },
+    uOrigin: { value: new THREE.Vector2(chunk.x, chunk.z) }, uLayer: { value: looks.structOf }, uGlow: { value: looks.glow },
+  };
+  const mat = new THREE.MeshLambertMaterial();
+  mat.addEventListener("dispose", () => { tc.dispose(); ts.dispose(); });
+  return patch(mat, `ground-${nm}-${palH}-${chunk.n}`, false, (s) => {
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vXZ;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvXZ = position.xz;");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>
+#define PAL_H ${palH.toFixed(1)}
+uniform highp sampler2DArray uStruct;
+uniform sampler2D uCells, uShade, uNoise;
+uniform vec2 uOrigin;
+uniform vec3 uGlow;
+uniform int uLayer[${nm}];
+varying vec2 vXZ;
+${RAMP}
+vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k) {
+  float n = k * 8.0, i = floor(n), f = fract(n), l = float(uLayer[id]);
+  vec2 a = textureGrad(uStruct, vec3(uv + sin(vec2(3.0, 7.0) * i), l), dx, dy).rg;
+  if (f > 0.3) { // hide the tile: a second sample fades in along slow noise
+    vec2 b = textureGrad(uStruct, vec3(uv + sin(vec2(3.0, 7.0) * (i + 1.0)), l), dx, dy).rg;
+    a = mix(a, b, smoothstep(0.3, 0.7, f + 0.25 * (b.g - a.g)));
+  }
+  return vec4(ramp(float(id), a.r), a.g);
+}`)
+      .replace("#include <map_fragment>", `
+  vec2 bend = texture2D(uNoise, vXZ * ${GROUND_NOISE_FREQ}).rg, slow = texture2D(uNoise, vXZ * 0.0113).rg;
+  float kv = 0.5 + 0.25 * (sin(vXZ.x * 0.083 + 1.7 * sin(vXZ.y * 0.041)) + sin(vXZ.y * 0.097 - 1.3 * sin(vXZ.x * 0.053)));
+  vec2 node = (vXZ - uOrigin) * 2.0, g = node + (bend - 0.5) * ${GROUND_WARP.toFixed(1)} + ${GROUND_GUTTER.toFixed(1)};
+  ivec2 i0 = clamp(ivec2(floor(g)), ivec2(0), ivec2(${m - 1}));
+  vec2 f = clamp(g - vec2(i0), 0.0, 1.0);
+  ivec4 id = ivec4(texelFetch(uCells, i0, 0) * 255.0 + 0.5);
+  vec4 b = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+  vec2 uv = vXZ * 0.25, dx = dFdx(uv), dy = dFdy(uv);
+  int cur = min(min(id.x, id.y), min(id.z, id.w));
+  vec4 col = cover(cur, uv, dx, dy, kv);
+  for (int s = 0; s < 3; s++) {
+    int nx = 999;
+    for (int c = 0; c < 4; c++) if (id[c] > cur) nx = min(nx, id[c]);
+    if (nx == 999) break;
+    cur = nx;
+    vec4 top = cover(cur, uv, dx, dy, kv);
+    float e = dot(b, vec4(greaterThanEqual(id, ivec4(cur)))) + (top.a - col.a) * 0.4;
+    col.rgb *= mix(vec3(1.0), min(vec3(0.58, 0.6, 0.72) + 0.45 * col.g * col.b, vec3(1.0)), smoothstep(0.26, 0.45, e)); // painted shadow along the edge
+    col = mix(col, top, smoothstep(0.44, 0.56, e));
+  }
+  vec2 sh = texture2D(uShade, (node + 0.5) / ${chunk.n.toFixed(1)}).rg;
+  vec3 drift = vec3(1.0) + vec3(0.34, 0.16, -0.2) * (slow.r - 0.5) + vec3(0.16) * (slow.g - 0.5);
+  diffuseColor.rgb *= col.rgb * drift * mix(vec3(0.24, 0.31, 0.5), vec3(1.0), sh.r);`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += uGlow * sh.g * (0.05 + 0.9 * diffuseColor.rgb);");
+  });
+}
+
+// ---------------------------------------------------------------- plants
+
+function plantMaterial(sprites: THREE.DataArrayTexture, palette: THREE.DataTexture, palH: number, time: { value: number }) {
+  // alpha to coverage: soft leaf edges from MSAA, no sorting, no blending
+  // custom blending = plain overwrite, but keeps the canvas opaque: otherwise the page shines through leaf edges
+  const mat = new THREE.MeshLambertMaterial({
+    alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  });
+  return patch(mat, `plants-${palH}`, true, (s) => {
+    Object.assign(s.uniforms, { uSprite: { value: sprites }, uPalette: { value: palette }, uTime: time });
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", `#include <common>
+attribute vec2 aU;
+attribute vec4 aM, aC;
+uniform float uTime;
+varying vec2 vU;
+varying vec4 vC;
+varying float vPhase;
+flat varying vec2 vKind;`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+  vU = vec2(aU.x * 8.0, aU.y); vC = aC; vKind = aM.xy; vPhase = aM.w / 255.0;
+  float sway = aM.z / 255.0, t = uTime * 1.5 + position.x * 0.35 + position.z * 0.3;
+  transformed.x += sway * (0.09 * sin(t) + 0.035 * sin(t * 2.7));
+  transformed.z += sway * 0.05 * sin(t * 0.8 + 1.0);`);
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>
+#define PAL_H ${palH.toFixed(1)}
+uniform highp sampler2DArray uSprite;
+uniform float uTime;
+varying vec2 vU;
+varying vec4 vC;
+varying float vPhase;
+flat varying vec2 vKind;
+${RAMP}`)
+      .replace("#include <map_fragment>", `
+  vec4 tx = texture(uSprite, vec3(vU, vKind.x));
+  float cut = clamp((tx.a - 0.45) / max(fwidth(tx.a), 0.06) + 0.5, 0.0, 1.0);
+  if (cut < 0.08) discard;
+  int kind = int(vKind.x + 0.5), row = int(vKind.y + 0.5);
+  vec3 leaf = ramp(vKind.y, tx.r) * vC.rgb;
+  vec4 accent = texelFetch(uPalette, ivec2(3, row), 0);
+  float shines = 1.0 - texelFetch(uPalette, ivec2(0, row), 0).a, shine = 0.0;
+  if (kind < 2) leaf = mix(leaf, accent.rgb * (0.66 + 0.4 * tx.r), step(0.01, accent.a) * (1.0 - shines) * smoothstep(0.96 - accent.a, 1.04 - accent.a, tx.g) * smoothstep(0.14, 0.4, tx.r));
+  else if (kind == 3 || kind == 4) { // spots and gills of mushrooms, two neon colours
+    vec3 spot = shines > 0.5 ? (vPhase > 0.55 ? texelFetch(uPalette, ivec2(1, row + 3), 0).rgb : accent.rgb) : ramp(vKind.y, 1.0);
+    leaf = mix(leaf, spot, tx.g);
+    shine = tx.g * shines;
+  } else if (kind == 7) shine = shines * smoothstep(0.4, 0.9, tx.g);
+  else if (kind == 8 && vPhase > 0.5) leaf = accent.rgb * (0.82 + 0.18 * tx.r);
+  diffuseColor.rgb *= leaf * vC.a;
+  diffuseColor.a = cut;`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += leaf * shine * (0.95 + 0.25 * sin(uTime * 1.6 + vPhase * 40.0));");
+  });
+}
+
+// ---------------------------------------------------------------- water
+
+function waterMaterial(noise: THREE.DataTexture, palette: THREE.DataTexture, palH: number, time: { value: number }) {
+  const mat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
+  return patch(mat, `water-${palH}`, false, (s) => {
+    Object.assign(s.uniforms, { uNoise: { value: noise }, uPalette: { value: palette }, uTime: time });
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 aD;\nvarying float vDepth;\nflat varying float vRow;\nvarying vec2 vXZ;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDepth = aD.x; vRow = aD.y; vXZ = position.xz;");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>
+#define PAL_H ${palH.toFixed(1)}
+uniform sampler2D uNoise;
+uniform float uTime;
+varying float vDepth;
+flat varying float vRow;
+varying vec2 vXZ;
+${RAMP}`)
+      .replace("#include <map_fragment>", `
+  float ice = 1.0 - texelFetch(uPalette, ivec2(0, int(vRow + 0.5)), 0).a, t = uTime * (1.0 - ice);
+  float n1 = texture2D(uNoise, vXZ * 0.06 + vec2(t * 0.012, t * 0.006)).r, n2 = texture2D(uNoise, vXZ * 0.1 - vec2(t * 0.01, -t * 0.014)).g;
+  float d = vDepth + (n1 - 0.5) * 0.16;
+  if (d < 0.0) discard;
+  // colour changes where wading ends (0.7 m, SHALLOW_DEPTH of the builder): the border of the passable water is visible
+  vec3 wc = ramp(vRow, 0.5 * smoothstep(0.05, 0.6, d) + 0.5 * smoothstep(0.6, 1.3, d));
+  vec3 foamC = texelFetch(uPalette, ivec2(3, int(vRow + 0.5)), 0).rgb;
+  float line = d - 0.07 - 0.035 * sin(t * 1.3 + vXZ.x * 0.6) + (n2 - 0.5) * 0.12;
+  float wa = mix(0.0, 0.34, smoothstep(0.0, 0.12, d)) + 0.52 * smoothstep(0.1, 0.8, d), foam = 0.75 * smoothstep(0.035, 0.0, abs(line)) * smoothstep(0.35, 0.6, n1 + 0.25 * sin(vXZ.x * 1.7 + vXZ.y * 1.1));
+  float spark = smoothstep(0.035, 0.0, abs(n1 + n2 - 1.06)) * 0.5 + smoothstep(0.02, 0.0, abs(n1 + n2 - 0.88)) * 0.25;
+  if (ice > 0.5) {
+    float crack = smoothstep(0.02, 0.0, abs(n1 - 0.5)) + 0.6 * smoothstep(0.014, 0.0, abs(n2 - 0.46));
+    wc = mix(wc, foamC, 0.35 * crack + 0.25 * n2); wa = mix(0.2, 0.92, smoothstep(0.0, 0.22, d)); spark = 0.0;
+    foam = 0.7 * smoothstep(0.16, 0.03, d + (n2 - 0.5) * 0.16);
+  }
+  diffuseColor = vec4(mix(wc + spark * 0.35, foamC, foam * 0.85), max(wa, foam * 0.9));`);
+  });
+}

@@ -6,6 +6,7 @@ export * from "./formulas";
 export * from "./inventory";
 export * from "./world";
 export * from "./worldData";
+export * from "./groundCover";
 export * from "./timeline";
 export * from "./quests";
 export * from "./talents";

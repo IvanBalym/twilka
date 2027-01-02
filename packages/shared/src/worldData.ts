@@ -3,6 +3,8 @@
  * для клиента и сервера утилиты: разбор чанков, высота, навигация с A*.
  */
 
+import { GROUND_GUTTER } from "./groundCover";
+
 export interface WorldShapeCircle { circle: [number, number, number] }
 export type WorldShape =
   | "all"
@@ -27,6 +29,41 @@ export interface WorldInteractable {
   shop?: string[];
   region?: string;
   model?: string;
+}
+
+/** how a ground material is drawn: a shared painted structure coloured by three stops (shadow, middle, light) */
+export interface GroundLook {
+  struct: GroundStruct;
+  pal: [string, string, string];
+  /** m: thickness of a raised carpet (tall grass, deep snow); such materials have the highest priorities */
+  carpet?: number;
+  /** seconds a footprint stays */
+  track?: number;
+}
+export type GroundStruct = "tall" | "short" | "clods" | "pebbles" | "snow" | "rock" | "litter" | "slabs";
+
+type Ramp = [string, string, string];
+/** colours are [shadow, middle, light] */
+export interface BiomeFlora {
+  fir?: Ramp;
+  broad?: Ramp;
+  /** per-tree colour multipliers */
+  tints?: string[];
+  bark?: Ramp;
+  cap?: Ramp;
+  stone?: Ramp;
+  /** two colours of small flowers / leaves */
+  sprig?: [Ramp, Ramp];
+  /** sprigs per 100 m² of carpet, tufts per 100 m² of carpet */
+  sprigs?: number;
+  tufts?: number;
+  /** second colour on leaves and caps: snow, neon spots; cover 0..1 = share of leaves */
+  accent?: { color: string; cover: number };
+  /** accents and sprigs shine */
+  glow?: boolean;
+  /** shallow, middle, deep, foam */
+  water?: [string, string, string, string];
+  ice?: boolean;
 }
 
 export interface WorldIndex {
@@ -58,8 +95,12 @@ export interface WorldIndex {
     particles: { type: string; density: number }[];
     /** множитель цвета листвы (tintable-материалы моделей окружения) */
     vegetationTint: string | null;
+    /** recipe of grown plants and water colours (world/biomes.jsonc → flora) */
+    flora?: BiomeFlora;
   }[];
-  materials: Record<string, { name: string; procedural: { base: string; accent: string; dark: string; pattern: string; scale: number }; texture: string | null; priority: number }>;
+  /** material ids by priority: chunk.ground stores indexes into this list */
+  groundOrder: string[];
+  materials: Record<string, { name: string; procedural: { base: string; accent: string; dark: string; pattern: string; scale: number }; texture: string | null; priority: number } & GroundLook>;
   catalog: Record<string, { model: string; radius: number; solid: boolean }>;
   regions: { id: string; name: string; levelBand?: [number, number]; music?: string; safe?: boolean; shape: WorldShape }[];
   playerSpawns: { id: string; x: number; z: number }[];
@@ -87,14 +128,16 @@ export interface WorldChunkJson {
   x: number;
   z: number;
   n: number;
-  palette: string[];
   biomes: number[];
   doodads: { id: string; c: string; x: number; y: number; z: number; r: number; s: number; sx?: number; ns?: 1 }[];
 }
 
 export interface WorldChunk extends WorldChunkJson {
   heights: Int16Array; // см, n×n
-  weights: Uint8Array; // n×n×P
+  /** one material per node, with GROUND_GUTTER extra nodes on every side */
+  ground: Uint8Array; // (n+2G)²
+  /** baked light per node: [light, glow] */
+  shade: Uint8Array; // n×n×2
   nav: Uint8Array; // (n-1)×(n-1): 0 стена, 1 проходимо, 2 мелководье
 }
 
@@ -104,14 +147,16 @@ export function parseChunk(json: WorldChunkJson, bin: ArrayBuffer | Uint8Array):
   const copy = new Uint8Array(buf.byteLength);
   copy.set(buf);
   const n = json.n;
-  const P = json.palette.length;
   const hBytes = n * n * 2;
-  const wBytes = n * n * P;
+  const gn = n + GROUND_GUTTER * 2;
+  const gBytes = gn * gn;
+  const sBytes = n * n * 2;
   return {
     ...json,
     heights: new Int16Array(copy.buffer, 0, n * n),
-    weights: new Uint8Array(copy.buffer, hBytes, wBytes),
-    nav: new Uint8Array(copy.buffer, hBytes + wBytes, (n - 1) * (n - 1)),
+    ground: new Uint8Array(copy.buffer, hBytes, gBytes),
+    shade: new Uint8Array(copy.buffer, hBytes + gBytes, sBytes),
+    nav: new Uint8Array(copy.buffer, hBytes + gBytes + sBytes, (n - 1) * (n - 1)),
   };
 }
 
@@ -130,6 +175,13 @@ export class ChunkField {
   }
   add(c: WorldChunk) {
     this.chunks.set(c.id, c);
+  }
+  /** index into groundOrder of the material under a point, -1 outside the loaded area */
+  groundAt(x: number, z: number): number {
+    const c = this.chunkAt(x, z);
+    if (!c) return -1;
+    const i = Math.round((x - c.x) / this.index.res) + GROUND_GUTTER, j = Math.round((z - c.z) / this.index.res) + GROUND_GUTTER;
+    return c.ground[j * (c.n + GROUND_GUTTER * 2) + i];
   }
   /** Билинейная высота, м (0 вне загруженного) */
   heightAt(x: number, z: number): number {

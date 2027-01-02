@@ -16,11 +16,18 @@
       { "set": "rocks", "density": 0.05 },
       { "set": "cliff_edge_rocks", "density": 0.35, "where": { "nearCliff": 1.5 }, "maxSlope": 90 }
     ],
-    "ambience": { "sky": "#7397c6", "ambient": 0.7, "sun": 1.15 }
+    "ambience": { "sky": "#7397c6", "ambient": 0.7, "sun": 1.15 },
+    // colours of grown plants and water: [shadow, middle, light]; docs/BIOMES.md
+    "flora": {
+      "fir": ["#082417", "#23693a", "#86c254"], "broad": ["#0a260f", "#2f7024", "#a3c04a"], "bark": ["#2a180d", "#70431f", "#b37a3e"],
+      "cap": ["#1b6a62", "#4fb9a0", "#c9f5dc"], "stone": ["#33383f", "#767b7c", "#bdbcae"],
+      "sprig": [["#8a6a20", "#ffd24a", "#fff3b8"], ["#8f8f7a", "#f4f0dc", "#ffffff"]], "sprigs": 1.5, "tufts": 22,
+      "water": ["#4f9a86", "#1f5f6a", "#0d2f45", "#dff5ea"]
+    }
   },
   {
     "id": "meadow", "name": "Луг", "vegetationTint": "#76aa56", "extends": "wild", "color": "#8cc04a",
-    "ground": [{ "material": "grass_lush", "weight": 100 }, { "material": "dirt", "weight": 6 }],
+    "ground": [{ "material": "grass_lush", "weight": 60 }, { "material": "grass_tall", "weight": 78 }, { "material": "dirt", "weight": 6 }],
     "doodads": [
       { "set": "leafy_trees", "density": 0.12 },
       { "set": "flower_bushes", "density": 0.3, "where": { "nearPath": [0.5, 6] } },
@@ -48,7 +55,7 @@
       { "material": "grass_dark", "weight": 55 },
       { "material": "moss", "weight": 25 },
       { "material": "leaves", "weight": 20 },
-      { "material": "dirt", "where": { "nearPath": 1.2 } }
+      { "material": "dirt", "where": { "nearRoad": 0.8 } }
     ],
     "doodads": [
       // сплошной ельник: стены вдоль троп и сплошной массив вглубь
@@ -119,6 +126,75 @@
     ],
     "particles": [{ "type": "dragonflies", "density": 0.3 }],
     "ambience": { "fog": { "color": "#477d93", "near": 30, "far": 85 } }
+  },
+  {
+    // Emberfall: an autumn wood west of the lake. Litter underfoot, golden tall grass, maples of four tints
+    "id": "autumn_wood", "name": "Осенний лес", "vegetationTint": "#c98a3c", "extends": "wild", "color": "#c4651f",
+    "ground": [
+      { "material": "autumn_leaves", "weight": 60 }, { "material": "autumn_grass", "weight": 55 },
+      { "material": "autumn_path", "where": { "nearRoad": 0.5 } }
+    ],
+    "shoreMaterial": "autumn_shore",
+    "doodads": [
+      { "set": "maple_wall", "density": 0.9, "blocks": true, "where": { "awayFromPath": 1.4 } },
+      { "set": "rocks", "density": 0.16, "where": { "nearPath": [0.6, 4] } },
+      { "model": "gen_shroom_S", "spacing": 3.4, "density": 0.12, "where": { "nearPath": [0.4, 4] } }
+    ],
+    "decals": [{ "ids": ["decal_roots_01", "decal_roots_02"], "density": 0.25, "spacing": 8, "where": { "nearPath": [1, 4] } }],
+    "ambience": { "sky": "#8c7f78", "fog": { "color": "#6b4a45", "near": 30, "far": 85 }, "ambient": 0.55, "sun": 1.15, "sunColor": "#ffdcae", "hemi": { "sky": "#d9d3ff", "ground": "#5a3a24", "intensity": 0.45 } },
+    "mobs": { "pool": ["skeleton_minion"], "levelBand": [2, 3] },
+    "flora": {
+      "fir": ["#0d1a14", "#2c4a2c", "#7f8f3e"], "broad": ["#4f150c", "#c4551a", "#ffbf45"], "tints": ["#ffffff", "#ffd9a0", "#ff9a78", "#f2f08c"],
+      "bark": ["#1f1614", "#5b4436", "#a58a6c"], "cap": ["#7a1f14", "#c9452a", "#ffb18a"], "stone": ["#37353a", "#79736c", "#c0b49a"],
+      "sprig": [["#7a2415", "#e4572e", "#ffae80"], ["#8f6a1c", "#ffd166", "#fff0b8"]], "sprigs": 2,
+      "water": ["#7f8a5c", "#3c5a58", "#1a2c3c", "#f6e6c6"]
+    },
+    "particles": [{ "type": "falling_leaves", "density": 1 }]
+  },
+  {
+    // Gloamwood: no trees, only giant mushrooms; leaves and spots shine like neon
+    "id": "gloamwood", "name": "Сумрачный лес", "vegetationTint": "#9a6ae0", "extends": "wild", "color": "#7a3fc8",
+    "ground": [
+      { "material": "gloam_moss", "weight": 60 }, { "material": "gloam_grass", "weight": 58 },
+      { "material": "gloam_path", "where": { "nearRoad": 0.5 } }
+    ],
+    "cliffMaterial": "rock_dark", "shoreMaterial": "gloam_shore",
+    "doodads": [
+      { "set": "shroom_wall", "density": 0.85, "blocks": true, "where": { "awayFromPath": 1.6 } },
+      { "set": "shroom_small", "density": 0.28, "where": { "nearPath": [0.5, 6] } },
+      { "model": "gen_sprig", "spacing": 1.5, "density": 0.3, "where": { "nearPath": [0.3, 7] } },
+      { "set": "rocks", "density": 0.14, "where": { "nearPath": [0.6, 4] } }
+    ],
+    "ambience": { "sky": "#2c2350", "fog": { "color": "#2a1c58", "near": 28, "far": 78 }, "ambient": 0.52, "sun": 0.8, "sunColor": "#ecd2ff", "hemi": { "sky": "#b9a2ff", "ground": "#4a1f5a", "intensity": 0.4 }, "music": "forest_dark" },
+    "mobs": { "pool": ["skeleton_minion", "skeleton_mage"], "levelBand": [3, 5] },
+    "flora": {
+      "fir": ["#140b3c", "#4c2a99", "#b583ff"], "broad": ["#140b3c", "#4c2a99", "#b583ff"], "bark": ["#3a2a68", "#8d78bd", "#e4d4ff"],
+      "cap": ["#33125a", "#8a35b4", "#f0a0ff"], "stone": ["#221c48", "#5b5192", "#a79bd8"],
+      "sprig": [["#0a4a6a", "#25d8f0", "#b8fbff"], ["#6a1458", "#ff4fc8", "#ffc4f0"]], "sprigs": 9,
+      "water": ["#3fd0d8", "#3557b8", "#1a1d63", "#c8fbff"], "accent": { "color": "#49f5ff", "cover": 1 }, "glow": true
+    },
+    "particles": [{ "type": "fireflies", "density": 0.9 }]
+  },
+  {
+    // Rimewood: snow-laden spruces, drifts beside trodden paths, a frozen lake
+    "id": "rimewood", "name": "Заиндевелый лес", "vegetationTint": "#9fb9c9", "extends": "wild", "color": "#dfe9f4",
+    "ground": [
+      { "material": "snow", "weight": 55 }, { "material": "snow_deep", "weight": 60 },
+      { "material": "snow_path", "where": { "nearRoad": 0.5 } }
+    ],
+    "shoreMaterial": "frost",
+    "doodads": [
+      { "set": "snow_wall", "density": 0.9, "blocks": true, "where": { "awayFromPath": 1.4 } },
+      { "set": "rocks", "density": 0.2, "where": { "nearPath": [0.6, 4] } }
+    ],
+    "ambience": { "sky": "#a9bdd4", "fog": { "color": "#8ea6c4", "near": 26, "far": 76 }, "ambient": 0.62, "sun": 1.0, "sunColor": "#fff1dc", "hemi": { "sky": "#bcd6ff", "ground": "#8a9cc0", "intensity": 0.5 } },
+    "mobs": { "pool": ["skeleton_minion"], "levelBand": [3, 4] },
+    "flora": {
+      "fir": ["#10303a", "#2f665a", "#82b09a"], "bark": ["#21191a", "#584439", "#9a8470"], "stone": ["#39465a", "#75879b", "#c2d0dc"],
+      "sprig": [["#5a1414", "#c93a3a", "#ff9a8a"], ["#5a1414", "#e85a4a", "#ffb8a8"]], "sprigs": 0.6, "tufts": 0,
+      "water": ["#a9d9e6", "#6ba8c6", "#3a6c96", "#ffffff"], "ice": true, "accent": { "color": "#f4faff", "cover": 0.78 }
+    },
+    "particles": [{ "type": "snowfall", "density": 1 }]
   },
   {
     // The Ossuary and other crypt/catacomb interiors (twilka-assets style.json → biomes.catacomb, LUT crypt).

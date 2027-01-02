@@ -6,6 +6,7 @@ import type { WorldIndex } from "@twilka/shared";
 import { ASSETS_URL } from "../scene/assets";
 import { groundY } from "../scene/ground";
 import { world } from "../state/world";
+import { FALLS } from "./flora/fall";
 import { worldClient } from "./worldClient";
 
 /**
@@ -490,7 +491,7 @@ export function BiomeParticles({ index }: { index: WorldIndex }) {
   const { scene, camera } = useThree();
   const layers = useRef(new Map<string, Layer>());
   const [effects, setEffects] = useState<Record<string, Effect>>({});
-  const types = useMemo(() => [...new Set(index.biomes.flatMap((b) => b.particles.map((p) => p.type)))], [index]);
+  const types = useMemo(() => [...new Set(index.biomes.flatMap((b) => b.particles.map((p) => p.type)).filter((t) => !(t in FALLS)))], [index]);
 
   useEffect(() => {
     let alive = true;

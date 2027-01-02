@@ -1,0 +1,14 @@
+// Rimewood — snow north of Emberfall. A frozen lake beside the road, a rock shelf above it.
+{
+  "region": { "id": "rimewood", "name": "Rimewood", "shape": { "polygon": [[-190, -160], [-82, -160], [-82, -70], [-96, -60], [-190, -56]] }, "biome": "rimewood", "edge": 18, "levelBand": [3, 4] },
+  "steps": [
+    { "hill": { "at": [-141, -94], "radius": 15, "height": -1.8 } },
+    { "water": { "shape": { "polygon": [[-153, -100], [-146, -106], [-133, -102], [-130, -92], [-136, -84], [-150, -86]] }, "level": -0.55 } },
+    { "cliff": { "level": 1, "modular": true, "shape": { "polygon": [[-106, -84], [-90, -80], [-90, -100], [-104, -102]] } } },
+    { "hill": { "at": [-158, -70], "radius": 14, "height": 3 } },
+    { "clearing": { "at": [-124, -93], "radius": 14 } },
+    { "clearing": { "at": [-134, -124], "radius": 10 } },
+    { "clearing": { "at": [-116, -58], "radius": 7 } },
+    { "spawns_from_biome": { "count": 6, "minSpacing": 11, "levelBy": "flat" } }
+  ]
+}

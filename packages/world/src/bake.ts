@@ -1,5 +1,6 @@
 import { clamp, compileShape, fbm, rngFrom, smooth, strHash } from "./geom";
 import { WorldModel } from "./fields";
+import { dress, type Dressing } from "./dress";
 import type { BiomeDef, DoodadRule, EditOp, Library, Step, Where } from "./library";
 
 /**
@@ -47,6 +48,8 @@ export interface Baked {
   water: Float32Array; // глубина (0 — суша)
   slope: Float32Array; // градусы
   pathDist: Float32Array;
+  /** distance to a road; clearings are not roads */
+  roadDist: Float32Array;
   cliffDist: Float32Array;
   biome: Float32Array; // nb на узел
   material: Uint8Array; // nm на узел, 0..255
@@ -65,6 +68,8 @@ export interface Baked {
     decals: { id: string; x: number; z: number; rot: number; s: number }[];
   };
   warnings: string[];
+  /** look of the ground: material per node, baked light */
+  dressing: Dressing;
 }
 
 const SHALLOW_DEPTH = 0.7;
@@ -133,7 +138,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
       const x = X(i), z = Z(j);
-      const ctx: Ctx = { pathDist: pathDist[k], slope: slope[k], height: height[k], waterDist: waterDist[k], cliffDist: cliffDist[k] };
+      const ctx: Ctx = { pathDist: pathDist[k], roadDist: roadDist[k], slope: slope[k], height: height[k], waterDist: waterDist[k], cliffDist: cliffDist[k] };
       materialAt(model, x, z, ctx, biome.subarray(k * nb, k * nb + nb), pathMat[k], roadDist[k], water[k], acc);
       for (let m = 0; m < nm; m++) material[k * nm + m] = Math.round(acc[m] * 255);
     }
@@ -343,12 +348,14 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
     generateSpawns(model, step.spawns_from_biome, region, stepIdx, { nx, nz, minX, minZ, res, nav, biome, pathDist }, spawns, warnings);
   }
 
-  return { model, res, nx, nz, ox: minX, oz: minZ, height, water, slope, pathDist, cliffDist, biome, material, nav, doodads, spawns, objects, warnings };
+  // 9) the look of the ground. Lifts carpets, so it runs after the navigation (the lift never blocks anyone)
+  const baked = { model, res, nx, nz, ox: minX, oz: minZ, height, water, slope, pathDist, roadDist, cliffDist, biome, material, nav, doodads, spawns, objects, warnings };
+  return { ...baked, dressing: dress(baked) };
 }
 
 // ---------------- материалы ----------------
 
-interface Ctx { pathDist: number; slope: number; height: number; waterDist: number; cliffDist: number }
+interface Ctx { pathDist: number; roadDist?: number; slope: number; height: number; waterDist: number; cliffDist: number }
 
 /** Коэффициент 0..1 выполнения условий where (мягкие края) */
 export function whereFactor(w: Where | undefined, c: Ctx): number {
@@ -356,6 +363,7 @@ export function whereFactor(w: Where | undefined, c: Ctx): number {
   let f = 1;
   const band = (d: number, a: number, b: number) => smooth(clamp((d - a + 0.6) / 1.2)) * (1 - smooth(clamp((d - b + 0.6) / 1.2)));
   if (w.nearPath != null) f *= Array.isArray(w.nearPath) ? band(c.pathDist, w.nearPath[0], w.nearPath[1]) : 1 - smooth(clamp(c.pathDist / w.nearPath));
+  if (w.nearRoad != null) f *= 1 - smooth(clamp((c.roadDist ?? c.pathDist) / w.nearRoad));
   if (w.awayFromPath != null) f *= Array.isArray(w.awayFromPath) ? band(c.pathDist, w.awayFromPath[0], w.awayFromPath[1]) : smooth(clamp((c.pathDist - w.awayFromPath + 0.6) / 1.2));
   if (w.slopeAbove != null) f *= smooth(clamp((c.slope - w.slopeAbove + 4) / 8));
   if (w.slopeBelow != null) f *= 1 - smooth(clamp((c.slope - w.slopeBelow + 4) / 8));

@@ -2,12 +2,13 @@ import fs from "fs";
 import path from "path";
 import zlib from "zlib";
 import type { Baked } from "./bake";
+import { sliceDressing } from "./dress";
 
 /**
  * Формат для игры (apps/client/public/world):
  *   index.json            — мир, регионы, интерактивы, спавны, палитры, каталог
- *   chunks/<ci>_<cj>.json — декорации, палитра материалов, биомы 8×8
- *   chunks/<ci>_<cj>.bin  — Int16 высоты (см) n×n | Uint8 веса n×n×P | Uint8 навигация 64×64
+ *   chunks/<ci>_<cj>.json — декорации, биомы 8×8
+ *   chunks/<ci>_<cj>.bin  — Int16 высоты (см) n×n | Uint8 материал (n+6)² | Uint8 свет и свечение n×n×2 | Uint8 навигация 64×64
  */
 
 export interface ChunkStat {
@@ -29,7 +30,6 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
   const cs = def.chunkSize;
   const cells = Math.round(cs / b.res);
   const n = cells + 1;
-  const nm = model.materialIds.length;
   const nb = model.biomeIds.length;
   const chunksX = Math.round((b.nx - 1) / cells);
   const chunksZ = Math.round((b.nz - 1) / cells);
@@ -56,29 +56,9 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
       const id = `${ci}_${cj}`;
       const i0 = ci * cells;
       const j0 = cj * cells;
-      // палитра: материалы с заметным весом в чанке (до 8)
-      const sums = new Float64Array(nm);
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const k = (j0 + j) * b.nx + i0 + i;
-        for (let m = 0; m < nm; m++) sums[m] += b.material[k * nm + m];
-      }
-      const total = sums.reduce((a, v) => a + v, 0);
-      const pal = [...sums.keys()].filter((m) => sums[m] / total > 0.002).sort((a, c) => sums[c] - sums[a]).slice(0, 8);
-      const P = pal.length;
       const heights = new Int16Array(n * n);
-      const weights = new Uint8Array(n * n * P);
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const k = (j0 + j) * b.nx + i0 + i;
-        heights[j * n + i] = Math.round(b.height[k] * 100);
-        let s = 0;
-        for (const m of pal) s += b.material[k * nm + m];
-        let acc = 0;
-        pal.forEach((m, p) => {
-          const w = p === P - 1 ? 255 - acc : Math.round((b.material[k * nm + m] / (s || 1)) * 255);
-          weights[(j * n + i) * P + p] = Math.max(0, w);
-          acc += Math.max(0, w);
-        });
-      }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) heights[j * n + i] = Math.round(b.height[(j0 + j) * b.nx + i0 + i] * 100);
+      const look = sliceDressing(b, i0, j0, n);
       const nav = new Uint8Array(cells * cells);
       for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) nav[j * cells + i] = b.nav[(j0 + j) * cw + i0 + i];
       // биом-доминанта 8×8 (4 м) — для атмосферы и звука
@@ -91,7 +71,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
         bgrid.push(bi);
       }
       const ds = byChunk.get(id) || [];
-      const bin = Buffer.concat([Buffer.from(heights.buffer), Buffer.from(weights.buffer), Buffer.from(nav.buffer)]);
+      const bin = Buffer.concat([Buffer.from(heights.buffer), Buffer.from(look.ground.buffer), Buffer.from(look.shade.buffer), Buffer.from(nav.buffer)]);
       fs.writeFileSync(path.join(outDir, "chunks", `${id}.bin`), bin);
       const json = {
         id,
@@ -100,14 +80,13 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
         x: b.ox + ci * cs,
         z: b.oz + cj * cs,
         n,
-        palette: pal.map((m) => model.materialIds[m]),
         biomes: bgrid,
         doodads: ds.map((d) => ({ id: d.id, c: d.c, x: r2(d.x), y: r2(d.y), z: r2(d.z), r: r2(d.rot), s: r2(d.s), ...(d.sx ? { sx: r2(d.sx) } : {}), ...(d.solid ? {} : { ns: 1 }) })),
       };
       const js = JSON.stringify(json);
       fs.writeFileSync(path.join(outDir, "chunks", `${id}.json`), js);
       const tris = ds.reduce((a, d) => a + (lib.catalog[d.c]?.tris ?? 0), 0) + cells * cells * 2;
-      stats.push({ id, ci, cj, doodads: ds.length, tris, palette: json.palette, bytes: bin.length + js.length, gzBytes: zlib.gzipSync(bin).length + zlib.gzipSync(js).length });
+      stats.push({ id, ci, cj, doodads: ds.length, tris, palette: [...new Set(look.ground)].map((m) => b.dressing.order[m]), bytes: bin.length + js.length, gzBytes: zlib.gzipSync(bin).length + zlib.gzipSync(js).length });
     }
 
   const index = {
@@ -122,9 +101,10 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
     chunks: { x: chunksX, z: chunksZ },
     biomes: model.biomeIds.map((id) => {
       const bd = lib.biomes[id];
-      return { id, name: bd.name, color: bd.color, ambience: bd.ambience ?? {}, particles: bd.particles ?? [], vegetationTint: bd.vegetationTint ?? null };
+      return { id, name: bd.name, color: bd.color, ambience: bd.ambience ?? {}, particles: bd.particles ?? [], vegetationTint: bd.vegetationTint ?? null, flora: bd.flora ?? {} };
     }),
-    materials: Object.fromEntries(model.materialIds.map((id) => [id, { name: lib.materials[id].name, procedural: lib.materials[id].procedural, texture: lib.materials[id].texture ?? null, priority: lib.materials[id].priority }])),
+    groundOrder: b.dressing.order,
+    materials: Object.fromEntries(model.materialIds.map((id) => [id, { name: lib.materials[id].name, procedural: lib.materials[id].procedural, texture: lib.materials[id].texture ?? null, priority: lib.materials[id].priority, struct: lib.materials[id].struct, pal: lib.materials[id].pal, carpet: lib.materials[id].carpet, track: lib.materials[id].track }])),
     catalog: Object.fromEntries(Object.values(lib.catalog).map((c) => [c.id, { model: c.model, radius: c.radius, solid: c.solid }])),
     regions: model.regions.map((r) => ({ id: r.id, name: r.name, levelBand: r.levelBand, music: r.music, safe: !!r.raw.safe, shape: r.raw.shape })),
     playerSpawns: b.objects.playerSpawns,

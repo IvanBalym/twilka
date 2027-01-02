@@ -17,6 +17,7 @@ Assets come from the sibling repo `~/twilka-assets` (generators, `raw/`, `export
 
 - Recipes: `world/regions/*.jsonc`, biomes `world/biomes.jsonc`, decor `world/catalog.jsonc` + `world/sets.jsonc`
   (generated in twilka-assets, `tools/world_export.py`). Step types — `docs/WORLD_EDITOR.md`.
+- Ground look, raised grass, generated trees/mushrooms, footprints, how to add a biome: `docs/GROUND.md`.
 - `npm run world -- build|validate|stats` → `world/previews/REPORT.md`, `full.png`, `biome.png`, `height.png`, `walk.png`.
 - Dungeon floors are world instances: `world/instances/<id>/` (own `world.jsonc` + `regions/`, shared library),
   `npm run world -- build --world <id>` → `apps/client/public/worlds/<id>`; a zones.json entry with `"world": "<id>"`

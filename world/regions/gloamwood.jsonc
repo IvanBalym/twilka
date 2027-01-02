@@ -1,0 +1,15 @@
+// Gloamwood — luminous violet wood east of Pitchwood: giant mushrooms instead of trees, a bright pond.
+{
+  "region": { "id": "gloamwood", "name": "Gloamwood", "shape": { "polygon": [[82, -160], [190, -160], [190, 90], [82, 90]] }, "biome": "gloamwood", "edge": 18, "levelBand": [3, 5] },
+  "steps": [
+    { "hill": { "at": [146, 2], "radius": 15, "height": -1.9 } },
+    { "water": { "shape": { "polygon": [[134, -2], [140, -10], [154, -9], [158, 2], [152, 12], [138, 10]] }, "level": -0.6 } },
+    { "hill": { "at": [100, 8], "radius": 14, "height": 3 } },
+    { "hill": { "at": [150, -44], "radius": 14, "height": 3 } },
+    { "clearing": { "at": [130, -2], "radius": 15 } },
+    { "clearing": { "at": [138, 36], "radius": 11 } },
+    { "clearing": { "at": [128, -84], "radius": 11 } },
+    { "clearing": { "at": [100, -24], "radius": 7 } },
+    { "spawns_from_biome": { "count": 9, "minSpacing": 11, "levelBy": "flat" } }
+  ]
+}
