@@ -5,7 +5,7 @@
 // pave — real stones are laid by the client (flora/pave.ts).
 [
   {"id": "ice", "struct": "snow", "pal": ["#4f8fb0", "#9fd0e0", "#eefaff"]},
-  {"id": "grass_lush", "struct": "short", "pal": ["#2a4a1c", "#567c2c", "#98ab48"], "track": 3, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.34, "dry": "#a89a4c"},
+  {"id": "grass_lush", "struct": "short", "pal": ["#16371a", "#376729", "#7ea34a"], "track": 3, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.24, "dry": "#56772f"},
   {"id": "grass_dead", "struct": "short", "pal": ["#3c3320", "#7d6c3c", "#b6a364"], "track": 3, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.5, "dry": "#a08a5c"},
   {"id": "moss", "struct": "short", "pal": ["#173a1a", "#39691f", "#82993a"], "track": 3, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.3, "dry": "#7f8a3a"},
   {"id": "leaves", "struct": "litter", "pal": ["#2c1d12", "#644427", "#a07a48"], "track": 3, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.3, "dry": "#8a5a34"},
@@ -23,7 +23,7 @@
   {"id": "ash", "struct": "clods", "pal": ["#232328", "#55524f", "#8d8880"], "track": 8},
 
   // tall grass: dark roots, cold bright tips
-  {"id": "grass_tall", "name": "Высокая трава", "priority": 60, "struct": "tall", "pal": ["#0e2e14", "#3a7028", "#9cc452"], "carpet": 0.34, "under": "grass_lush", "track": 2, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.1, "dry": "#b3a650"},
+  {"id": "grass_tall", "name": "Высокая трава", "priority": 60, "struct": "tall", "pal": ["#0e2e14", "#3a7028", "#9cc452"], "carpet": 0.34, "under": "grass_lush", "track": 2, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.06, "dry": "#568434"},
   {"id": "grass_dark", "priority": 62, "struct": "tall", "pal": ["#04211a", "#1b5a34", "#63a95c"], "carpet": 0.32, "under": "moss", "track": 2, "bare": ["#3d2a19", "#75583a", "#a98a5e"], "bald": 0.12, "dry": "#5f8a5a"},
 
   // autumn

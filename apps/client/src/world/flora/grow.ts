@@ -19,12 +19,17 @@ export class Batch {
   private m: number[] = [];
   private c: number[] = [];
   private i: number[] = [];
+  private b: number[] = [];
+  private at: [number, number] | null = null;
+  /** foot of the plant being written: sight is sampled there, so a tree is never half in the dark */
+  anchor(x?: number, z?: number) { this.at = x === undefined ? null : [x, z!]; }
   get size() { return this.p.length / 3; }
   get triangles() { return this.i.length / 3; }
   /** row — palette row, wind — sway 0..1, shade — baked light, phase — random 0..1 per plant */
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, sprite: number, row: number, wind: number, tint: V3, shade = 1, phase = 0) {
     const l = Math.hypot(nx, ny, nz) || 1;
     this.p.push(x, y, z);
+    if (this.at) this.b.push((this.at[0] - x) * 1000, (this.at[1] - z) * 1000); else this.b.push(0, 0);
     this.n.push((nx / l) * 127, (ny / l) * 127, (nz / l) * 127, 0);
     this.u.push(Math.max(0, Math.min(65535, (u / 8) * 65535)), Math.max(0, Math.min(65535, v * 65535)));
     this.m.push(sprite, row, wind * 255, phase * 255);
@@ -40,6 +45,7 @@ export class Batch {
     g.setAttribute("aU", new THREE.BufferAttribute(new Uint16Array(this.u), 2, true));
     g.setAttribute("aM", new THREE.BufferAttribute(new Uint8Array(this.m), 4, false));
     g.setAttribute("aC", new THREE.BufferAttribute(new Uint8ClampedArray(this.c), 4, true));
+    g.setAttribute("aB", new THREE.BufferAttribute(new Int16Array(this.b), 2, false));
     g.setIndex(new THREE.BufferAttribute(this.size > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
     g.computeBoundingSphere();
     return g;
@@ -114,7 +120,7 @@ export function tree(b: Batch, r: Rnd, x: number, y: number, z: number, o: TreeR
   const lo = fir ? 0.27 : 0.42, wide = (36 + 8 * r()) * DEG, steep = 66 * DEG;
   for (let i = 0; i < o.tiers; i++) {
     const u = i / (o.tiers - 1), c = ax.at(mix(lo, 1, u)), g = mix(0.66, 1.05, u), k = h / 14;
-    const Rt = fir ? crown * (1 - u) ** 0.85 * (0.94 + 0.12 * r()) + 0.72 * k : crown * Math.sin(Math.PI * (0.2 + 0.7 * u)) ** 0.8;
+    const Rt = fir ? crown * (1 - u) ** 0.85 * (0.94 + 0.12 * r()) + (0.72 + 0.45 * u * u) * k : crown * Math.sin(Math.PI * (0.2 + 0.7 * u)) ** 0.8;
     skirt(b, r, [c[0], c[1] + (fir ? 0.3 : 0.55) * k, c[2]], Rt, fir ? mix(wide, steep, u) : mix(62 * DEG, 20 * DEG, u), Math.max(6, Math.round(o.seg * (1 - 0.3 * u))), Rt > 1.2 ? 3 : Rt > 0.6 ? 2 : 1,
       fir ? SPRITE.fir : SPRITE.broad, o.row, [o.tint[0] * g, o.tint[1] * g, o.tint[2] * g], mix(0.74, 1, u), 0.3 + 0.7 * u, i === o.tiers - 1);
   }

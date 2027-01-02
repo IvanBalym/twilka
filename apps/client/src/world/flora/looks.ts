@@ -98,7 +98,7 @@ export function getLooks(index: WorldIndex): Looks {
     bald: index.groundOrder.map((id) => index.materials[id].bald ?? 0),
     structOf: index.groundOrder.map((id) => STRUCTS.indexOf(index.materials[id].struct)),
     row: (biome, kind) => nm + Math.max(0, biome) * ROWS + kind,
-    plants: plantMaterial(s.plants, palette, h, time),
+    plants: plantMaterial(s.plants, palette, h, time, s.noise, index.groundOrder.map((id) => { const m = index.materials[id], d = new THREE.Color(m.dry ?? "#000000"); return new THREE.Vector4(d.r, d.g, d.b, m.dry ? 1 : 0); })),
     water: waterMaterial(s.noise, palette, h, time),
     glow: new THREE.Color(shiny),
   };
@@ -115,7 +115,7 @@ type Shader = THREE.WebGLProgramParametersWithUniforms;
 function patch(mat: THREE.MeshLambertMaterial, key: string, xray: boolean, f: (s: Shader) => void) {
   mat.onBeforeCompile = f;
   mat.customProgramCacheKey = () => key;
-  return addSight(mat, xray);
+  return addSight(mat, xray, key.startsWith("plants"));
 }
 
 // ---------------------------------------------------------------- ground
@@ -208,14 +208,15 @@ vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k, vec2 macro) {
 
 // ---------------------------------------------------------------- plants
 
-function plantMaterial(sprites: THREE.DataArrayTexture, palette: THREE.DataTexture, palH: number, time: { value: number }) {
+function plantMaterial(sprites: THREE.DataArrayTexture, palette: THREE.DataTexture, palH: number, time: { value: number }, noise: THREE.DataTexture, wear: THREE.Vector4[]) {
+  const nm = wear.length;
   // alpha to coverage: soft leaf edges from MSAA, no sorting, no blending
   // custom blending = plain overwrite, but keeps the canvas opaque: otherwise the page shines through leaf edges
   const mat = new THREE.MeshLambertMaterial({
     alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });
   return patch(mat, `plants-${palH}`, true, (s) => {
-    Object.assign(s.uniforms, { uSprite: { value: sprites }, uPalette: { value: palette }, uTime: time });
+    Object.assign(s.uniforms, { uSprite: { value: sprites }, uPalette: { value: palette }, uTime: time, uNoise: { value: noise }, uWear: { value: wear } });
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>
 attribute vec2 aU;
@@ -224,9 +225,20 @@ uniform float uTime;
 varying vec2 vU;
 varying vec4 vC;
 varying float vPhase;
-flat varying vec2 vKind;`)
+flat varying vec2 vKind;
+uniform sampler2D uNoise;
+uniform vec4 uWear[${nm}];
+varying vec4 vWear;
+varying vec3 vDrift;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
   vU = vec2(aU.x * 8.0, aU.y); vC = aC; vKind = aM.xy; vPhase = aM.w / 255.0;
+  vWear = vec4(0.0); vDrift = vec3(1.0);
+  if (aM.y < ${nm}.0 - 0.5 && aM.x > 4.5) { // grass of a ground material: the same patches as in the ground shader
+    vec2 at = position.xz, macro = 0.78 * textureLod(uNoise, at * 0.031 + 0.37, 0.0).rg + 0.22 * textureLod(uNoise, at * 0.19, 0.0).gr, slow = textureLod(uNoise, at * 0.0113, 0.0).rg;
+    vWear = uWear[int(aM.y + 0.5)];
+    vWear.a *= 0.68 * smoothstep(0.54, 0.7, macro.r);
+    vDrift = vec3(1.0) + vec3(0.5, 0.26, -0.24) * (slow.r - 0.5) + vec3(0.34) * (slow.g - 0.5);
+  }
   float sway = aM.z / 255.0, t = uTime * 1.5 + position.x * 0.35 + position.z * 0.3;
   transformed.x += sway * (0.09 * sin(t) + 0.035 * sin(t * 2.7));
   transformed.z += sway * 0.05 * sin(t * 0.8 + 1.0);`);
@@ -239,13 +251,16 @@ varying vec2 vU;
 varying vec4 vC;
 varying float vPhase;
 flat varying vec2 vKind;
+varying vec4 vWear;
+varying vec3 vDrift;
 ${RAMP}`)
       .replace("#include <map_fragment>", `
   vec4 tx = texture(uSprite, vec3(vU, vKind.x));
   float cut = clamp((tx.a - 0.45) / max(fwidth(tx.a), 0.06) + 0.5, 0.0, 1.0);
   if (cut < 0.08) discard;
   int kind = int(vKind.x + 0.5), row = int(vKind.y + 0.5);
-  vec3 leaf = ramp(vKind.y, tx.r) * vC.rgb;
+  vec3 leaf = ramp(vKind.y, tx.r);
+  leaf = mix(leaf, vWear.rgb * (0.3 + 1.05 * tx.r), vWear.a) * vDrift * vC.rgb;
   vec4 accent = texelFetch(uPalette, ivec2(3, row), 0);
   float shines = 1.0 - texelFetch(uPalette, ivec2(0, row), 0).a, shine = 0.0;
   if (kind < 2) leaf = mix(leaf, accent.rgb * (0.66 + 0.4 * tx.r), step(0.01, accent.a) * (1.0 - shines) * smoothstep(0.96 - accent.a, 1.04 - accent.a, tx.g) * smoothstep(0.14, 0.4, tx.r));

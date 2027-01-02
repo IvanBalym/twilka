@@ -9,7 +9,7 @@ start-up (`flora/paint.ts`, ~1 s), plants are grown per chunk, so a new biome co
 1. **Bed** — below the water plane, `shoreMaterial` pebbles.
 2. **Plain** — short grass, litter, moss, soil, snow: flat, quiet, units read well on it.
 3. **Carpet** — a material with `carpet` (metres) in `world/ground.jsonc`. The builder (`packages/world/src/dress.ts`) lifts
-   its nodes and everything standing on them; the client hangs a fringe of blades along the edge. Carpets are trimmed from
+   its nodes and everything standing on them; the client breaks the edge with single tussocks that start at different depths. Carpets are trimmed from
    roads, water, steep slopes, buildings and interactables; there they turn into the `under` material.
 
 Roads have a negative `carpet`: they are trodden 16 cm into the ground. Pavements are geometry: the mesh of the bed lies 10 cm

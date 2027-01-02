@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import zlib from "zlib";
+import { NAV_LOW } from "@twilka/shared";
 import type { Baked } from "./bake";
 import { sliceDressing } from "./dress";
 
@@ -60,7 +61,7 @@ export function writeOutput(b: Baked, outDir: string): ChunkStat[] {
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) heights[j * n + i] = Math.round(b.height[(j0 + j) * b.nx + i0 + i] * 100);
       const look = sliceDressing(b, i0, j0, n);
       const nav = new Uint8Array(cells * cells);
-      for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) nav[j * cells + i] = b.nav[(j0 + j) * cw + i0 + i];
+      for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) { const k = (j0 + j) * cw + i0 + i; nav[j * cells + i] = b.nav[k] || (b.tall[k] ? 0 : NAV_LOW); }
       // биом-доминанта 8×8 (4 м) — для атмосферы и звука
       const bgrid: number[] = [];
       const step = Math.round(4 / b.res);

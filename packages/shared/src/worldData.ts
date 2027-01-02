@@ -207,6 +207,13 @@ export class ChunkField {
     const a = h[j * n + i], b = h[j * n + i + 1], d = h[(j + 1) * n + i], e = h[(j + 1) * n + i + 1];
     return ((a * (1 - tx) + b * tx) * (1 - tz) + (d * (1 - tx) + e * tx) * tz) / 100;
   }
+  /** solid and tall: blocks sight (low things — barrels, fences, lanterns — are NAV_LOW: they only block walking) */
+  opaqueAt(x: number, z: number): boolean {
+    const c = this.chunkAt(x, z);
+    if (!c) return false;
+    const cells = c.n - 1, i = Math.floor((x - c.x) / this.index.res), j = Math.floor((z - c.z) / this.index.res);
+    return i >= 0 && j >= 0 && i < cells && j < cells && c.nav[j * cells + i] === 0;
+  }
   /** Ячейка навигации: 0 стена, 1 проходимо, 2 мелководье; вне загруженного — 0 */
   navAt(x: number, z: number): number {
     const c = this.chunkAt(x, z);
@@ -215,7 +222,8 @@ export class ChunkField {
     const i = Math.floor((x - c.x) / this.index.res);
     const j = Math.floor((z - c.z) / this.index.res);
     if (i < 0 || j < 0 || i >= cells || j >= cells) return 0;
-    return c.nav[j * cells + i];
+    const v = c.nav[j * cells + i];
+    return v === NAV_LOW ? 0 : v;
   }
   /** Доминирующий биом в точке (сетка 4 м) */
   biomeAt(x: number, z: number): number {
@@ -229,6 +237,8 @@ export class ChunkField {
 }
 
 export const SHALLOW_SPEED_MULT = 0.6;
+/** stored nav value of a cell that stops feet but not eyes */
+export const NAV_LOW = 3;
 
 /**
  * Навигация по ячейкам 0.5 м. Препятствия в данных уже «раздуты» на радиус героя,
@@ -470,10 +480,10 @@ export const SIGHT_RANGE = 26; // m
 export const SIGHT_STEP = 0.5; // m along a sight ray
 export const SIGHT_DROP = 2.0; // m: a blocked cell this far below the eye (a cliff edge seen from above) doesn't block
 
-/** Does the nav cell at (x, z) block sight for an eye at ground height eyeY? Walls, trunks, rocks, buildings and
- *  cliffs do; open water (blocked for walking) and drops below the feet don't. Unloaded cells don't block. */
+/** Does the nav cell at (x, z) block sight for an eye at ground height eyeY? Walls, trunks, big rocks, buildings and
+ *  cliffs do; low or see-through things (NAV_LOW), open water (blocked for walking) and drops below the feet don't. Unloaded cells don't block. */
 export function sightBlocked(field: ChunkField, waters: WorldIndex["waters"], x: number, z: number, eyeY: number): boolean {
-  if (!field.chunkAt(x, z) || field.navAt(x, z) !== 0) return false;
+  if (!field.opaqueAt(x, z)) return false;
   const h = field.heightAt(x, z);
   if (h < eyeY - SIGHT_DROP) return false;
   for (const w of waters ?? []) if (h < w.level && shapeSdf(w.shape, x, z) < 0) return false;

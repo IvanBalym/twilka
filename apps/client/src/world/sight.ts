@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { worldClient, useWorld } from "./worldClient";
-import { CELL, Veil, rayBlocker } from "./veil";
+import { CELL, NUDGE, Veil, rayFading, sightObjects } from "./veil";
 
 /** ?nosight: both effects off (art checks: tools/shots --no-sight measures lighting without the gameplay overlay) */
 const ENABLED = typeof location === "undefined" || !new URLSearchParams(location.search).has("nosight");
@@ -13,9 +13,9 @@ let fieldRef: typeof worldClient.field = null;
 let lastCount = 0;
 let instant = false;
 const interval = 100;
-function texture(v: Veil) {
-  const t = new THREE.DataTexture(v.data, v.width, v.height, THREE.RGBAFormat);
-  t.magFilter = t.minFilter = THREE.LinearFilter;
+function texture(v: Veil, data: Uint8Array<ArrayBuffer>, filter: THREE.MagnificationTextureFilter) {
+  const t = new THREE.DataTexture(data, v.width, v.height, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = filter;
   t.needsUpdate = true;
   return t;
 }
@@ -31,6 +31,7 @@ const U = {
   uSightCam: { value: new THREE.Vector3() },
   uSightFwd: { value: new THREE.Vector3(0, 0, -1) },
   uSightLos: { value: null as THREE.DataTexture | null },
+  uSightObj: { value: null as THREE.DataTexture | null },
   uSightBounds: { value: new THREE.Vector4() },
   uSightMix: { value: 0 },
   uSightOn: { value: 0 }, // 0 until the first ray pass (no darkening while loading)
@@ -38,7 +39,20 @@ const U = {
   uXrayR: { value: 0 }, // circle radius, px
 };
 
-const VERT_HEAD = "varying vec3 vSightW;";
+const SAMPLERS = `
+uniform sampler2D uSightLos;
+uniform vec4 uSightBounds;
+uniform float uSightMix;`;
+/** vSightV: visibility and exploration of the whole object; z = 1 when they are valid */
+const VERT_HEAD = `varying vec3 vSightW;
+varying vec3 vSightV;
+uniform highp sampler2D uSightObj;${SAMPLERS}
+void sightAt(vec2 foot, bool always) {
+  vec2 at = foot + ${NUDGE} - uSightBounds.xy;
+  vec4 o = texelFetch(uSightObj, ivec2(floor(at / ${CELL.toFixed(1)})), 0), g = textureLod(uSightLos, at * uSightBounds.zw, 0.0);
+  vec2 thing = vec2(mix(o.r, o.g, uSightMix), mix(o.b, o.a, uSightMix)), ground = vec2(mix(g.r, g.g, uSightMix), mix(g.b, g.a, uSightMix));
+  vSightV = vec3(max(thing, ground), always || o.a > 0.0 ? 1.0 : 0.0);
+}`;
 const VERT_BODY = `
   {
     vec4 sightP = vec4(transformed, 1.0);
@@ -46,15 +60,19 @@ const VERT_BODY = `
       sightP = instanceMatrix * sightP;
     #endif
     vSightW = (modelMatrix * sightP).xyz;
+    vSightV = vec3(0.0);
+    #ifdef USE_INSTANCING
+      sightAt((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz, false);
+    #endif
   }`;
+/** grown plants: many objects in one mesh, each vertex knows its foot */
+const VERT_FOOT = "\n  sightAt(position.xz + aB * 0.001, true);";
 const FRAG_HEAD = `
 varying vec3 vSightW;
+varying vec3 vSightV;
 uniform vec3 uSightHero;
 uniform vec3 uSightCam;
-uniform vec3 uSightFwd;
-uniform sampler2D uSightLos;
-uniform vec4 uSightBounds;
-uniform float uSightMix;
+uniform vec3 uSightFwd;${SAMPLERS}
 uniform float uSightOn;
 uniform vec2 uXrayPx;
 uniform float uXrayR;
@@ -70,23 +88,36 @@ const FRAG_XRAY = `
       if (sightNoise(gl_FragCoord.xy) > keep) discard;
     }
   }`;
-const FRAG_LOS = `
+/**
+ * ground: the edge of a shadow softens with the distance from the hero (penumbra, four samples).
+ * walls: sampled a metre closer to the hero, so the face he looks at is lit.
+ */
+const fragLos = (standing: boolean) => `
   if (uSightOn > 0.5) {
-    vec2 uv = (vSightW.xz - uSightBounds.xy) * uSightBounds.zw;
-    vec4 fogState = texture2D(uSightLos, uv);
-    float visibleNow = smoothstep(0.0, 1.0, mix(fogState.r, fogState.g, uSightMix));
-    float explored = mix(fogState.b, fogState.a, uSightMix);
-    float value = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
-    vec3 memory = mix(gl_FragColor.rgb, vec3(value), .75) * vec3(.19,.26,.39) + vec3(.012,.019,.035);
-    vec3 veilColor = mix(vec3(.004,.006,.014), memory, explored);
-    gl_FragColor.rgb = mix(veilColor, gl_FragColor.rgb, visibleNow);
+    vec2 seen;
+    if (vSightV.z > 0.5) seen = vSightV.xy;
+    else {
+      vec2 to = uSightHero.xz - vSightW.xz;
+      float far = length(to), soft = 0.35 + 0.035 * far;
+      vec2 at = vSightW.xz${standing ? " + to / max(far, 0.01) * min(far, 1.0)" : ""};
+      vec2 a = soft * vec2(0.38, 0.92), b = vec2(a.y, -a.x);
+      #define SIGHT_TAP(o) texture2D(uSightLos, (at + (o) - uSightBounds.xy) * uSightBounds.zw)
+      vec4 s = SIGHT_TAP(a) + SIGHT_TAP(-a) + SIGHT_TAP(b) + SIGHT_TAP(-b);
+      s *= 0.25;
+      seen = vec2(mix(s.r, s.g, uSightMix), mix(s.b, s.a, uSightMix));
+    }
+    float light = smoothstep(0.02, 0.85, seen.x), value = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
+    // remembered places: cold dusk with shapes still readable; unknown ones: silhouettes
+    vec3 dusk = mix(gl_FragColor.rgb, vec3(value), .5) * vec3(.27,.34,.47) + vec3(.006,.010,.020);
+    gl_FragColor.rgb = mix(dusk * mix(.3, 1.0, smoothstep(0.0, 0.5, seen.y)), gl_FragColor.rgb, light);
   }`;
 
 /**
  * Add the sight effects to a material (chains an existing onBeforeCompile).
  * xray: dissolves in the see-through circle (environment meshes, not the ground).
+ * feet: the geometry has aB, the offset from a vertex to the foot of its object (mm).
  */
-export function addSight<M extends THREE.Material>(mat: M, xray: boolean): M {
+export function addSight<M extends THREE.Material>(mat: M, xray: boolean, feet = false): M {
   if (mat.userData.sight) return mat;
   mat.userData.sight = true;
   const prev = mat.onBeforeCompile;
@@ -96,12 +127,12 @@ export function addSight<M extends THREE.Material>(mat: M, xray: boolean): M {
     prev.call(mat, shader, renderer);
     Object.assign(shader.uniforms, U);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n${VERT_HEAD}`)
-      .replace("#include <project_vertex>", `#include <project_vertex>${VERT_BODY}`);
+      .replace("#include <common>", `#include <common>\n${feet ? "attribute vec2 aB;\n" : ""}${VERT_HEAD}`)
+      .replace("#include <project_vertex>", `#include <project_vertex>${VERT_BODY}${feet ? VERT_FOOT : ""}`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${FRAG_HEAD}`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>${xray ? FRAG_XRAY : ""}`)
-      .replace("#include <tonemapping_fragment>", `${FRAG_LOS}\n#include <tonemapping_fragment>`);
+      .replace("#include <tonemapping_fragment>", `${fragLos(xray)}\n#include <tonemapping_fragment>`);
   };
   mat.customProgramCacheKey = () => `${baseKey}|sight${xray ? "x" : ""}`;
   mat.needsUpdate = true;
@@ -146,7 +177,9 @@ export function updateSight(camera: THREE.Camera, gl: THREE.WebGLRenderer, x: nu
     veil = maps.get(id) ?? new Veil(index.bounds);
     maps.set(id, veil);
     U.uSightLos.value?.dispose();
-    U.uSightLos.value = texture(veil);
+    U.uSightObj.value?.dispose();
+    U.uSightLos.value = texture(veil, veil.data, THREE.LinearFilter);
+    U.uSightObj.value = texture(veil, veil.objects, THREE.NearestFilter);
     U.uSightBounds.value.set(index.bounds[0], index.bounds[1], 1 / (veil.width * CELL), 1 / (veil.height * CELL));
   }
   const elapsed = now - lastAt;
@@ -154,7 +187,8 @@ export function updateSight(camera: THREE.Camera, gl: THREE.WebGLRenderer, x: nu
   const jump = changed || moved > 4 || elapsed < 0;
   U.uSightMix.value = instant ? 1 : THREE.MathUtils.smoothstep(elapsed, 0, interval);
   if (!jump && (elapsed < interval || (moved < .08 && field.chunks.size === lastCount))) return;
-  veil!.cast(x, z, rayBlocker(field, y), jump);
+  const objects = [...field.chunks.values()].filter((c) => c.x < x + 32 && c.z < z + 32 && c.x + index.chunkSize > x - 32 && c.z + index.chunkSize > z - 32).map((c) => sightObjects(field, c));
+  veil!.cast(x, z, rayFading(field, y), jump, objects);
   instant = jump;
   lastX = x;
   lastZ = z;
@@ -163,4 +197,5 @@ export function updateSight(camera: THREE.Camera, gl: THREE.WebGLRenderer, x: nu
   U.uSightMix.value = jump ? 1 : 0;
   U.uSightOn.value = 1;
   U.uSightLos.value!.needsUpdate = true;
+  U.uSightObj.value!.needsUpdate = true;
 }

@@ -55,6 +55,8 @@ export interface Baked {
   material: Uint8Array; // nm на узел, 0..255
   /** навигация: на клетку (nx-1)×(nz-1): 0 — стена, 1 — проходимо, 2 — мелководье */
   nav: Uint8Array;
+  /** 1 — the cell blocks sight too */
+  tall: Uint8Array;
   doodads: Doodad[];
   spawns: SpawnOut[];
   objects: {
@@ -301,25 +303,34 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
       let f = step > MAX_STEP ? 0 : wd > SHALLOW_DEPTH ? 0 : wd > 0.05 ? 2 : 1;
       nav[j * cw + i] = f;
     }
-  const blockCircle = (x: number, z: number, r: number) => {
+  // what stops the eye: barrels, fences, wells and lanterns stop only feet; a trunk hides less than its walking circle
+  const tall = new Uint8Array(cw * ch);
+  for (let k = 0; k < tall.length; k++) tall[k] = nav[k] ? 0 : 1;
+  const SEE_THROUGH = /^(prop_(lantern|signpost|well|torch|cart|crane|derrick|banner|trophy|grave_lantern|pipe|rail|campfire|minecart)|bld_(fence|market_stall|dock|bridge|watchtower)|veg_(bush|tree_dead|spruce_dead))_/;
+  const blockCircle = (x: number, z: number, r: number, eye = r) => {
     const i0 = Math.floor((x - r - minX) / res), i1 = Math.ceil((x + r - minX) / res);
     const j0 = Math.floor((z - r - minZ) / res), j1 = Math.ceil((z + r - minZ) / res);
     for (let j = Math.max(0, j0); j <= Math.min(ch - 1, j1); j++)
       for (let i = Math.max(0, i0); i <= Math.min(cw - 1, i1); i++) {
         const cx = minX + (i + 0.5) * res, cz = minZ + (j + 0.5) * res;
-        if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r) nav[j * cw + i] = 0;
+        const q = (cx - x) ** 2 + (cz - z) ** 2;
+        if (q <= r * r) nav[j * cw + i] = 0;
+        if (q <= eye * eye) tall[j * cw + i] = 1;
       }
   };
   // препятствия «раздуваем» на радиус героя: навигация — для центра юнита
   const UNIT_R = 0.45;
-  for (const d of doodads) if (d.solid) blockCircle(d.x, d.z, d.r + UNIT_R);
+  for (const d of doodads) if (d.solid) {
+    const c = model.lib.catalog[d.c], short = SEE_THROUGH.test(d.c) || (c?.height ?? 2) * d.s < 1.7, tree = c?.tags?.includes("tree");
+    blockCircle(d.x, d.z, d.r + UNIT_R, short ? 0 : tree ? Math.max(0.45, d.r * 0.8) : d.r + 0.2);
+  }
   // modular cliff walls: the face sticks out up to 0.7 m in front of the contour
   if (model.cliffWalls.length)
     for (let j = 0; j < ch; j++)
       for (let i = 0; i < cw; i++)
-        if (model.cliffWallDist(minX + (i + 0.5) * res, minZ + (j + 0.5) * res) < 0.6 + UNIT_R) nav[j * cw + i] = 0;
+        if (model.cliffWallDist(minX + (i + 0.5) * res, minZ + (j + 0.5) * res) < 0.6 + UNIT_R) nav[j * cw + i] = 0, tall[j * cw + i] = 1;
   for (const b of objects.buildings) blockCircle(b.x, b.z, Math.max(b.w, b.d) * 0.55 + UNIT_R);
-  for (const it of objects.interactables) if (["campfire", "stash", "altar", "merchant", "npc"].includes(it.type)) blockCircle(it.x, it.z, (it.type === "npc" ? 0.4 : 0.8) + UNIT_R);
+  for (const it of objects.interactables) if (["campfire", "stash", "altar", "merchant", "npc"].includes(it.type)) blockCircle(it.x, it.z, (it.type === "npc" ? 0.4 : 0.8) + UNIT_R, 0);
   // чаща: правила с blocks делают местность сплошной стеной
   const thicketRules: { b: number; rule: DoodadRule }[] = [];
   model.biomeIds.forEach((bid, bi) => (lib.biomes[bid].doodads || []).forEach((rule) => rule.blocks && thicketRules.push({ b: bi, rule })));
@@ -336,7 +347,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
         }
         let t = 0;
         for (let q = 0; q < nb; q++) t += perBiome[q] * biome[k * nb + q];
-        if (t > 0.55) nav[j * cw + i] = 0;
+        if (t > 0.55) nav[j * cw + i] = 0, tall[j * cw + i] = 1;
       }
   }
 
@@ -349,7 +360,7 @@ export function bake(model: WorldModel, edits: EditOp[] = [], log = (s: string) 
   }
 
   // 9) the look of the ground. Lifts carpets, so it runs after the navigation (the lift never blocks anyone)
-  const baked = { model, res, nx, nz, ox: minX, oz: minZ, height, water, slope, pathDist, roadDist, cliffDist, biome, material, nav, doodads, spawns, objects, warnings };
+  const baked = { model, res, nx, nz, ox: minX, oz: minZ, height, water, slope, pathDist, roadDist, cliffDist, biome, material, nav, tall, doodads, spawns, objects, warnings };
   return { ...baked, dressing: dress(baked) };
 }
 

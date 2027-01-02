@@ -263,11 +263,11 @@ export function paintPlants(): { data: Uint8Array; layers: number } {
   }
   const gills = pair(0.2, N);
   for (let i = 0; i < 32; i++) { gills[0].fillStyle = rg(0.6 + 0.3 * r(), 0.67 + 0.22 * r()); gills[0].fillRect(i * 8, 0, 4, N); }
-  // hanging edge of a carpet: top = root on the carpet, bottom = tip on the lower ground
-  const fringe = pair(0.3, 0);
-  for (let i = 0; i < 420; i++) {
-    const t = i / 420, x = r() * N, y0 = 4 + r() * 120 * (1 - t * 0.5), l = Math.min(252 - y0, 70 + 110 * r()), v = 0.2 + 0.36 * t + 0.4 * r(), a = Math.PI / 2 + 0.2 + (r() - 0.5) * 0.5, b = (r() - 0.5) * 26;
-    around(x, 70, (X) => blade(fringe[0], X, y0, a, l, 6, b, [v * 0.42, 0], [v * 1.15, 0], fringe[1]));
+  // tussock for the edges of a carpet: the same blades as the painted tall grass; top = roots, bottom = tips
+  const fringe = pair(0.2, 0);
+  for (let i = 0; i < 62; i++) {
+    const t = i / 62, k = (r() - 0.5) * 2, x = 128 + k * 62, y0 = 6 + r() * 70 * (1 - t * 0.5), l = Math.min(246 - y0, (110 + 135 * r()) * (1 - 0.35 * Math.abs(k))), v = 0.22 + 0.34 * t + 0.34 * r();
+    blade(fringe[0], x, y0, Math.PI / 2 - k * 0.42 + (r() - 0.5) * 0.35, l, 7, k * 16, [v * 0.42, 0], [v * 1.12, 0], fringe[1]);
   }
   const tuft = pair(0.12, 0);
   for (let i = 0; i < 34; i++) { const k = (r() - 0.5) * 2; blade(tuft[0], 128 + k * 34, 255, -Math.PI / 2 + k * 0.62 + (r() - 0.5) * 0.2, 120 + 125 * r() * (1 - 0.4 * Math.abs(k)), 6, k * 22, [0.06, 0], [0.45 + 0.6 * r(), 0], tuft[1]); }

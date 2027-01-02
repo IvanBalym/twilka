@@ -32,6 +32,7 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
     const low = [3, 6, 9].some((q) => { const g = index.materials[index.groundOrder[field.groundAt(d.x, d.z - q)]]; return !!g && (!!g.pave || (g.carpet ?? 0) < 0); }) ? 0.72 : 1;
     const r = mulberry(Math.round(d.x * 100) * 73856093 ^ Math.round(d.z * 100) * 19349663);
     const bi = Math.max(0, field.biomeAt(d.x, d.z)), row = (k: number) => looks.row(bi, k), f = index.biomes[bi]?.flora ?? {}, b = batchAt(d.x, d.z), { x, y, z, s } = d, sz = sizeOf(model);
+    b.anchor(d.x, d.z); // one object — one visibility (sight.ts)
     const q = 0.86 + 0.24 * r(), set = tints[bi], own = set?.length ? set[Math.floor(r() * set.length)] : WHITE, tint: V3 = [own[0] * q * (0.94 + 0.12 * r()), own[1] * q, own[2] * q * (0.92 + 0.16 * r())];
     const seg = near ? 10 : 7, sides = near ? 6 : 4, tiers = near ? 8 : 6;
     if (model.startsWith("gen_shroom")) {
@@ -57,6 +58,7 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
     }
   }
 
+  for (const b of squares) b.anchor();
   pave(chunk, index, near, batchAt, (x, z) => localHeight(chunk, index.res, x, z), (x, z) => shadeAt(chunk, index.res, x, z));
   const out: Batch[] = [...squares];
   if (near) {
@@ -86,6 +88,7 @@ function sprinkle(chunk: WorldChunk, field: ChunkField, looks: Looks, batchAt: (
       const bi = Math.max(0, field.biomeAt(x, z)), y = height(x, z);
       if (index.waters.length && index.waters.some((a) => y < a.level + 0.05 && shapeSdf(a.shape, x, z) < 1)) continue;
       const f = index.biomes[bi]?.flora ?? {}, b = batchAt(x, z), light = shadeAt(chunk, index.res, x, z), row = (k: number) => looks.row(bi, k), st = mat.struct, tall = st === "tall", green = tall || st === "short", path = st === "clods" || (st === "snow" && (mat.carpet ?? 0) < 0);
+      b.anchor(x, z);
       const meadow = talls[0] ?? row(ROW.fir), g = cluster(x, z), many = g > 0.56 ? 2.4 : g < 0.42 ? 0.25 : 1, k = 0.85 + 0.3 * r(), tone: V3 = [k, k, k], snowy = st === "snow";
       // laid grass
       if (green && w < 0.03 * many) patch(b, r, x, z, 1.3 + 1.3 * r(), SPRITE.matted, m, [k * 1.12, k * 1.06, k * 0.86], light, height);
@@ -145,29 +148,35 @@ function outline(chunk: WorldChunk, index: WorldIndex): P2[][] {
   return lines;
 }
 
-/** ribbon of hanging blades: roots on the carpet, tips on the lower ground */
+/**
+ * Edge of a carpet: single tussocks, not a trim. They start at different depths inside the carpet, lean partly outwards
+ * and partly the way the painted grass is combed (down the screen), and hang over the border by different lengths.
+ */
 function fringe(b: Batch, line: P2[], chunk: WorldChunk, index: WorldIndex) {
-  const n = line.length, closed = line[0] === line[n - 1], res = index.res;
-  let u = 0, prev = -1, turn = 0;
-  for (let i = 0; i < n; i++) {
-    const A = line[i ? i - 1 : closed ? n - 2 : 0], B = line[i < n - 1 ? i + 1 : closed ? 1 : n - 1], P = line[i];
-    const dx = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dx, dz) || 1, ox = -dz / l, oz = dx / l;
-    const out = coverAt(chunk, index, P[0] + ox * 0.3, P[1] + oz * 0.3) > coverAt(chunk, index, P[0] - ox * 0.3, P[1] - oz * 0.3) ? -1 : 1;
-    const X = ox * out, Z = oz * out, at = (d: number): P2 => [P[0] + X * d, P[1] + Z * d];
-    if (i) u += Math.hypot(P[0] - line[i - 1][0], P[1] - line[i - 1][1]);
-    // edges turned away from the camera show only the tips
-    const w = (0.22 + 0.62 * cluster(P[0] * 2.2, P[1] * 2.2)) * (Z < -0.3 ? 0.6 : 1), R = at(-0.42), M = at(0.02), E = at(w);
-    let m = groundRow(chunk, index, ...at(-0.6));
-    if (!thickness(index, m)) m = groundRow(chunk, index, ...at(-1));
-    const lay = Math.floor(u / 11.2);
-    if (!thickness(index, m) || index.materials[index.groundOrder[m]].struct !== "tall") { prev = -1; continue; }
-    const k = b.size, top = localHeight(chunk, res, ...R), t = (u % 11.2) / 1.6, g = shadeAt(chunk, res, ...P);
-    b.v(R[0], top + 0.03, R[1], 0, 1, 0, t, 0.02, SPRITE.fringe, m, 0.2, WHITE, g);
-    b.v(M[0], top + 0.07, M[1], X * 0.1, 1, Z * 0.1, t, 0.42, SPRITE.fringe, m, 0.3, WHITE, g);
-    b.v(E[0], Math.min(top - 0.02, localHeight(chunk, res, ...E) + 0.05), E[1], X * 0.25, 1, Z * 0.25, t, 0.98, SPRITE.fringe, m, 0.25, WHITE, g);
-    if (prev >= 0 && turn === lay) for (let j = 0; j < 2; j++) { if (out < 0) b.quad(prev + j, k + j, prev + j + 1, k + j + 1); else b.quad(k + j, prev + j, k + j + 1, prev + j + 1); }
-    prev = k;
-    turn = lay;
+  const n = line.length, res = index.res, h = (x: number, z: number) => localHeight(chunk, res, x, z);
+  for (let i = 1; i < n; i++) {
+    const A = line[i - 1], B = line[i], dx = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dx, dz);
+    if (l < 1e-3) continue;
+    const cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2, ox = -dz / l, oz = dx / l;
+    const out = coverAt(chunk, index, cx + ox * 0.3, cz + oz * 0.3) > coverAt(chunk, index, cx - ox * 0.3, cz - oz * 0.3) ? -1 : 1, X = ox * out, Z = oz * out;
+    const r = mulberry(Math.round(cx * 64) * 73856093 ^ Math.round(cz * 64) * 19349663), wild = cluster(cx * 1.7, cz * 1.7);
+    let m = groundRow(chunk, index, cx - X * 0.6, cz - Z * 0.6);
+    if (!thickness(index, m)) m = groundRow(chunk, index, cx - X, cz - Z);
+    if (!thickness(index, m) || index.materials[index.groundOrder[m]].struct !== "tall") continue;
+    // three depths: over the border, on it, and well inside the carpet; fewer and fewer inwards
+    for (let q = l * (5 + 5 * wild); q > 0; q--) {
+      if (q < 1 && r() > q) break;
+      const t = r(), depth = r() < 0.55 ? 0.05 + 0.35 * r() : 0.35 + 1.5 * r() * r(), reach = (0.55 + 0.55 * r()) * (0.75 + 0.6 * wild), w = (0.5 + 0.45 * r()) * (Z < -0.3 ? 0.8 : 1);
+      const px = A[0] + dx * t - X * depth, pz = A[1] + dz * t - Z * depth;
+      // direction: outwards near the border, combed deeper inside
+      const k = Math.min(1, depth / 1.1), a = Math.atan2(Z, X), c = Math.cos(a) * (1 - k) + (r() - 0.5) * 0.7, d = Math.sin(a) * (1 - k) + 0.35 + 0.65 * k + (r() - 0.5) * 0.5, L = Math.hypot(c, d) || 1, ux = c / L, uz = d / L;
+      const ex = px + ux * reach, ez = pz + uz * reach, mx = px + ux * reach * 0.5, mz = pz + uz * reach * 0.5, top = h(px, pz), g = shadeAt(chunk, res, px, pz), v0 = b.size, tone = 0.86 + 0.24 * r();
+      const row = (x: number, z: number, y: number, v: number, ww: number, wind: number) => { for (const e of [-1, 1]) b.v(x - uz * e * ww, y, z + ux * e * ww, ux * 0.15, 1, uz * 0.15, e < 0 ? 0.01 : 0.99, v, SPRITE.fringe, m, wind, [tone, tone, tone], g); };
+      row(px, pz, top + 0.02, 0.01, w * 0.5, 0.05);
+      row(mx, mz, Math.max(h(mx, mz), top - 0.1) + 0.11, 0.5, w * 0.55, 0.25);
+      row(ex, ez, Math.min(top + 0.02, h(ex, ez) + 0.05), 0.99, w * 0.6, 0.3);
+      b.quad(v0 + 1, v0, v0 + 3, v0 + 2); b.quad(v0 + 3, v0 + 2, v0 + 5, v0 + 4);
+    }
   }
 }
 
