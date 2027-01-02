@@ -9,7 +9,7 @@ import { House, InteractableView } from "../scene/Environment";
 import { setGroundProvider } from "../scene/ground";
 import { buildTerrain } from "./terrain";
 import { getLooks, groundMaterial } from "./flora/looks";
-import { buildPlants, buildWater, isGrown } from "./flora/chunk";
+import { buildWater, growPlants, isGrown } from "./flora/chunk";
 import { Tracks } from "./flora/tracks";
 import { updateSight } from "./sight";
 import { useWorld, worldClient } from "./worldClient";
@@ -39,7 +39,7 @@ export function WorldScene() {
     const z = me ? me.z : world.self.z;
     void worldClient.ensureAround(x, z);
     getLooks(index!).time.value = clock.elapsedTime;
-    growNext();
+    growNext(x, z);
     updateCull(camera);
     updateSight(camera, gl, x, worldClient.heightAt(x, z), z, clock.elapsedTime * 1000);
   });
@@ -69,13 +69,23 @@ export function WorldScene() {
 
 // ---------------------------------------------------------------- ландшафт
 
-const growQueue = new Set<() => void>();
-function growNext() {
-  for (const job of growQueue) {
-    growQueue.delete(job);
-    job();
-    return;
+/** plants being grown: the chunk nearest to the hero first, a few milliseconds per frame */
+interface GrowJob { x: number; z: number; run: Generator<void, THREE.BufferGeometry[]>; done: (g: THREE.BufferGeometry[]) => void }
+const growQueue = new Set<GrowJob>();
+let grownOnce = false;
+function growNext(x: number, z: number) {
+  const until = performance.now() + (grownOnce ? 4 : 14); // the first fill is allowed to take a whole frame
+  while (growQueue.size) {
+    let job: GrowJob | undefined, near = Infinity;
+    for (const j of growQueue) { const d = (j.x - x) ** 2 + (j.z - z) ** 2; if (d < near) { near = d; job = j; } }
+    for (;;) {
+      const s = job!.run.next();
+      if (s.done) { growQueue.delete(job!); job!.done(s.value); break; }
+      if (performance.now() > until) return;
+    }
+    if (performance.now() > until) return;
   }
+  grownOnce = true;
 }
 
 /** ground, water and grown plants of a chunk; everything is built by code from chunk data (world/flora) */
@@ -84,20 +94,23 @@ function TerrainChunk({ chunk, lod, index }: { chunk: WorldChunk; lod: 1 | 2; in
   const geometry = useMemo(() => buildTerrain(chunk, lod, index), [chunk, lod, index]);
   const material = useMemo(() => groundMaterial(looks, chunk), [looks, chunk]);
   const water = useMemo(() => buildWater(chunk, worldClient.field!, looks), [looks, chunk]);
-  // plants take the longest (10–25 ms): one chunk per frame, the previous level of detail stays until the new one is ready
+  // the previous level of detail stays until the new one is ready
   const [plants, setPlants] = useState<THREE.BufferGeometry[]>([]);
   useEffect(() => {
-    const job = () => setPlants(buildPlants(chunk, worldClient.field!, looks, lod));
+    const half = index.chunkSize / 2, job: GrowJob = { x: chunk.x + half, z: chunk.z + half, run: growPlants(chunk, worldClient.field!, looks, lod), done: setPlants };
     growQueue.add(job);
     return () => void growQueue.delete(job);
-  }, [looks, chunk, lod]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  }, [looks, chunk, lod, index.chunkSize]);
+  useEffect(() => () => geometry.forEach((g) => g.dispose()), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => water?.dispose(), [water]);
   useEffect(() => () => plants.forEach((g) => g.dispose()), [plants]);
   return (
     <>
-      <mesh geometry={geometry} material={material} />
+      {/* after the plants: what they cover is rejected by depth before the costly ground shader runs */}
+      {geometry.map((g, i) => (
+        <mesh key={`g${i}`} geometry={g} material={material} renderOrder={0.5} />
+      ))}
       {water && <mesh geometry={water} material={looks.water} renderOrder={1} />}
       {plants.map((g, i) => (
         <mesh key={i} geometry={g} material={looks.plants} />

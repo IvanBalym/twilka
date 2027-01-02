@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { ChunkField, NavGrid, parseChunk, shapeSdf, type WorldChunkJson, type WorldIndex } from "@twilka/shared";
 import { CAMERA_DISTANCE, CAMERA_PITCH_DEG, CAMERA_ZOOM } from "@twilka/shared";
+import { prepare } from "./flora/paint";
 import type { ZoneView } from "../scene/zoneView";
 import { shapeWeight } from "../scene/zoneView";
 
@@ -42,9 +43,11 @@ class WorldClient {
   async init(id: string = OPEN_WORLD_ID) {
     if (this.index && this.id === id) return;
     const base = id === OPEN_WORLD_ID ? BASE : `${WORLDS_BASE}/${id}`;
+    const paint = prepare(); // textures of the ground and plants, while the index is loading
     const res = await fetch(`${base}/index.json`, { cache: "no-cache" });
     if (!res.ok) throw new Error(`No world data for ${id} (${res.status}). Run npm run world -- build${id === OPEN_WORLD_ID ? "" : ` --world ${id}`}`);
     const index = (await res.json()) as WorldIndex;
+    await paint;
     this.id = id;
     this.base = base;
     this.index = index;

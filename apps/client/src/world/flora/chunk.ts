@@ -19,15 +19,23 @@ type V3 = [number, number, number];
 const WHITE: V3 = [1, 1, 1];
 
 export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, lod: 1 | 2): THREE.BufferGeometry[] {
+  const job = growPlants(chunk, field, looks, lod);
+  for (;;) { const s = job.next(); if (s.done) return s.value; }
+}
+
+/** the same in small steps (well under a millisecond each): the scene grows a chunk over several frames without hitches */
+export function* growPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, lod: 1 | 2): Generator<void, THREE.BufferGeometry[]> {
   const { index } = looks, size = index.chunkSize, near = lod === 1, half = size / 2;
   const squares = [0, 1, 2, 3].map(() => new Batch());
   const batchAt = (x: number, z: number) => squares[(x - chunk.x >= half ? 1 : 0) + (z - chunk.z >= half ? 2 : 0)];
   const c = new THREE.Color();
   const tints = index.biomes.map((b) => (b.flora?.tints ?? []).map((t): V3 => { c.set(t); return [c.r, c.g, c.b]; }));
 
+  let turn = 0;
   for (const d of chunk.doodads) {
     const model = index.catalog[d.c]?.model ?? d.c;
     if (!isGrown(model)) continue;
+    if (++turn % 8 === 0) yield;
     // a tree that stands between the camera and a road is lower: the road must stay visible
     const low = [3, 6, 9].some((q) => { const g = index.materials[index.groundOrder[field.groundAt(d.x, d.z - q)]]; return !!g && (!!g.pave || (g.carpet ?? 0) < 0); }) ? 0.72 : 1;
     const r = mulberry(Math.round(d.x * 100) * 73856093 ^ Math.round(d.z * 100) * 19349663);
@@ -60,15 +68,17 @@ export function buildPlants(chunk: WorldChunk, field: ChunkField, looks: Looks, 
   }
 
   for (const b of squares) { b.anchor(); b.blend(); }
-  pave(chunk, index, near, batchAt, (x, z) => localHeight(chunk, index.res, x, z), (x, z) => shadeAt(chunk, index.res, x, z));
+  yield* pave(chunk, index, near, batchAt, (x, z) => localHeight(chunk, index.res, x, z), (x, z) => shadeAt(chunk, index.res, x, z));
   const out: Batch[] = [...squares];
   if (near) {
-    sprinkle(chunk, field, looks, batchAt);
+    yield* sprinkle(chunk, field, looks, batchAt);
     const edge = new Batch();
-    for (const line of outline(chunk, index)) fringe(edge, line, chunk, index, (x, z, luck) => meeting(field, looks, x, z).blend(luck));
+    for (const line of yield* outline(chunk, index)) yield* fringe(edge, line, chunk, index, (x, z, luck) => meeting(field, looks, x, z).blend(luck));
     out.push(edge);
   }
-  return out.filter((b) => b.triangles > 0).map((b) => b.geometry());
+  const ready: THREE.BufferGeometry[] = [];
+  for (const b of out) if (b.triangles > 0) { yield; ready.push(b.geometry()); }
+  return ready;
 }
 
 const groundRow = (chunk: WorldChunk, index: WorldIndex, x: number, z: number) => nodeAt(chunk, Math.round((x - chunk.x) / index.res), Math.round((z - chunk.z) / index.res));
@@ -91,11 +101,12 @@ function meeting(field: ChunkField, looks: Looks, x: number, z: number) {
 const cluster = (x: number, z: number) => { const N = GROUND_NOISE_SIZE, w = (v: number) => ((Math.round(v * 3.5) % N) + N) % N; return groundNoise()[(w(z) * N + w(x)) * 4 + 2] / 255; };
 
 /** small things over every ground: tussocks, flowers, rosettes, laid grass, stones, low shrubs */
-function sprinkle(chunk: WorldChunk, field: ChunkField, looks: Looks, batchAt: (x: number, z: number) => Batch) {
+function* sprinkle(chunk: WorldChunk, field: ChunkField, looks: Looks, batchAt: (x: number, z: number) => Batch): Generator<void, void> {
   const { index } = looks, r = mulberry(chunk.ci * 7919 + chunk.cj * 104729 + 5), size = index.chunkSize, height = (x: number, z: number) => localHeight(chunk, index.res, x, z);
   // tussocks on paths and litter take the colours of the nearest tall grass of the chunk
   const talls = index.groundOrder.map((id, m) => (index.materials[id].struct === "tall" ? m : -1)).filter((m) => m >= 0 && chunk.ground.includes(m));
-  for (let j = 0; j < size; j++)
+  for (let j = 0; j < size; j++) {
+    yield;
     for (let i = 0; i < size; i++) {
       const x = chunk.x + i + r(), z = chunk.z + j + r(), m = groundRow(chunk, index, x, z), mat = index.materials[index.groundOrder[m]], p = r(), q = r(), w = r(), v = r();
       if (!mat || mat.pave) continue;
@@ -121,6 +132,7 @@ function sprinkle(chunk: WorldChunk, field: ChunkField, looks: Looks, batchAt: (
         for (let n = Math.floor(r() * 4); n > 0; n--) { const a = r() * 6.28, d = R * (1.4 + 1.6 * r()); stone(b, r, x + Math.cos(a) * d, height(x + Math.cos(a) * d, z + Math.sin(a) * d), z + Math.sin(a) * d, R * (0.25 + 0.3 * r()), false, row(ROW.stone), cap); }
       } else if (!path && st !== "pebbles" && v > 0.984 - 0.01 * many && v < 0.984) bush(b, r, x, y, z, 0.28 + 0.3 * r(), 6, row(ROW.broad), tone);
     }
+  }
 }
 const shadeAt = (c: WorldChunk, res: number, x: number, z: number) => 0.35 + (0.65 * c.shade[(Math.min(c.n - 1, Math.max(0, Math.round((z - c.z) / res))) * c.n + Math.min(c.n - 1, Math.max(0, Math.round((x - c.x) / res)))) * 2]) / 255;
 function localHeight(c: WorldChunk, res: number, x: number, z: number) {
@@ -132,10 +144,10 @@ type P2 = [number, number];
 const coverAt = (chunk: WorldChunk, index: WorldIndex, x: number, z: number) => groundCoverage(x, z, chunk.x, chunk.z, index.res, (i, j) => thickness(index, nodeAt(chunk, i, j)) > 0);
 
 /** the visible border of the carpets, chained into polylines (marching squares, 0.4 m) */
-function outline(chunk: WorldChunk, index: WorldIndex): P2[][] {
+function* outline(chunk: WorldChunk, index: WorldIndex): Generator<void, P2[][]> {
   const s = 0.4, n = Math.round(index.chunkSize / s), w = n + 1, C = new Float32Array(w * w);
   let any = false;
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const v = coverAt(chunk, index, chunk.x + i * s, chunk.z + j * s) - 0.5; C[j * w + i] = v || 1e-4; any ||= v > 0; }
+  for (let j = 0; j <= n; j++) { if (j % 8 === 7) yield; for (let i = 0; i <= n; i++) { const v = coverAt(chunk, index, chunk.x + i * s, chunk.z + j * s) - 0.5; C[j * w + i] = v || 1e-4; any ||= v > 0; } }
   if (!any) return [];
   const next = new Map<number, number>(), pts = new Map<number, P2>();
   const pt = (i: number, j: number, e: number) => {
@@ -168,9 +180,10 @@ function outline(chunk: WorldChunk, index: WorldIndex): P2[][] {
  * Edge of a carpet: single tussocks, not a trim. They start at different depths inside the carpet, lean partly outwards
  * and partly the way the painted grass is combed (down the screen), and hang over the border by different lengths.
  */
-function fringe(b: Batch, line: P2[], chunk: WorldChunk, index: WorldIndex, kin: (x: number, z: number, luck: number) => [number, number, number]) {
+function* fringe(b: Batch, line: P2[], chunk: WorldChunk, index: WorldIndex, kin: (x: number, z: number, luck: number) => [number, number, number]): Generator<void, void> {
   const n = line.length, res = index.res, h = (x: number, z: number) => localHeight(chunk, res, x, z);
   for (let i = 1; i < n; i++) {
+    if (i % 12 === 0) yield;
     const A = line[i - 1], B = line[i], dx = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dx, dz);
     if (l < 1e-3) continue;
     const cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2, ox = -dz / l, oz = dx / l;

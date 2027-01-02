@@ -21,14 +21,15 @@ export const nodeMaterial = (c: WorldChunk, i: number, j: number) => {
   return c.ground[k(j) * gn + k(i)];
 };
 
-export function pave(chunk: WorldChunk, index: WorldIndex, near: boolean, batchAt: (x: number, z: number) => Batch, height: (x: number, z: number) => number, light: (x: number, z: number) => number) {
+export function* pave(chunk: WorldChunk, index: WorldIndex, near: boolean, batchAt: (x: number, z: number) => Batch, height: (x: number, z: number) => number, light: (x: number, z: number) => number): Generator<void, void> {
   const used = new Set(chunk.ground), size = index.chunkSize;
-  index.groundOrder.forEach((id, m) => {
+  for (const [m, id] of index.groundOrder.entries()) {
     const o = index.materials[id].pave;
-    if (!o || !used.has(m)) return;
+    if (!o || !used.has(m)) continue;
     const s = o.size, site = (i: number, j: number): P2 => [(i + 0.5 + (j & 1 ? 0.25 : -0.25) + o.jitter * (hash(i, j, 1) - 0.5)) * s, (j + 0.5 + o.jitter * (hash(i, j, 2) - 0.5)) * s * 0.9];
     const cover = (x: number, z: number) => groundCoverage(x, z, chunk.x, chunk.z, index.res, (p, q) => nodeMaterial(chunk, p, q) === m);
-    for (let j = Math.floor(chunk.z / s / 0.9) - 1; j <= (chunk.z + size) / s / 0.9 + 1; j++)
+    for (let j = Math.floor(chunk.z / s / 0.9) - 1; j <= (chunk.z + size) / s / 0.9 + 1; j++) {
+      yield;
       for (let i = Math.floor(chunk.x / s) - 1; i <= (chunk.x + size) / s + 1; i++) {
         const [x, z] = site(i, j);
         if (x < chunk.x || z < chunk.z || x >= chunk.x + size || z >= chunk.z + size) continue;
@@ -66,5 +67,6 @@ export function pave(chunk: WorldChunk, index: WorldIndex, near: boolean, batchA
         for (const p of poly) { const l = Math.hypot(...p); put(p, 1.02, -0.03, p[0] / l, 0.15, p[1] / l, 0.3); }
         for (let k = 0; k < n; k++) { const e = (k + 1) % n; b.quad(low + k, low + e, foot + k, foot + e); }
       }
-  });
+    }
+  }
 }

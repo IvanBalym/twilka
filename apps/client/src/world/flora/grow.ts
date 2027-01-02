@@ -12,47 +12,82 @@ const TAU = Math.PI * 2;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const WHITE: V3 = [1, 1, 1];
 
+/** the camera never turns: how near a point is to it, up to a constant (pitch 56°) */
+const NEAR_Y = 0.829, NEAR_Z = 0.559;
+
+/** merged plants of one square: typed arrays that grow by doubling, no garbage per vertex */
 export class Batch {
-  private p: number[] = [];
-  private n: number[] = [];
-  private u: number[] = [];
-  private m: number[] = [];
-  private c: number[] = [];
-  private i: number[] = [];
-  private b: number[] = [];
-  private at: [number, number] | null = null;
-  private kin: [number, number, number] = [0, 0, 0];
-  /** neighbouring biome: its index, share 0..1, its main ground material (palette row for grass) */
-  blend(biome = 0, share = 0, ground = 0) { this.kin = [biome, share * 255, ground]; }
-  private k: number[] = [];
+  private room = 1024;
+  private count = 0;
+  private p = new Float32Array(1024 * 3);
+  private n = new Int8Array(1024 * 4);
+  private m = new Uint8Array(1024 * 4);
+  private c = new Uint8Array(1024 * 4);
+  private k = new Uint8Array(1024 * 4);
+  private u = new Uint16Array(1024 * 2);
+  private b = new Int16Array(1024 * 2);
+  private i = new Uint32Array(3072);
+  private ic = 0;
+  private foot = false;
+  private fx = 0;
+  private fz = 0;
+  private kb = 0;
+  private ks = 0;
+  private kg = 0;
   /** foot of the plant being written: sight is sampled there, so a tree is never half in the dark */
-  anchor(x?: number, z?: number) { this.at = x === undefined ? null : [x, z!]; }
-  get size() { return this.p.length / 3; }
-  get triangles() { return this.i.length / 3; }
+  anchor(x?: number, z?: number) { this.foot = x !== undefined; this.fx = x ?? 0; this.fz = z ?? 0; }
+  /** neighbouring biome: its index, share 0..1, its main ground material (palette row for grass) */
+  blend(biome = 0, share = 0, ground = 0) { this.kb = biome; this.ks = share * 255; this.kg = ground; }
+  get size() { return this.count; }
+  get triangles() { return this.ic / 3; }
   /** row — palette row, wind — sway 0..1, shade — baked light, phase — random 0..1 per plant */
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, sprite: number, row: number, wind: number, tint: V3, shade = 1, phase = 0) {
-    const l = Math.hypot(nx, ny, nz) || 1;
-    this.p.push(x, y, z);
-    this.k.push(this.kin[0], this.kin[1], this.kin[2], 0);
-    if (this.at) this.b.push((this.at[0] - x) * 1000, (this.at[1] - z) * 1000); else this.b.push(0, 0);
-    this.n.push((nx / l) * 127, (ny / l) * 127, (nz / l) * 127, 0);
-    this.u.push(Math.max(0, Math.min(65535, (u / 8) * 65535)), Math.max(0, Math.min(65535, v * 65535)));
-    this.m.push(sprite, row, wind * 255, phase * 255);
-    this.c.push(tint[0] * 255, tint[1] * 255, tint[2] * 255, shade * 255);
-    return this.size - 1;
+    if (this.count === this.room) this.grow();
+    const i = this.count++, l = 127 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1), a = i * 3, b = i * 4, d = i * 2, { p, n, m, c, k } = this;
+    p[a] = x; p[a + 1] = y; p[a + 2] = z;
+    n[b] = nx * l; n[b + 1] = ny * l; n[b + 2] = nz * l;
+    m[b] = sprite; m[b + 1] = row; m[b + 2] = wind * 255; m[b + 3] = phase * 255;
+    c[b] = Math.min(255, tint[0] * 255 + 0.5); c[b + 1] = Math.min(255, tint[1] * 255 + 0.5); c[b + 2] = Math.min(255, tint[2] * 255 + 0.5); c[b + 3] = Math.min(255, shade * 255 + 0.5);
+    k[b] = this.kb; k[b + 1] = this.ks; k[b + 2] = this.kg;
+    this.u[d] = Math.max(0, Math.min(65535, (u / 8) * 65535)); this.u[d + 1] = Math.max(0, Math.min(65535, v * 65535));
+    if (this.foot) { this.b[d] = (this.fx - x) * 1000; this.b[d + 1] = (this.fz - z) * 1000; }
+    return i;
   }
-  tri(a: number, b: number, c: number) { this.i.push(a, b, c); }
-  quad(a: number, b: number, c: number, d: number) { this.i.push(a, b, c, b, d, c); }
+  private grow() {
+    this.room *= 2;
+    const wider = <T extends Float32Array | Int8Array | Uint8Array | Uint16Array | Int16Array>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * 2); b.set(a); return b; };
+    this.p = wider(this.p); this.n = wider(this.n); this.m = wider(this.m); this.c = wider(this.c); this.k = wider(this.k); this.u = wider(this.u); this.b = wider(this.b);
+  }
+  tri(a: number, b: number, c: number) {
+    if (this.ic + 3 > this.i.length) { const i = new Uint32Array(this.i.length * 2); i.set(this.i); this.i = i; }
+    this.i[this.ic++] = a; this.i[this.ic++] = b; this.i[this.ic++] = c;
+  }
+  quad(a: number, b: number, c: number, d: number) { this.tri(a, b, c); this.tri(b, d, c); }
+  /**
+   * Triangles go front to back (counting sort, steps of 0.4 m): leaves that are covered are rejected by depth before
+   * shading. The picture is the same, a wood costs far fewer fragments.
+   */
+  private sorted() {
+    const n = this.ic / 3, key = new Uint16Array(n), { p, i } = this, out = this.count > 65535 ? new Uint32Array(this.ic) : new Uint16Array(this.ic);
+    let lo = Infinity, hi = -Infinity;
+    const near = (t: number) => { const a = i[t * 3] * 3, b = i[t * 3 + 1] * 3, c = i[t * 3 + 2] * 3; return ((p[a + 1] + p[b + 1] + p[c + 1]) * NEAR_Y + (p[a + 2] + p[b + 2] + p[c + 2]) * NEAR_Z) / 3; };
+    for (let t = 0; t < n; t++) { const d = near(t); if (d < lo) lo = d; if (d > hi) hi = d; }
+    const bins = Math.min(4095, Math.ceil((hi - lo) / 0.4) + 1), at = new Uint32Array(bins + 1);
+    for (let t = 0; t < n; t++) { const k = Math.min(bins - 1, ((hi - near(t)) / 0.4) | 0); key[t] = k; at[k + 1]++; }
+    for (let k = 0; k < bins; k++) at[k + 1] += at[k];
+    for (let t = 0; t < n; t++) { const o = at[key[t]]++ * 3; out[o] = i[t * 3]; out[o + 1] = i[t * 3 + 1]; out[o + 2] = i[t * 3 + 2]; }
+    return out;
+  }
   geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.p), 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(this.n), 4, true));
-    g.setAttribute("aU", new THREE.BufferAttribute(new Uint16Array(this.u), 2, true));
-    g.setAttribute("aM", new THREE.BufferAttribute(new Uint8Array(this.m), 4, false));
-    g.setAttribute("aC", new THREE.BufferAttribute(new Uint8ClampedArray(this.c), 4, true));
-    g.setAttribute("aN", new THREE.BufferAttribute(new Uint8Array(this.k), 4, false));
-    g.setAttribute("aB", new THREE.BufferAttribute(new Int16Array(this.b), 2, false));
-    g.setIndex(new THREE.BufferAttribute(this.size > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
+    const g = new THREE.BufferGeometry(), v = this.count;
+    g.setAttribute("position", new THREE.BufferAttribute(this.p.slice(0, v * 3), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(this.n.slice(0, v * 4), 4, true));
+    g.setAttribute("aU", new THREE.BufferAttribute(this.u.slice(0, v * 2), 2, true));
+    g.setAttribute("aM", new THREE.BufferAttribute(this.m.slice(0, v * 4), 4, false));
+    g.setAttribute("aC", new THREE.BufferAttribute(this.c.slice(0, v * 4), 4, true));
+    g.setAttribute("aN", new THREE.BufferAttribute(this.k.slice(0, v * 4), 4, false));
+    g.setAttribute("aB", new THREE.BufferAttribute(this.b.slice(0, v * 2), 2, false));
+    g.setIndex(new THREE.BufferAttribute(this.sorted(), 1));
     g.computeBoundingSphere();
     return g;
   }

@@ -2,7 +2,7 @@
 
 How the landscape is drawn. The idea comes from Warcraft III (one material per node, layers by priority, grass as a raised
 carpet, painted light); the means are modern. **No image or model files**: structures and sprites are painted on canvas at
-start-up (`flora/paint.ts`, ~1 s), plants are grown per chunk, so a new biome costs JSON lines only.
+start-up (`flora/paint.ts`, ~1 s on a desktop, once per device: the result is kept in IndexedDB), plants are grown per chunk, so a new biome costs JSON lines only.
 
 ## Three levels
 
@@ -65,3 +65,14 @@ No texture per pair: a transition is built from the ground of both neighbours, s
 2. `world/biomes.jsonc`: `"extends": "wild"`, `ground`, `doodads` (a `*_wall` set for the thicket), `ambience`, `flora`.
    Use `"where": { "nearRoad": 0.5 }` for the path material: it follows roads but leaves clearings green.
 3. `world/regions/<id>.jsonc` and an entry in `world/world.jsonc`; then `npm run world -- build`.
+
+## Performance rules
+
+- **Fixed camera.** `Batch.geometry()` sorts triangles front to back and the ground is drawn after the plants: covered
+  fragments are rejected by depth. Keep `renderOrder` of the terrain at 0.5.
+- **No hitches.** `growPlants()` is a generator; `growNext()` in `WorldScene.tsx` gives it 4 ms per frame (14 ms for the
+  first fill), nearest chunk first. Put a `yield` into any new long loop.
+- **Slow noise belongs to vertices** (patches of 3 m and more, sight on the ground); only detail is sampled per pixel.
+  The transition code is compiled only into chunks where biomes meet (`MEET`).
+- **Sight** uploads a cyclic 128 m window (`WINDOW`), not the whole world, so the cost does not grow with the map.
+- The terrain of a chunk is four meshes sharing vertices: quarters off the screen are culled.

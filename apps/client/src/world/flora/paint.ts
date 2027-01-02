@@ -117,7 +117,7 @@ function bumps(r: () => number, n: number) {
   };
 }
 
-export function paintGround(): Uint8Array {
+function* paintGround(): Generator<void, Uint8Array> {
   const r = mulberry(11), S = GROUND_SIZE;
   const n3 = bumps(r, 3), n6 = bumps(r, 6), n13 = bumps(r, 13), n29 = bumps(r, 29), n61 = bumps(r, 61), n120 = bumps(r, 128);
   const rough = (x: number, y: number) => n13(x, y) * 0.5 + n29(x, y) * 0.3 + n61(x, y) * 0.2;
@@ -128,32 +128,32 @@ export function paintGround(): Uint8Array {
     const k = o.q / keep, R = size * (0.5 + 0.5 * k), u = o.x * Math.cos(o.a) + o.y * Math.sin(o.a), v = o.y * Math.cos(o.a) - o.x * Math.sin(o.a), d = Math.hypot(u, v * 1.35) / R;
     return d < 1 ? Math.sqrt(1 - d * d) * R : 0;
   };
-  const layers: Record<GroundStruct, Ctx> = {
-    tall: tussocks(r, 760, { bg: 0.12, a: 1.85, fan: 0.55, len: 165, w: 8.5, blades: 9, v0: 0.14, v1: 0.72, spread: 15 }),
-    short: tussocks(r, 420, { bg: 0.46, a: 1.75, fan: 0.95, len: 62, w: 5.5, blades: 7, v0: 0.4, v1: 0.66, spread: 9 }),
+  const layers: Record<GroundStruct, () => Ctx> = {
+    tall: () => tussocks(r, 760, { bg: 0.12, a: 1.85, fan: 0.55, len: 165, w: 8.5, blades: 9, v0: 0.14, v1: 0.72, spread: 15 }),
+    short: () => tussocks(r, 420, { bg: 0.46, a: 1.75, fan: 0.95, len: 62, w: 5.5, blades: 7, v0: 0.4, v1: 0.66, spread: 9 }),
     // trodden earth: clods, hollows, half-buried pebbles, a few dry cracks
-    clods: relief((x, y) => {
+    clods: () => relief((x, y) => {
       const big = n3(x, y) * 0.5 + n6(x, y) * 0.5, rg0 = rough(x, y), o = crackCells(x + 9 * n29(x, y), y + 9 * n29(y, x)), e = o.e, here = step(0.1, 0.5, n6(y, x));
       const crack = (1 - step(0.0, 0.05, e)) * here, a = lump(grit(x, y), 0.3, 0.42), b = lump(fine(x, y), 0.34, 0.45) * 0.45, peb = Math.max(a, b);
       return [0.42 + 0.13 * big + 0.13 * rg0 + 0.02 * n120(x, y) - 0.12 * crack + peb * 0.34, 0.5 + 0.12 * big + 0.08 * rg0 + (peb ? 0.14 + 0.1 * n61(x, y) : 0) - 0.2 * crack];
     }, 9),
     // shingle of three sizes
-    pebbles: relief((x, y) => {
+    pebbles: () => relief((x, y) => {
       const A = pebA(x, y), a = lump(A, 0.5, 0.52), qa = A.q, B = pebB(x, y), b = lump(B, 0.8, 0.52) * 0.45, qb = B.q, c = lump(fine(x, y), 1, 0.5) * 0.28, h = Math.max(a, b, c);
       return [0.25 + h * 0.75 + 0.05 * n13(x, y), 0.42 + (h === a && a ? 0.5 * qa : h === b ? 0.3 * qb : 0) + 0.06 * n61(x, y)];
     }, 7, 2),
     // wind-packed snow: soft drifts, broken crust, sparks
-    snow: relief((x, y) => {
+    snow: () => relief((x, y) => {
       const w = n3(x, y), h = 0.5 + 0.13 * w + 0.1 * n6(x, y) + 0.05 * n13(x + 20 * w, y * 1.7) + 0.02 * n29(x, y * 2), crust = step(0.35, 0.42, n6(y + 15 * n29(x, y), x)) * 0.03;
       return [h + crust, 0.72 + 0.06 * n61(x, y) + (r() > 0.9975 ? 0.3 : 0)];
     }, 9, 2),
-    rock: relief((x, y) => {
+    rock: () => relief((x, y) => {
       const o = plates(x + 7 * n29(x, y), y + 7 * n29(y, x)), cr = step(0, 0.08, o.e), tilt = o.x * Math.cos(o.a) * 0.35 + o.y * Math.sin(o.a) * 0.35;
       return [0.3 + cr * (0.25 + 0.2 * o.q + tilt) + 0.07 * rough(x, y) + 0.05 * Math.abs(n29(x * 0.5, y * 2)), 0.5 + 0.22 * (o.q - 0.5) + 0.08 * n61(x, y)];
     }, 8, 2),
-    litter: litter(r),
+    litter: () => litter(r),
     // bed of a pavement (the stones are real geometry) and the far level of detail
-    slabs: relief((x, y) => {
+    slabs: () => relief((x, y) => {
       const a = lump(grit(x, y), 0.25, 0.4), b = lump(fine(x, y), 0.6, 0.48) * 0.45;
       return [0.35 + 0.12 * rough(x, y) + Math.max(a, b) * 0.4, 0.45 + 0.1 * n6(x, y) + (a || b ? 0.12 : 0)];
     }, 8, 2),
@@ -161,8 +161,11 @@ export function paintGround(): Uint8Array {
   // range of the palette a structure may use: quiet ones must stay quiet
   const range: Partial<Record<GroundStruct, [number, number]>> = { short: [0.26, 0.8], clods: [0.12, 0.95], snow: [0.3, 1], tall: [0.02, 0.95], slabs: [0, 0.85] };
   const out = new Uint8Array(S * S * 2 * STRUCTS.length);
+  // painted in the order of the list above: they share one random sequence
+  const painted = {} as Record<GroundStruct, Ctx>;
+  for (const id of Object.keys(layers) as GroundStruct[]) { painted[id] = layers[id](); yield; }
   STRUCTS.forEach((id, l) => {
-    let c = layers[id];
+    let c = painted[id];
     if (c.canvas.width !== S) {
       const small = canvas(S);
       small.imageSmoothingQuality = "high";
@@ -205,7 +208,7 @@ function litter(r: () => number) {
 }
 
 /** sprites of plants: 11 layers, RGBA */
-export function paintPlants(): { data: Uint8Array; layers: number } {
+function* paintPlants(): Generator<void, Uint8Array> {
   const r = mulberry(5), N = PLANT_SIZE, s13 = bumps(r, 13), s29 = bumps(r, 29), s61 = bumps(r, 61), plates = worley(r, 5, 0.9);
   const pair = (bg: number, solidTo: number): [Ctx, Ctx] => {
     const c = canvas(N), m = canvas(N);
@@ -275,6 +278,7 @@ export function paintPlants(): { data: Uint8Array; layers: number } {
   blade(sprig[0], 128, 255, -Math.PI / 2, 225, 5, 14, [0.15, 0], [0.4, 0], sprig[1]);
   for (let i = 0; i < 7; i++) for (const s of [-1, 1]) blade(sprig[0], 128 + 4 * s, 212 - i * 26, -Math.PI / 2 + s * (1.05 - 0.05 * i), 84 - i * 6, 14, s * 9, [0.45, 1], [1, 1], sprig[1]);
   // stone skin: chips, pits and streaks with light from a height field
+  yield;
   const stone = pair(0.5, N), big = relief((x, y) => { const g = plates(x + 12 * s29(x, y), y); return [0.5 + 0.1 * s13(x, y) + 0.08 * s29(x, y) + 0.05 * s61(x, y) - 0.05 * (1 - step(0, 0.05, g.e)) * step(0, 0.5, s13(y, x)), 0.55 + 0.14 * s13(y, x) + 0.1 * s61(y, x)]; }, 9, 2);
   stone[0].drawImage(big.canvas, 0, 0, N, N);
   // trampled grass: blades laid one way, thin towards the rim
@@ -296,5 +300,56 @@ export function paintPlants(): { data: Uint8Array; layers: number } {
     const d = c.getImageData(0, 0, N, N).data, a = m.getImageData(0, 0, N, N).data;
     for (let i = 0, o = l * N * N * 4; i < N * N * 4; i += 4) { out[o + i] = d[i]; out[o + i + 1] = d[i + 1]; out[o + i + 3] = a[i]; }
   });
-  return { data: out, layers: all.length };
+  return out;
+}
+
+// ---------------------------------------------------------------- once per device
+
+export interface Painted { ground: Uint8Array; plants: Uint8Array }
+let ready: Painted | null = null;
+function* paintAll(): Generator<void, Painted> {
+  const ground = yield* paintGround();
+  return { ground, plants: yield* paintPlants() };
+}
+/** what was prepared by prepare(), or painted right now (about a second) */
+export function painted(): Painted {
+  if (ready) return ready;
+  const job = paintAll();
+  for (;;) { const s = job.next(); if (s.done) return (ready = s.value); }
+}
+
+/** the key changes with the code above: an edited brush never meets an old picture */
+const version = () => {
+  let h = 2166136261;
+  for (const f of [paintGround, paintPlants, tussocks, relief, worley, bumps, litter, blade]) for (const c of String(f)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return `paint-${GROUND_SIZE}-${PLANT_SIZE}-${h >>> 0}`;
+};
+const store = () => new Promise<IDBDatabase>((ok, no) => {
+  const q = indexedDB.open("blackwick-paint", 1);
+  q.onupgradeneeded = () => q.result.createObjectStore("paint");
+  q.onsuccess = () => ok(q.result);
+  q.onerror = q.onblocked = () => no(q.error);
+});
+const done = <T,>(q: IDBRequest<T>) => new Promise<T>((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+let preparing: Promise<void> | null = null;
+/** load the pictures painted on an earlier visit; the first time paint them layer by layer, letting the loading screen live */
+export function prepare(): Promise<void> {
+  return (preparing ??= (async () => {
+    if (ready) return;
+    const key = version();
+    let db: IDBDatabase | null = null;
+    try {
+      db = await Promise.race([store(), new Promise<never>((_, no) => setTimeout(no, 1500))]);
+      const hit = (await done(db.transaction("paint").objectStore("paint").get(key))) as Painted | undefined;
+      if (hit?.ground?.length && hit.plants?.length) ready = hit;
+    } catch { /* private mode or an old web view: paint again */ }
+    if (ready) return;
+    const job = paintAll();
+    for (;;) { const s = job.next(); if (s.done) { ready = s.value; break; } await new Promise((r) => setTimeout(r)); }
+    try {
+      const os = db?.transaction("paint", "readwrite").objectStore("paint");
+      os?.clear();
+      os?.put(ready, key);
+    } catch { /* no room: paint next time */ }
+  })());
 }

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GROUND_GUTTER, GROUND_NOISE_FREQ, GROUND_NOISE_SIZE, GROUND_WARP, groundNoise, type WorldChunk, type WorldIndex } from "@twilka/shared";
 import { addSight } from "../sight";
-import { GROUND_SIZE, PLANT_SIZE, STRUCTS, paintGround, paintPlants } from "./paint";
+import { GROUND_SIZE, PLANT_SIZE, STRUCTS, painted } from "./paint";
 
 /** Palette texture: one row per ground material, then ROWS rows per biome. Columns: shadow, middle, light, accent/foam. */
 export const ROW = { fir: 0, broad: 1, bark: 2, cap: 3, stone: 4, sprigA: 5, sprigB: 6, water: 7 } as const;
@@ -43,16 +43,16 @@ function paintOnce() {
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
     t.unpackAlignment = 1;
-    t.anisotropy = 4;
+    t.anisotropy = 2; // the camera looks down at 56°: more brings nothing
     t.needsUpdate = true;
     return t;
   };
-  const p = paintPlants();
+  const p = painted();
   const noise = new THREE.DataTexture(groundNoise(), GROUND_NOISE_SIZE, GROUND_NOISE_SIZE, THREE.RGBAFormat);
   noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
   noise.magFilter = noise.minFilter = THREE.LinearFilter;
   noise.needsUpdate = true;
-  structures = { ground: array(paintGround(), GROUND_SIZE, STRUCTS.length, THREE.RGFormat), plants: array(p.data, PLANT_SIZE, p.layers, THREE.RGBAFormat), noise };
+  structures = { ground: array(p.ground, GROUND_SIZE, STRUCTS.length, THREE.RGFormat), plants: array(p.plants, PLANT_SIZE, p.plants.length / (PLANT_SIZE * PLANT_SIZE * 4), THREE.RGBAFormat), noise };
   return structures;
 }
 
@@ -126,7 +126,7 @@ type Shader = THREE.WebGLProgramParametersWithUniforms;
 function patch(mat: THREE.MeshLambertMaterial, key: string, xray: boolean, f: (s: Shader) => void) {
   mat.onBeforeCompile = f;
   mat.customProgramCacheKey = () => key;
-  return addSight(mat, xray, key.startsWith("plants"));
+  return addSight(mat, xray, key.startsWith("plants") ? true : key.startsWith("ground") ? "terrain" : false);
 }
 
 // ---------------------------------------------------------------- ground
@@ -167,11 +167,13 @@ export function groundMaterial(looks: Looks, chunk: WorldChunk): THREE.MeshLambe
   return patch(mat, `ground-${nm}-${palH}-${chunk.n}-${looks.alt}-${m1}`, false, (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vXZ;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvXZ = position.xz;");
+      .replace("#include <common>", "#include <common>\nvarying vec2 vXZ;\nvarying vec4 vSlow;\nuniform sampler2D uNoise;")
+      // patches of several metres: the grid of the mesh is fine enough for them
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvXZ = position.xz;\nvSlow = vec4(textureLod(uNoise, vXZ * 0.0113, 0.0).rg, textureLod(uNoise, vXZ * 0.031 + 0.37, 0.0).rg);");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>
 #define PAL_H ${palH.toFixed(1)}
+#define MEET ${m1 > 1 ? 1 : 0}
 uniform highp sampler2DArray uStruct;
 uniform sampler2D uCells, uShade, uNoise;
 uniform vec2 uOrigin;
@@ -185,12 +187,16 @@ uniform vec2 uMixLook[4];
 uniform vec4 uHome[${nm}];
 vec4 gMix;
 float gSpeck;
+bool gDark = false;
 varying vec2 vXZ;
+varying vec4 vSlow;
 ${RAMP}
 vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k, vec2 macro) {
   float n = k * 8.0, i = floor(n), f = fract(n), l = float(uLayer[id]);
+  if (f > 0.92) { i += 1.0; f = 0.0; } // past the blend zone only the second variant is left
   vec2 a = textureGrad(uStruct, vec3(uv + sin(vec2(3.0, 7.0) * i), l), dx, dy).rg;
-  if (f > 0.3) { // hide the tile: a second sample fades in along slow noise
+  if (gDark) return vec4(ramp(float(uRow[id]), a.r), a.g); // unknown or remembered places: no fine detail to see
+  if (f > 0.4) { // hide the tile: a second sample fades in along slow noise
     vec2 b = textureGrad(uStruct, vec3(uv + sin(vec2(3.0, 7.0) * (i + 1.0)), l), dx, dy).rg;
     a = mix(a, b, smoothstep(0.58, 0.72, f + 0.5 * (b.g - a.g))); // the higher detail wins: no ghosts
   }
@@ -204,6 +210,7 @@ vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k, vec2 macro) {
   }
   // Transition of biomes: whole elements (a leaf, a tussock, a clod) take the colour of the neighbour, the higher ones
   // first. At the border itself both sides are half and half, so the change of material does not show as a line.
+  #if MEET
   vec4 other = gMix * (1.0 - uHome[id]);
   float amount = other.x + other.y + other.z + other.w;
   if (amount > 0.02) {
@@ -219,14 +226,18 @@ vec4 cover(int id, vec2 uv, vec2 dx, vec2 dy, float k, vec2 macro) {
     c *= 1.0 - 0.3 * smoothstep(-0.07, 0.0, e) * (1.0 - k); // thin contact shadow
     c = mix(c, ramp(uMixLook[slot].y, n.r), k);
   }
+  #endif
   return vec4(c, a.g);
 }`)
       .replace("#include <map_fragment>", `
-  vec2 bend = texture2D(uNoise, vXZ * ${GROUND_NOISE_FREQ}).rg, slow = texture2D(uNoise, vXZ * 0.0113).rg;
-  vec2 macro = 0.78 * texture2D(uNoise, vXZ * 0.031 + 0.37).rg + 0.22 * texture2D(uNoise, vXZ * 0.19).gr;
+  gDark = uSightOn > 0.5 && max(sightSeen().x, 0.3 * sightSeen().y) < 0.02;
+  vec2 bend = texture2D(uNoise, vXZ * ${GROUND_NOISE_FREQ}).rg, slow = vSlow.rg;
+  vec2 macro = 0.78 * vSlow.ba + 0.22 * texture2D(uNoise, vXZ * 0.19).gr;
   float kv = 0.5 + 0.25 * (sin(vXZ.x * 0.083 + 1.7 * sin(vXZ.y * 0.041)) + sin(vXZ.y * 0.097 - 1.3 * sin(vXZ.x * 0.053)));
+  #if MEET
   gMix = texture2D(uMix, ((vXZ - uOrigin + (bend - 0.5) * 2.0) + 0.5) / ${m1.toFixed(1)});
   gSpeck = texture2D(uNoise, vXZ * 0.16 + 0.21).b;
+  #endif
   vec2 node = (vXZ - uOrigin) * 2.0, g = node + (bend - 0.5) * ${GROUND_WARP.toFixed(1)} + ${GROUND_GUTTER.toFixed(1)};
   ivec2 i0 = clamp(ivec2(floor(g)), ivec2(0), ivec2(${m - 1}));
   vec2 f = clamp(g - vec2(i0), 0.0, 1.0);

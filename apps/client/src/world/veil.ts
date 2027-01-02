@@ -9,6 +9,8 @@ import { SIGHT_RANGE, sightBlocked, type ChunkField, type WorldChunk } from "@tw
  * Both hold R/G = previous/current visibility, B/A = previous/current exploration.
  */
 export const CELL = 0.5;
+/** side of the GPU copy, cells (power of two): 128 m around the hero, more than the camera ever shows */
+export const WINDOW = 256;
 const RAYS = 384;
 const START = 0.7;
 const STEP = 0.25;
@@ -18,13 +20,18 @@ const directions = Array.from({ length: RAYS }, (_, i) => {
   return [Math.cos(a), Math.sin(a)];
 });
 const radius = Math.ceil(SIGHT_RANGE / CELL);
-const stencil: { i: number; j: number; ray: number; dist: number }[] = [];
+/** cells within sight: offsets, and where on the rays their light is read (ray, step, fraction, fade at the rim) */
+const SI: number[] = [], SJ: number[] = [], SR: number[] = [], SK: number[] = [], SF: number[] = [], SE: number[] = [];
 for (let j = -radius; j <= radius; j++) for (let i = -radius; i <= radius; i++) {
   const dist = Math.hypot(i, j) * CELL;
-  if (dist < SIGHT_RANGE)
-    stencil.push({ i, j, dist, ray: (Math.round(Math.atan2(j, i) * RAYS / (2 * Math.PI)) + RAYS) % RAYS });
+  if (dist >= SIGHT_RANGE) continue;
+  const k = Math.floor(dist / STEP);
+  SI.push(i); SJ.push(j); SR.push((Math.round(Math.atan2(j, i) * RAYS / (2 * Math.PI)) + RAYS) % RAYS);
+  SK.push(k); SF.push(dist / STEP - k); SE.push(Math.min(1, (SIGHT_RANGE - dist) / 5));
 }
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const stI = Int16Array.from(SI), stJ = Int16Array.from(SJ), stR = Int16Array.from(SR), stK = Int16Array.from(SK), stF = Float32Array.from(SF), stE = Float32Array.from(SE);
+/** side of the local map of obstacles */
+const SIDE = radius * 2 + 5;
 
 /** x, z, radius, then the next object */
 export type SightObjects = Float32Array;
@@ -58,6 +65,28 @@ export class Veil {
   private readonly ground: Layer;
   private readonly things: Layer;
   private readonly light = new Float32Array(RAYS * STEPS);
+  private readonly keep = new Float32Array(SIDE * SIDE);
+  readonly groundWindow = new Uint8Array(WINDOW * WINDOW * 4);
+  readonly objectWindow = new Uint8Array(WINDOW * WINDOW * 4);
+  /** copy the surroundings of the hero into the cyclic windows: cell (i, j) of the world lives at (i mod W, j mod W) */
+  fillWindows(x: number, z: number) {
+    const i0 = Math.floor((x - this.bounds[0]) / CELL) - WINDOW / 2, j0 = Math.floor((z - this.bounds[1]) / CELL) - WINDOW / 2, M = WINDOW - 1;
+    for (const [from, to] of [[this.data, this.groundWindow], [this.objects, this.objectWindow]]) {
+      const a = new Uint32Array(from.buffer), b = new Uint32Array(to.buffer);
+      for (let j = j0; j < j0 + WINDOW; j++) {
+        const row = (j & M) * WINDOW;
+        if (j < 0 || j >= this.height) { b.fill(0, row, row + WINDOW); continue; }
+        for (let i = i0; i < i0 + WINDOW; ) { // runs between the edges of the world and the seam of the window
+          const end = Math.min(i0 + WINDOW, (i | M) + 1);
+          const p = Math.max(i, 0), q = Math.min(end, this.width);
+          if (i < p) b.fill(0, row + (i & M), row + (i & M) + Math.min(end, p) - i);
+          if (q > p) b.set(a.subarray(j * this.width + p, j * this.width + q), row + (p & M));
+          if (end > q) b.fill(0, row + (Math.max(q, i) & M), row + ((end - 1) & M) + 1);
+          i = end;
+        }
+      }
+    }
+  }
   get data() { return this.ground.data; }
   get objects() { return this.things.data; }
   constructor(readonly bounds: readonly number[]) {
@@ -75,43 +104,45 @@ export class Veil {
     this.ground.turn(reset);
     this.things.turn(reset);
     const L = this.light, cx = Math.floor((x - this.bounds[0]) / CELL), cz = Math.floor((z - this.bounds[1]) / CELL);
+    // what a ray step keeps in every cell around: asked once per cell, not once per step
+    const keep = this.keep, half = SIDE >> 1, i0 = cx - half, j0 = cz - half;
+    for (let j = 0, k = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++, k++) {
+      const f = fading(this.bounds[0] + (i0 + i + 0.5) * CELL, this.bounds[1] + (j0 + j + 0.5) * CELL);
+      keep[k] = f > 0 ? Math.exp(-f * STEP) : 1;
+    }
+    const ox = (x - this.bounds[0]) / CELL - i0, oz = (z - this.bounds[1]) / CELL - j0, first = Math.ceil(START / STEP);
     for (let i = 0; i < RAYS; i++) {
-      const [dx, dz] = directions[i], row = i * STEPS;
+      const dx = (directions[i][0] * STEP) / CELL, dz = (directions[i][1] * STEP) / CELL, row = i * STEPS;
       let v = 1, k = 0;
       for (; k < STEPS; k++) {
-        const d = k * STEP;
-        if (d >= START) { const f = fading(x + dx * d, z + dz * d); if (f > 0) v *= Math.exp(-f * STEP); }
-        if (v < 0.01) break;
+        if (k >= first) { v *= keep[((oz + dz * k) | 0) * SIDE + ((ox + dx * k) | 0)]; if (v < 0.01) break; }
         L[row + k] = v;
       }
       L.fill(0, row + k, row + STEPS);
     }
-    const at = (ray: number, d: number) => {
-      const u = d / STEP, k = u | 0, f = u - k, r = ((ray + RAYS) % RAYS) * STEPS + k;
-      return L[r] * (1 - f) + L[r + 1] * f;
-    };
-    for (const s of stencil) {
-      const i = cx + s.i, j = cz + s.j;
+    const last = (RAYS - 1) * STEPS;
+    for (let n = 0; n < stI.length; n++) {
+      const i = cx + stI[n], j = cz + stJ[n];
       if (i < 0 || i >= this.width || j < 0 || j >= this.height) continue;
-      const range = clamp((SIGHT_RANGE - s.dist) / 5), v = 0.5 * at(s.ray, s.dist) + 0.25 * at(s.ray + 1, s.dist) + 0.25 * at(s.ray - 1, s.dist);
-      const seen = Math.round(255 * v * range);
+      const f = stF[n], r0 = stR[n] * STEPS, r = r0 + stK[n], b = (r0 === last ? 0 : r0 + STEPS) + stK[n], c = (r0 === 0 ? last : r0 - STEPS) + stK[n];
+      const v = (0.5 * L[r] + 0.25 * (L[b] + L[c])) * (1 - f) + (0.5 * L[r + 1] + 0.25 * (L[b + 1] + L[c + 1])) * f, seen = Math.round(255 * v * stE[n]);
       this.ground.put(4 * (j * this.width + i), seen, seen);
     }
     // objects: the best lit point of the side turned to the hero
     const a = this.ground.data;
     for (const list of lists)
       for (let n = 0; n < list.length; n += 3) {
-        const ox = list[n], oz = list[n + 1], R = list[n + 2] + 0.45, dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz);
+        const px = list[n], pz = list[n + 1], R = list[n + 2] + 0.45, dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
         if (d > SIGHT_RANGE + R) continue;
-        const k = this.offset(ox + NUDGE, oz + NUDGE);
+        const k = this.offset(px + NUDGE, pz + NUDGE);
         if (k < 0) continue;
         let seen = 0, known = 0;
-        const look = (px: number, pz: number) => { const q = this.offset(px, pz); if (q >= 0) { seen = Math.max(seen, a[q + 1]); known = Math.max(known, a[q + 3]); } };
+        const look = (lx: number, lz: number) => { const q = this.offset(lx, lz); if (q >= 0) { seen = Math.max(seen, a[q + 1]); known = Math.max(known, a[q + 3]); } };
         if (d <= R) seen = known = 255;
         else {
           const ux = dx / d, uz = dz / d;
-          look(ox, oz);
-          for (const t of [0, 0.8, -0.8, 1.5, -1.5]) { const c = Math.cos(t) * R, s = Math.sin(t) * R; look(ox + ux * c - uz * s, oz + uz * c + ux * s); }
+          look(px, pz);
+          for (const t of [0, 0.8, -0.8, 1.5, -1.5]) { const c = Math.cos(t) * R, s = Math.sin(t) * R; look(px + ux * c - uz * s, pz + uz * c + ux * s); }
         }
         // 1 marks "there is an object here" for the shader
         this.things.put(k, Math.min(255, Math.round(seen * 1.35)), Math.max(1, known));
